@@ -13,6 +13,13 @@ type Region = 'body' | 'armL' | 'armR' | 'footL' | 'footR';
 const SHOULDER = { y: 1.42, x: 0.2 };
 const ANKLE = { y: 0.1, x: 0.09, z: 0.03 };
 
+/** a plain float32 copy of any (quantized / normalized / interleaved) attribute — getX/Y/Z de-normalize */
+export const toFloat32 = (a: THREE.BufferAttribute | THREE.InterleavedBufferAttribute): THREE.BufferAttribute => {
+  const out = new Float32Array(a.count * a.itemSize);
+  for (let i = 0; i < a.count; i++) for (let c = 0; c < a.itemSize; c++) out[i * a.itemSize + c] = a.getComponent(i, c);
+  return new THREE.BufferAttribute(out, a.itemSize);
+};
+
 const regionOf = (cx: number, cy: number): Region => {
   if (cy < 0.16) return cx < 0 ? 'footL' : 'footR';
   if (cy > 0.72 && cy < 1.46 && Math.abs(cx) > 0.205) return cx < 0 ? 'armL' : 'armR';
@@ -71,6 +78,12 @@ export class GulfCharacter {
   /** split one source mesh into region meshes that share its vertex buffers (only the index differs) */
   private split(src: THREE.Mesh): void {
     const g = src.geometry.clone();
+    // the GLB is quantized (KHR_mesh_quantization: normalized int16 positions / int8 normals scaled by the node transform).
+    // Baking the world matrix into such an attribute would clamp metres to ±1 (head/shoulders flattened) — go float first.
+    for (const name of ['position', 'normal'] as const) {
+      const a = g.getAttribute(name);
+      if (a) g.setAttribute(name, toFloat32(a));
+    }
     g.applyMatrix4(src.matrixWorld);
     const pos = g.getAttribute('position');
     const index = g.index ? Array.from(g.index.array) : Array.from({ length: pos.count }, (_, i) => i);
