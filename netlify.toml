@@ -1,0 +1,36 @@
+# Netlify: static (prerendered) Angular build — no server functions needed
+[build]
+  command = "npm run build"
+  publish = "dist/rawaq-web/browser"
+
+[build.environment]
+  NODE_VERSION = "22"
+
+# Prerendered public routes are real files (<route>/index.html) and win over this rule;
+# everything else (admin, unknown paths) gets the client-rendered shell.
+[[redirects]]
+  from = "/*"
+  to = "/index.csr.html"
+  status = 200
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    X-Frame-Options = "SAMEORIGIN"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+
+# unhashed static assets: a week, revalidated in the background
+[[headers]]
+  for = "/fonts/*"
+  [headers.values]
+    Cache-Control = "public, max-age=604800, stale-while-revalidate=86400"
+[[headers]]
+  for = "/renders/*"
+  [headers.values]
+    Cache-Control = "public, max-age=604800, stale-while-revalidate=86400"
+[[headers]]
+  for = "/models/*"
+  [headers.values]
+    Cache-Control = "public, max-age=604800, stale-while-revalidate=86400"
+    Content-Type = "model/gltf-binary"
