@@ -1,0 +1,89 @@
+<div class="stack">
+  <app-page-head [title]="'nav.quotes' | t" [sub]="'quotes.sub' | t" />
+
+  <div class="kpis four">
+    <div class="kpi main"><small>{{ 'quotes.kpi.value' | t }}</small><strong>{{ openValue() | kwd }}</strong></div>
+    <div class="kpi"><small>{{ 'quotes.kpi.new' | t }}</small><strong>{{ facade.newCount() }}</strong></div>
+    <div class="kpi"><small>{{ 'quotes.kpi.open' | t }}</small><strong>{{ facade.open().length }}</strong></div>
+    <div class="kpi"><small>{{ 'quotes.kpi.converted' | t }}</small><strong>{{ convertedCount() }}</strong></div>
+  </div>
+
+  <div class="tabs" role="tablist">
+    <button class="tab" type="button" role="tab" [class.on]="tab() === 'all'" (click)="tab.set('all')">{{ 'quotes.tab.all' | t }}<b>{{ count('all') }}</b></button>
+    @for (s of statuses; track s) {
+      <button class="tab" type="button" role="tab" [class.on]="tab() === s" (click)="tab.set(s)">{{ 'quotes.status.' + s | t }}<b>{{ count(s) }}</b></button>
+    }
+  </div>
+
+  <section class="page flush">
+    @if (list().length === 0) {
+      <app-empty icon="orders" [title]="'quotes.empty' | t" [text]="'quotes.emptyText' | t" />
+    } @else {
+      <div class="tbl"><table>
+        <thead><tr>
+          <th>{{ 'quotes.col.id' | t }}</th><th>{{ 'quotes.col.customer' | t }}</th><th>{{ 'quotes.col.source' | t }}</th>
+          <th class="num">{{ 'quotes.col.doors' | t }}</th><th class="num">{{ 'quotes.col.total' | t }}</th>
+          <th>{{ 'quotes.col.eta' | t }}</th><th>{{ 'quotes.col.date' | t }}</th><th>{{ 'common.status' | t }}</th>
+        </tr></thead>
+        <tbody>
+          @for (q of list(); track q.id) {
+            <tr class="click" (click)="openId.set(q.id)">
+              <td><b class="mono">{{ q.id }}</b></td>
+              <td><b>{{ q.customerName }}</b><br /><small class="muted">{{ q.phone }}</small></td>
+              <td>{{ 'quotes.source.' + q.source | t }}</td>
+              <td class="num">{{ doors(q) }}</td>
+              <td class="num">{{ q.total | kwd }}</td>
+              <td>{{ q.eta | fdate }}</td>
+              <td>{{ q.createdAt | fdate }}</td>
+              <td><app-pill [kind]="kind(q.status)">{{ 'quotes.status.' + q.status | t }}</app-pill></td>
+            </tr>
+          }
+        </tbody>
+      </table></div>
+    }
+  </section>
+</div>
+
+@if (selected(); as q) {
+  <app-modal [heading]="('quotes.detail' | t) + ' ' + q.id" [wide]="true" (closed)="closeDetail()">
+    <div sub><app-pill [kind]="kind(q.status)">{{ 'quotes.status.' + q.status | t }}</app-pill></div>
+    <dl class="kv">
+      <dt>{{ 'quotes.col.customer' | t }}</dt><dd>{{ q.customerName }}</dd>
+      <dt>{{ 'common.phone' | t }}</dt><dd dir="ltr" class="start">{{ q.phone }}</dd>
+      @if (q.email) { <dt>{{ 'common.email' | t }}</dt><dd dir="ltr" class="start">{{ q.email }}</dd> }
+      @if (q.city) { <dt>{{ 'common.city' | t }}</dt><dd>{{ q.city }}</dd> }
+      @if (q.eta) { <dt>{{ 'quotes.col.eta' | t }}</dt><dd>{{ q.eta | fdate }}</dd> }
+      @if (q.notes) { <dt>{{ 'common.notes' | t }}</dt><dd>{{ q.notes }}</dd> }
+    </dl>
+    @if (q.lines.length) {
+      <div class="tbl"><table>
+        <thead><tr><th>{{ 'quotes.lines' | t }}</th><th>{{ 'common.qty' | t }}</th><th class="num">{{ 'common.price' | t }}</th><th class="num">{{ 'common.total' | t }}</th><th><span class="sr-only">{{ 'door3d.view' | t }}</span></th></tr></thead>
+        <tbody>
+          @for (l of q.lines; track $index) {
+            <tr>
+              <td class="wrap"><b>{{ i18n.pick(l.productName, l.productNameEn) }}</b><br />
+                <small class="muted">{{ l.width }}×{{ l.height }} · {{ 'color.' + l.color | t }} @if (l.accessories.length) { · {{ 'quotes.accessories' | t }}: {{ l.accessories.length }} }</small></td>
+              <td>{{ l.qty }}</td>
+              <td class="num">{{ l.unitPrice + accSum(l) | kwd }}</td>
+              <td class="num">{{ l.lineTotal | kwd }}</td>
+              <td><button class="btn sm ghost" type="button" [attr.aria-label]="('door3d.view' | t) + ': ' + i18n.pick(l.productName, l.productNameEn)" [title]="'door3d.view' | t" (click)="show3d(q, l)"><app-icon name="cube" [size]="16" /> {{ 'door3d.btn' | t }}</button></td>
+            </tr>
+          }
+        </tbody>
+      </table></div>
+    } @else {
+      <p class="alert">{{ 'quotes.noLines' | t }}</p>
+    }
+    <div foot>
+      <a class="btn" [href]="'tel:' + q.phone">{{ 'quotes.call' | t }}</a>
+      <a class="btn" [href]="'https://wa.me/' + digits(q.phone)" target="_blank" rel="noopener">{{ 'quotes.whatsapp' | t }}</a>
+      @if (q.status === 'new') { <button class="btn" type="button" (click)="setStatus(q, 'contacted')">{{ 'quotes.markContacted' | t }}</button> }
+      @if (q.status !== 'lost' && q.status !== 'converted') { <button class="btn danger" type="button" (click)="setStatus(q, 'lost')">{{ 'quotes.markLost' | t }}</button> }
+      @if (q.status !== 'converted' && q.lines.length) { <button class="btn primary" type="button" (click)="convert(q)">{{ 'quotes.convert' | t }}</button> }
+    </div>
+  </app-modal>
+}
+
+@if (view3d(); as r) {
+  <app-door-3d-modal [spec]="r.spec" [heading]="r.heading" [subtitle]="r.subtitle ?? ''" (closed)="view3d.set(null)" />
+}

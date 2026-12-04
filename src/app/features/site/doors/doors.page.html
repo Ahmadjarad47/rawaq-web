@@ -1,0 +1,56 @@
+<section class="page-head night glow">
+  <div class="container" appReveal="up">
+    <span class="eyebrow">{{ 'site.nav.doors' | t }}</span>
+    <h1>{{ 'site.doors.title' | t }}</h1>
+    <p class="muted">{{ 'site.doors.sub' | t }}</p>
+  </div>
+</section>
+
+<section class="sec linen">
+  <div class="container">
+
+    <div class="filters">
+      <div class="grp" role="group" [attr.aria-label]="'site.doors.type' | t">
+        <b>{{ 'site.doors.type' | t }}</b>
+        <div class="chip-row">
+          <button class="chip" type="button" [class.on]="typeSel() === 'all'" (click)="setType('all')">{{ 'common.all' | t }}</button>
+          @for (ty of types; track ty) {
+            <button class="chip" type="button" [class.on]="typeSel() === ty" (click)="setType(ty)">{{ 'type.' + ty | t }}</button>
+          }
+        </div>
+      </div>
+      <div class="grp" role="group" [attr.aria-label]="'site.doors.family' | t">
+        <b>{{ 'site.doors.family' | t }}</b>
+        <div class="chip-row">
+          <button class="chip" type="button" [class.on]="famSel() === 'all'" (click)="setFam('all')">{{ 'common.all' | t }}</button>
+          @for (f of families; track f) {
+            <button class="chip" type="button" [class.on]="famSel() === f" (click)="setFam(f)">{{ 'family.' + f | t }}</button>
+          }
+        </div>
+      </div>
+    </div>
+    <p class="muted count" aria-live="polite">{{ 'site.doors.count' | t: { n: list().length } }}</p>
+
+    @if (list().length) {
+      <div class="cards" appRevealGroup="up" [groupDynamic]="!canVt">
+        @for (p of list(); track p.id) {
+          <a class="card-s model" [routerLink]="['/doors', p.id]" [attr.data-vt]="p.id">
+            <div class="stage"><app-door-art [family]="p.family" [color]="p.colors[0]" [width]="p.width" [height]="p.height" [label]="i18n.pick(p.name, p.nameEn)" /></div>
+            <div class="body">
+              <div class="row"><span class="pill info">{{ 'type.' + p.type | t }}</span><span class="pill">{{ 'family.' + p.family | t }}</span></div>
+              <h3>{{ i18n.pick(p.name, p.nameEn) }}</h3>
+              <div class="foot">
+                <span class="dots" [attr.aria-label]="'site.doors.colors' | t">
+                  @for (c of p.colors; track c) { <i class="dot" [style.background]="hex(c)" [title]="'color.' + c | t"></i> }
+                </span>
+                <span class="price"><small class="muted">{{ 'site.doors.from' | t }}</small> {{ p.price | kwd }}</span>
+              </div>
+            </div>
+          </a>
+        }
+      </div>
+    } @else {
+      <div class="empty"><p>{{ 'site.doors.empty' | t }}</p></div>
+    }
+  </div>
+</section>

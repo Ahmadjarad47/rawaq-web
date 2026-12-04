@@ -1,0 +1,53 @@
+.shell { display: flex; min-height: 100vh; }
+.side {
+  inline-size: 256px; flex: none; background: var(--card); border-inline-end: 1px solid var(--line);
+  display: flex; flex-direction: column; position: sticky; inset-block-start: 0; block-size: 100vh; overflow-y: auto; z-index: 40;
+}
+.brand { padding: 1.1rem 1.25rem .95rem; border-block-end: 1px solid var(--line); display: flex; align-items: center; justify-content: center; position: relative; }
+.brand img { inline-size: 100%; max-inline-size: 120px; block-size: auto; border-radius: 8px; }
+.close { display: none; position: absolute; inset-inline-end: .6rem; inset-block-start: .6rem; }
+nav { padding: .6rem .9rem; display: grid; gap: 2px; }
+.grp { font-size: .72rem; font-weight: 700; color: var(--mut); padding: .9rem .9rem .3rem; letter-spacing: .02em; }
+.nav-item {
+  position: relative; display: flex; align-items: center; gap: .8rem; padding: .6rem .9rem; border-radius: 10px;
+  color: var(--ink2); font-weight: 500; text-decoration: none; font-size: .95rem;
+}
+.nav-item:hover { background: var(--bg); }
+.nav-item.active { background: var(--brass-s); color: var(--brass-ink); }
+.nav-item.active::before { content: ""; position: absolute; inset-block: 10px; inset-inline-start: 0; inline-size: 3px; border-radius: 3px; background: var(--brass); }
+.foot { margin-block-start: auto; padding: 1rem .9rem 1.25rem; display: grid; gap: .5rem; border-block-start: 1px solid var(--line); }
+.foot .btn { justify-content: flex-start; }
+.main { flex: 1; min-inline-size: 0; display: flex; flex-direction: column; }
+.top {
+  display: flex; align-items: center; gap: .9rem; padding: .7rem 2rem; position: sticky; inset-block-start: 0; z-index: 30;
+  background: color-mix(in srgb, var(--bg) 90%, transparent); backdrop-filter: blur(8px); border-block-end: 1px solid var(--line);
+}
+.demo { background: var(--brass-s); color: var(--brass-ink); border: 1px solid var(--line); border-radius: 99px; padding: .15rem .8rem; font-size: .8rem; }
+.burger { display: none; }
+.content { padding: 1.75rem 2rem 3rem; inline-size: 100%; }
+.scrim { position: fixed; inset: 0; background: var(--overlay); z-index: 35; }
+@media (max-width: 900px) {
+  .side { position: fixed; inset-block: 0; inset-inline-start: 0; transform: translateX(100%); transition: transform .2s; }
+  :host-context([dir=ltr]) .side { transform: translateX(-100%); }
+  .side.open { transform: none; }
+  .close, .burger { display: grid; }
+  .content { padding: 1.25rem 1rem 2.5rem; }
+  .top { padding: .7rem 1rem; }
+  .demo { display: none; }
+}
+.umenu { position: relative; }
+.ubtn { display: flex; align-items: center; gap: .6rem; border: 1px solid var(--line); background: var(--card); border-radius: 99px; padding: .25rem .8rem .25rem .3rem; text-align: start; }
+:host-context([dir=rtl]) .ubtn { padding: .25rem .3rem .25rem .8rem; }
+.ubtn:hover { border-color: var(--brass); }
+.uav { inline-size: 32px; block-size: 32px; border-radius: 50%; display: grid; place-items: center; color: #fff; font: 700 .8rem var(--fh); flex: none; }
+.uav.sm { inline-size: 28px; block-size: 28px; font-size: .72rem; }
+.uname { display: grid; line-height: 1.25; min-inline-size: 0; }
+.uname b { font-size: .86rem; font-weight: 600; white-space: nowrap; }
+.uname small { color: var(--mut); font-size: .74rem; white-space: nowrap; }
+.udrop { position: absolute; inset-inline-end: 0; inset-block-start: calc(100% + .4rem); inline-size: 270px; max-inline-size: calc(100vw - 2rem); background: var(--card); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 14px 40px -14px rgba(0, 0, 0, .35); padding: .35rem; display: grid; z-index: 50; }
+.udrop button { display: flex; align-items: center; gap: .6rem; border: 0; background: none; border-radius: 8px; padding: .5rem .6rem; text-align: start; inline-size: 100%; color: var(--ink); }
+.udrop button:hover { background: var(--bg); }
+.udrop .out { color: var(--bad); border-block-start: 1px solid var(--line-soft); border-radius: 0 0 8px 8px; margin-block-start: .25rem; }
+.usw { font-size: .72rem; font-weight: 700; color: var(--mut); padding: .55rem .6rem .2rem; border-block-start: 1px solid var(--line-soft); margin-block-start: .25rem; }
+.uswl { max-block-size: 240px; overflow-y: auto; }
+@media (max-width: 900px) { .uname { display: none; } .ubtn { padding: .25rem; } }

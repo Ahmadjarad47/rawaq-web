@@ -1,0 +1,52 @@
+<section class="page-head night glow">
+  <div class="container" appReveal="up">
+    <span class="eyebrow">{{ 'site.nav.contact' | t }}</span>
+    <h1>{{ 'site.contact.title' | t }}</h1>
+    <p class="muted">{{ 'site.contact.sub' | t }}</p>
+  </div>
+</section>
+
+<section class="sec linen">
+  <div class="container">
+    <div class="grid">
+      <div class="methods" appRevealGroup="up">
+        <a class="m" [href]="tel"><span class="ic"><app-sicon name="phone" /></span><span><small class="muted">{{ 'site.contact.phone' | t }}</small><b dir="ltr">{{ info.phone }}</b></span></a>
+        <a class="m" [href]="wa" target="_blank" rel="noopener"><span class="ic"><app-sicon name="whatsapp" /></span><span><small class="muted">{{ 'site.contact.whatsapp' | t }}</small><b>{{ 'site.contact.wa' | t }}</b></span></a>
+        <a class="m" [href]="'mailto:' + info.email"><span class="ic"><app-sicon name="mail" /></span><span><small class="muted">{{ 'site.contact.email' | t }}</small><b dir="ltr">{{ info.email }}</b></span></a>
+        <div class="m"><span class="ic"><app-sicon name="clock" /></span><span><small class="muted">{{ 'site.contact.hours' | t }}</small><b>{{ 'site.contact.hours.v' | t }}</b></span></div>
+      </div>
+
+      <form class="card-s form" appReveal="slide" [revealDelay]="120" (submit)="send($event)" novalidate>
+        <h2>{{ 'site.contact.form' | t }}</h2>
+        @if (doneId()) {
+          <p class="alert ok done-msg" role="status">
+            <svg class="okmark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle class="ring draw-path" cx="12" cy="12" r="10" pathLength="1" /><path class="draw-path" d="M7 12.5l3.2 3.2L17 9" pathLength="1" style="--draw-delay: 260ms" /></svg>
+            <span>{{ 'site.contact.ok' | t: { id: doneId() } }}</span>
+          </p>
+        }
+        <label class="field">{{ 'site.cfg.name' | t }}
+          <input type="text" autocomplete="name" [value]="name()" (input)="on(name, $event)" [attr.aria-invalid]="submitted() && errors().name ? 'true' : null" />
+          @if (submitted() && errors().name) { <small class="err">{{ errors().name | t }}</small> }
+        </label>
+        <div class="two">
+          <label class="field">{{ 'site.cfg.phone' | t }}
+            <input type="tel" autocomplete="tel" inputmode="tel" dir="ltr" [value]="phone()" (input)="on(phone, $event)" [attr.aria-invalid]="submitted() && errors().phone ? 'true' : null" />
+            @if (submitted() && errors().phone) { <small class="err">{{ errors().phone | t }}</small> }
+          </label>
+          <label class="field">{{ 'site.cfg.email' | t }}
+            <input type="email" autocomplete="email" dir="ltr" [value]="email()" (input)="on(email, $event)" [attr.aria-invalid]="submitted() && errors().email ? 'true' : null" />
+            @if (submitted() && errors().email) { <small class="err">{{ errors().email | t }}</small> }
+          </label>
+        </div>
+        <label class="field">{{ 'site.cfg.city' | t }}
+          <input type="text" autocomplete="address-level2" [value]="city()" (input)="on(city, $event)" />
+        </label>
+        <label class="field">{{ 'site.contact.message' | t }}
+          <textarea rows="4" [value]="message()" (input)="on(message, $event)" [attr.aria-invalid]="submitted() && errors().message ? 'true' : null"></textarea>
+          @if (submitted() && errors().message) { <small class="err">{{ errors().message | t }}</small> }
+        </label>
+        <button class="btn brass lg" type="submit" [disabled]="sending()">{{ 'site.contact.send' | t }}</button>
+      </form>
+    </div>
+  </div>
+</section>

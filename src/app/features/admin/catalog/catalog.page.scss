@@ -1,0 +1,11 @@
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 1rem; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: var(--r); box-shadow: var(--sh); overflow: hidden; display: grid; grid-template-rows: auto 1fr; }
+.card.off { opacity: .72; }
+.thumb { block-size: 190px; padding: 1rem; background: var(--bg); display: grid; }
+.body { padding: 1rem 1.1rem 1.1rem; display: grid; gap: .5rem; align-content: start; }
+.between { justify-content: space-between; flex-wrap: nowrap; }
+.dots { display: flex; gap: .3rem; }
+.dots i { inline-size: 16px; block-size: 16px; border-radius: 50%; box-shadow: inset 0 0 0 1px color-mix(in srgb, black 25%, transparent); }
+.acts-row { margin-block-start: .3rem; }
+.tth { inline-size: 56px; padding-block: .5rem; }
+.tth app-door-thumb { block-size: 64px; }

@@ -1,0 +1,17 @@
+:host { display: block; }
+.sec-head { padding: 1.2rem 1.4rem .4rem; }
+.sec-head h2 { margin-block-end: .2rem; }
+.board-tbl th, .board-tbl td { padding-inline: .6rem; }
+.board-tbl th:first-child, .board-tbl td:first-child { padding-inline: 1.2rem; min-inline-size: 180px; }
+.board-tbl tr.off { opacity: .5; }
+.cell { text-align: center; min-inline-size: 66px; }
+.cell-n { display: block; font-weight: 600; font-variant-numeric: tabular-nums; }
+.cell-n small { color: var(--mut); font-weight: 400; }
+.cell-bar { display: block; block-size: 5px; border-radius: 3px; background: var(--line-soft); margin-block-start: .3rem; overflow: hidden; }
+.cell-bar i { display: block; block-size: 100%; background: var(--ok); border-radius: 3px; }
+.cell.over { background: var(--bad-s); }
+.cell.over .cell-n { color: var(--bad); }
+.cell.over .cell-bar i { background: var(--bad); }
+.prog { min-inline-size: 120px; }
+.prog .hb { display: block; margin-block: .2rem; }
+.station { padding-block: .8rem; }

@@ -1,0 +1,75 @@
+<div class="shell" appSmoothScroll>
+  <aside class="side" [class.open]="open()">
+    <div class="brand">
+      <img src="logo.jpg" [alt]="'brand.name' | t" />
+      <button class="icon-btn close" type="button" (click)="open.set(false)" aria-label="close"><app-icon name="close" /></button>
+    </div>
+    <nav>
+      @for (g of groups(); track g.key) {
+        <div class="grp">{{ g.key | t }}</div>
+        @for (n of g.items; track n.path) {
+          <a class="nav-item" [routerLink]="n.path" routerLinkActive="active" (click)="open.set(false)">
+            <app-icon [name]="n.icon" />{{ n.key | t }}
+          </a>
+        }
+      }
+    </nav>
+    <div class="foot">
+      <a class="btn sm" routerLink="/"><app-icon name="site" [size]="16" />{{ 'nav.website' | t }}</a>
+      <button class="btn sm" type="button" (click)="i18n.toggle()">{{ 'lang.switch' | t }}</button>
+      <button class="btn sm" type="button" (click)="theme.toggle()">
+        <app-icon [name]="theme.mode() === 'light' ? 'moon' : 'sun'" [size]="16" />{{ (theme.mode() === 'light' ? 'theme.dark' : 'theme.light') | t }}
+      </button>
+      <button class="btn sm ghost" type="button" (click)="reset()">{{ 'common.reset' | t }}</button>
+    </div>
+  </aside>
+  @if (open()) { <div class="scrim" (click)="open.set(false)"></div> }
+  <div class="main">
+    <header class="top">
+      <button class="icon-btn burger" type="button" (click)="open.set(true)" aria-label="menu"><app-icon name="menu" /></button>
+      <span class="muted">{{ today() }}</span>
+      <span class="grow"></span>
+      <span class="demo">{{ 'common.demo' | t }}</span>
+      @if (auth.currentUser(); as me) {
+        <div class="umenu">
+          <button class="ubtn" type="button" (click)="menuOpen.set(!menuOpen())" [attr.aria-expanded]="menuOpen()" aria-haspopup="menu" [attr.aria-label]="'menu.account' | t">
+            <span class="uav" [style.background]="me.avatarColor" aria-hidden="true">{{ initials(me.name) }}</span>
+            <span class="uname"><b>{{ i18n.pick(me.name, me.nameEn) }}</b><small>{{ roleName() }}</small></span>
+          </button>
+          @if (menuOpen()) {
+            <div class="udrop" role="menu">
+              <button type="button" role="menuitem" (click)="profile()"><app-icon name="user" [size]="17" />{{ 'menu.profile' | t }}</button>
+              @if (switchable().length) {
+                <div class="usw">{{ 'menu.switch' | t }}</div>
+                <div class="uswl">
+                  @for (u of switchable(); track u.id) {
+                    <button type="button" role="menuitem" (click)="switchTo(u.id)">
+                      <span class="uav sm" [style.background]="u.avatarColor" aria-hidden="true">{{ initials(u.name) }}</span>
+                      <span class="uname"><b>{{ i18n.pick(u.name, u.nameEn) }}</b><small>{{ role(u.roleId) }}</small></span>
+                    </button>
+                  }
+                </div>
+              }
+              <button type="button" role="menuitem" class="out" (click)="logout()"><app-icon name="logout" [size]="17" />{{ 'menu.logout' | t }}</button>
+            </div>
+          }
+        </div>
+      }
+    </header>
+    <main class="content"><router-outlet /></main>
+  </div>
+</div>
+
+@if (confirm.pending(); as c) {
+  <div class="m-root confirm-root" animate.leave="m-leave" (keydown.escape)="confirm.answer(false)">
+    <div class="m-scrim" (mousedown)="confirm.answer(false)" aria-hidden="true"></div>
+    <div class="modal confirm" role="alertdialog" aria-modal="true" [attr.aria-label]="c.message">
+      <div class="modal-body"><p>{{ c.message }}</p></div>
+      <div class="modal-foot">
+        <button class="btn" type="button" (click)="confirm.answer(false)">{{ 'common.cancel' | t }}</button>
+        <button class="btn primary" type="button" autofocus (click)="confirm.answer(true)">{{ 'common.confirm' | t }}</button>
+      </div>
+    </div>
+  </div>
+}
+@if (toast.message(); as m) { <div class="toast" role="status" animate.enter="t-enter" animate.leave="t-leave">{{ m }}</div> }

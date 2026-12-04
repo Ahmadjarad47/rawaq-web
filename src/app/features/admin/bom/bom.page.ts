@@ -1,0 +1,28 @@
+import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { I18n } from '../../../core/i18n/i18n.service';
+import { PageHead, TPipe } from '../../../shared/ui';
+import { ProductsFacade } from '../catalog/products.facade';
+import { StockFacade } from '../stock/stock.facade';
+import { OrdersFacade } from '../orders/orders.facade';
+import { CostFacade } from '../accounting/cost.facade';
+import { BomFacade } from './bom.facade';
+import { MESSAGES } from './bom.i18n';
+import { BomEditor } from './bom-editor';
+import { BomCalc } from './bom-calc';
+
+type Tab = 'editor' | 'calc';
+
+@Component({
+  selector: 'app-bom-page',
+  imports: [PageHead, TPipe, BomEditor, BomCalc],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  templateUrl: './bom.page.html',
+})
+export default class Page {
+  protected readonly tabs: Tab[] = ['editor', 'calc'];
+  protected readonly tab = signal<Tab>('editor');
+  constructor() {
+    inject(I18n).add(MESSAGES);
+    for (const f of [inject(ProductsFacade), inject(StockFacade), inject(OrdersFacade), inject(CostFacade), inject(BomFacade)]) void f.load();
+  }
+}

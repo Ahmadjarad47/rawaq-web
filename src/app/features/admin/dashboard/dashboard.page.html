@@ -1,0 +1,163 @@
+<div class="dash">
+  <app-page-head [title]="'dashboard.title' | t" [sub]="'dashboard.sub' | t" />
+
+  @if (!ready()) {
+    <div class="page"><p class="muted" role="status">{{ 'dashboard.loading' | t }}</p></div>
+  } @else {
+    <section class="kpis" aria-label="KPIs">
+      <div class="kpi main">
+        <small>{{ 'dashboard.kpi.sales' | t }}</small>
+        <strong>{{ sales() | kwd }}</strong>
+        <div class="meter" role="progressbar" [attr.aria-valuenow]="collectedPct()" aria-valuemin="0" aria-valuemax="100"><i [style.inline-size.%]="collectedPct()"></i></div>
+        <span>{{ 'dashboard.kpi.collectedPct' | t: { p: collectedPct() } }}</span>
+      </div>
+      <div class="kpi"><small>{{ 'dashboard.kpi.collected' | t }}</small><strong>{{ collected() | kwd }}</strong><span>{{ 'dashboard.kpi.collectedSub' | t }}</span></div>
+      <div class="kpi accent"><small>{{ 'dashboard.kpi.outstanding' | t }}</small><strong>{{ outstanding() | kwd }}</strong><span>{{ 'dashboard.kpi.outstandingSub' | t }}</span></div>
+      <div class="kpi"><small>{{ 'dashboard.kpi.orders' | t }}</small><strong>{{ orders.count() }}</strong><span>{{ 'dashboard.kpi.ordersSub' | t: { a: orders.active().length, c: customers.count() } }}</span></div>
+    </section>
+
+    <section class="counts" aria-label="status">
+      @for (k of countKeys; track k) {
+        <a class="count" [class]="'count ' + k" routerLink="/admin/orders" [queryParams]="{ status: k }">
+          <b>{{ counts()[k] }}</b><span>{{ 'status.' + k | t }}</span>
+        </a>
+      }
+    </section>
+
+    <section class="page">
+      <h2>{{ 'dashboard.profit.title' | t }}</h2>
+      <div class="kpis four">
+        <div class="kpi"><small>{{ 'dashboard.profit.revenue' | t }}</small><strong>{{ profit().revenue | kwd }}</strong></div>
+        <div class="kpi"><small>{{ 'dashboard.profit.cost' | t }}</small><strong>{{ profit().cost | kwd }}</strong></div>
+        <div class="kpi accent"><small>{{ 'dashboard.profit.profit' | t }}</small><strong [class.neg]="profit().profit < 0">{{ profit().profit | kwd }}</strong></div>
+        <div class="kpi"><small>{{ 'dashboard.profit.margin' | t }}</small><strong [class.neg]="profit().marginPct < 0">{{ i18n.number(profit().marginPct, 1) }}%</strong></div>
+      </div>
+      <p class="muted note">
+        {{ 'dashboard.profit.note' | t: { n: profit().ordersCosted } }}
+        @if (profit().ordersMissingCost) { · {{ 'dashboard.profit.missing' | t: { n: profit().ordersMissingCost } }} }
+      </p>
+    </section>
+
+    <section class="page">
+      <h2>{{ 'dashboard.pipeline.title' | t }} <small class="muted">{{ 'dashboard.pipeline.sub' | t }}</small></h2>
+      <div class="steps">
+        @for (s of stages; track s; let i = $index) {
+          <a class="step link" routerLink="/admin/orders" [queryParams]="{ view: 'board' }">
+            <b>{{ pipeline()[i] }}</b>{{ 'stage.' + s | t }}
+          </a>
+        }
+      </div>
+    </section>
+
+    <div class="cols">
+      <div class="stack">
+        <section class="page flush">
+          <h2 class="pad">{{ 'dashboard.due.title' | t }}</h2>
+          @if (!upcoming().length) {
+            <app-empty icon="delivery" [title]="'dashboard.due.empty' | t" />
+          } @else {
+            <div class="tbl">
+              <table>
+                <thead><tr><th>{{ 'dashboard.col.order' | t }}</th><th>{{ 'dashboard.col.customer' | t }}</th><th>{{ 'dashboard.col.due' | t }}</th><th>{{ 'dashboard.col.stage' | t }}</th><th class="num">{{ 'orders.col.remaining' | t }}</th></tr></thead>
+                <tbody>
+                  @for (o of upcoming(); track o.id) {
+                    <tr class="click" tabindex="0" routerLink="/admin/orders" [queryParams]="{ open: o.id }" (keydown.enter)="$any($event.target).click()">
+                      <td class="mono"><b>{{ o.id }}</b></td><td>{{ lookup.orderCustomer(o) }}</td>
+                      <td>{{ o.dueDate | fdate }} <app-pill kind="warn">{{ 'dashboard.days' | t: { d: daysLeft(o) } }}</app-pill></td>
+                      <td>{{ 'stage.' + stages[o.stage] | t }}</td><td class="num">{{ due(o) | kwd }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+        </section>
+
+        <section class="page flush">
+          <h2 class="pad">{{ 'dashboard.overdue.title' | t }}</h2>
+          @if (!overdue().length) {
+            <app-empty icon="check" [title]="'dashboard.overdue.empty' | t" />
+          } @else {
+            <div class="tbl">
+              <table>
+                <thead><tr><th>{{ 'dashboard.col.order' | t }}</th><th>{{ 'dashboard.col.customer' | t }}</th><th>{{ 'dashboard.col.due' | t }}</th><th>{{ 'dashboard.col.late' | t }}</th><th class="num">{{ 'orders.col.remaining' | t }}</th></tr></thead>
+                <tbody>
+                  @for (o of overdue(); track o.id) {
+                    <tr class="click" tabindex="0" routerLink="/admin/orders" [queryParams]="{ open: o.id }" (keydown.enter)="$any($event.target).click()">
+                      <td class="mono"><b>{{ o.id }}</b></td><td>{{ lookup.orderCustomer(o) }}</td><td>{{ o.dueDate | fdate }}</td>
+                      <td><app-pill kind="bad">{{ 'dashboard.days' | t: { d: lateDays(o) } }}</app-pill></td><td class="num">{{ due(o) | kwd }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+        </section>
+      </div>
+
+      <div class="stack">
+        <section class="page next3d" aria-labelledby="next3d-h">
+          <h2 id="next3d-h">{{ 'door3d.next.title' | t }} <small class="muted">{{ 'door3d.next.sub' | t }}</small></h2>
+          @if (next(); as n) {
+            <app-door-viewer [spec]="n.spec" [height]="360" [autoRotate]="true" [installButton]="true" [label]="n.name" />
+            <dl class="kv n3-kv">
+              <dt>{{ 'door3d.next.door' | t }}</dt><dd>{{ n.name }} <small class="muted">· {{ 'color.' + n.spec.colorId | t }} · <span dir="ltr">{{ n.spec.widthCm }}×{{ n.spec.heightCm }} {{ 'door3d.cm' | t }}</span></small></dd>
+              <dt>{{ 'dashboard.col.order' | t }}</dt><dd class="mono"><b>{{ n.order.id }}</b></dd>
+              <dt>{{ 'door3d.next.customer' | t }}</dt><dd>{{ lookup.orderCustomer(n.order) }}</dd>
+              <dt>{{ 'door3d.next.site' | t }}</dt><dd>{{ n.order.site }}</dd>
+              <dt>{{ 'door3d.next.due' | t }}</dt><dd>{{ n.order.dueDate | fdate }} @if (n.late) { <app-pill kind="bad">{{ 'door3d.next.overdue' | t }}</app-pill> } @else { <app-pill kind="warn">{{ 'dashboard.days' | t: { d: daysLeft(n.order) } }}</app-pill> }</dd>
+            </dl>
+            @if (n.more > 0) { <p class="muted note">{{ 'door3d.next.more' | t: { n: n.more } }}</p> }
+            <a class="btn sm primary more" routerLink="/admin/orders" [queryParams]="{ open: n.order.id }">{{ 'door3d.next.open' | t }}</a>
+          } @else {
+            <app-empty icon="delivery" [title]="'door3d.next.empty' | t" [text]="'door3d.next.emptyText' | t" />
+          }
+        </section>
+
+        <section class="page">
+          <h2>{{ 'dashboard.sales.title' | t }}</h2>
+          @if (!hasSales()) {
+            <p class="muted">{{ 'dashboard.sales.empty' | t }}</p>
+          } @else {
+            <ul class="hbars">
+              @for (b of bySales(); track b.type) {
+                <li>
+                  <div class="hb-top"><b>{{ 'type.' + b.type | t }}</b><span>{{ b.value | kwd }} · {{ b.pct }}%</span></div>
+                  <div class="hb"><i [style.inline-size.%]="b.pct"></i></div>
+                </li>
+              }
+            </ul>
+          }
+        </section>
+
+        <section class="page">
+          <h2>{{ 'dashboard.stock.title' | t }}</h2>
+          @if (!alerts().length) {
+            <p class="muted">{{ 'dashboard.stock.empty' | t }}</p>
+          } @else {
+            <ul class="acts">
+              @for (k of alerts(); track k.id) {
+                <li class="alert-row">
+                  <span>{{ k.name }} <small>{{ k.qty }} / {{ k.min }} {{ k.unit }}</small></span>
+                  <app-pill [kind]="stockLevel(k) === 'out' ? 'bad' : 'warn'">{{ 'level.' + stockLevel(k) | t }}</app-pill>
+                </li>
+              }
+            </ul>
+          }
+          <a class="btn sm more" routerLink="/admin/stock">{{ 'dashboard.stock.all' | t }}</a>
+        </section>
+
+        <section class="page">
+          <h2>{{ 'dashboard.activity.title' | t }}</h2>
+          @if (!recent().length) {
+            <p class="muted">{{ 'dashboard.activity.empty' | t }}</p>
+          } @else {
+            <ul class="acts">
+              @for (a of recent(); track a.id) { <li>{{ actText(a) }}<small>{{ a.at | fdate }}</small></li> }
+            </ul>
+          }
+        </section>
+      </div>
+    </div>
+  }
+</div>

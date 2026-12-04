@@ -1,0 +1,9 @@
+<div class="stack">
+  <app-page-head [title]="'nav.bom' | t" [sub]="'bom.sub' | t" />
+  <div class="tabs" role="tablist">
+    @for (t of tabs; track t) {
+      <button class="tab" type="button" role="tab" [class.on]="tab() === t" [attr.aria-selected]="tab() === t" (click)="tab.set(t)">{{ 'bom.tab.' + t | t }}</button>
+    }
+  </div>
+  @if (tab() === 'editor') { <app-bom-editor /> } @else { <app-bom-calc /> }
+</div>

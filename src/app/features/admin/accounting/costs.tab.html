@@ -1,0 +1,33 @@
+<div class="stack">
+  <div class="toolbar">
+    <div class="kpi accent"><small>{{ 'accounting.cost.lowCount' | t }}</small><strong>{{ lowCount() }}</strong></div>
+    <label class="row"><input type="checkbox" [checked]="lowOnly()" (change)="lowOnly.set(!lowOnly())" /> {{ 'accounting.cost.lowOnly' | t }}</label>
+  </div>
+  <p class="muted">{{ 'accounting.cost.hint' | t: { pct: threshold } }}</p>
+
+  @if (rows().length === 0) {
+    <div class="page"><app-empty icon="catalog" [title]="'accounting.cost.empty' | t" [text]="'accounting.cost.emptyText' | t" /></div>
+  } @else {
+    <div class="page flush"><div class="tbl"><table>
+      <thead><tr>
+        <th>{{ 'accounting.cost.product' | t }}</th><th class="num">{{ 'accounting.cost.price' | t }}</th>
+        <th>{{ 'accounting.cost.material' | t }}</th><th>{{ 'accounting.cost.labor' | t }}</th><th>{{ 'accounting.cost.overhead' | t }}</th>
+        <th class="num">{{ 'accounting.cost.unit' | t }}</th><th class="num">{{ 'accounting.cost.profit' | t }}</th><th>{{ 'accounting.cost.margin' | t }}</th>
+      </tr></thead>
+      <tbody>
+        @for (r of rows(); track r.p.id) {
+          <tr>
+            <td><b>{{ name(r.p) }}</b> @if (!r.hasProfile) { <app-pill kind="warn">{{ 'accounting.cost.noProfile' | t }}</app-pill> }</td>
+            <td class="num">{{ r.p.price | kwd }}</td>
+            <td><input class="cell" type="number" min="0" step="0.001" [value]="r.cp.materialCost" (change)="edit(r.cp, 'materialCost', $event)" [attr.aria-label]="'accounting.cost.material' | t" /></td>
+            <td><input class="cell" type="number" min="0" step="0.001" [value]="r.cp.laborCost" (change)="edit(r.cp, 'laborCost', $event)" [attr.aria-label]="'accounting.cost.labor' | t" /></td>
+            <td><input class="cell" type="number" min="0" step="0.1" [value]="r.cp.overheadPct" (change)="edit(r.cp, 'overheadPct', $event)" [attr.aria-label]="'accounting.cost.overhead' | t" /></td>
+            <td class="num">{{ r.b.unit | kwd }}</td>
+            <td class="num">{{ r.b.profit | kwd }}</td>
+            <td><app-pill [kind]="r.hasProfile ? marginKind(r.b.marginPct) : 'neutral'">{{ pct(r.b.marginPct) }}</app-pill> @if (r.low) { <app-pill kind="bad">{{ 'accounting.cost.low' | t }}</app-pill> }</td>
+          </tr>
+        }
+      </tbody>
+    </table></div></div>
+  }
+</div>

@@ -1,0 +1,32 @@
+:host { display: block; }
+.filters { display: grid; gap: 1.1rem; margin-block-end: 1.2rem; padding-block-end: 1.4rem; border-block-end: 1px solid var(--line); }
+.grp { display: flex; gap: .8rem 2rem; align-items: baseline; flex-wrap: wrap; }
+.grp > b { min-inline-size: 5rem; font-size: .8rem; color: var(--brass); font-weight: 700; }
+.count { margin-block: .4rem 1.6rem; border: 0; background: none; padding: 0; border-radius: 0; box-shadow: none; display: block; font-size: .9rem; }
+.count::before { content: none; }
+.cards { grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); gap: clamp(1rem, 2vw, 2.2rem) clamp(.9rem, 1.6vw, 1.8rem); }
+.model { text-decoration: none; border: 0; background: none; border-radius: 0; gap: 0; }
+/* a dark plinth per door: the colour choices stay accurate (live SVG), the frame stays "night" */
+.model .stage {
+  aspect-ratio: 3 / 5; background: radial-gradient(90% 60% at 50% 100%, rgba(216, 179, 110, .22), transparent 70%), linear-gradient(180deg, #181a15, #0a0b09);
+  padding: 1.6rem 1.8rem 0; overflow: clip;
+}
+.model:focus-visible .stage { --ajar: -17deg; --ajar-k: 1; outline: 2px solid var(--brass); outline-offset: 3px; }
+@media (hover: hover) and (pointer: fine) { .model:hover .stage { --ajar: -17deg; --ajar-k: 1; } .model:hover h3 { color: var(--brass); } }
+.chip { transition: color var(--d-fast) var(--ease-out), border-color var(--d-fast) var(--ease-out); }
+.body { padding: 1rem 0 0; display: grid; gap: .45rem; }
+.body .row { gap: .9rem; }
+.body .pill { background: none; border: 0; padding: 0; border-radius: 0; color: var(--brass); font-size: .75rem; font-weight: 700; }
+.body h3 { transition: color var(--d-base) var(--ease-out); }
+.foot { display: flex; justify-content: space-between; align-items: center; gap: .6rem; flex-wrap: wrap; }
+.empty { padding-block: 4rem; text-align: center; color: var(--mut); }
+/* phones: two doors per row (a full-width 3:5 door filled the whole screen per card) */
+@media (max-width: 640px) {
+  .filters { gap: .6rem; padding-block-end: 1rem; }
+  .grp { display: grid; gap: .1rem; }
+  .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.4rem .8rem; }
+  .model .stage { padding: .9rem 1rem 0; }
+  .body { padding-block-start: .6rem; gap: .25rem; }
+  .body h3 { font-size: 1.05rem; }
+  .foot { font-size: .85rem; }
+}

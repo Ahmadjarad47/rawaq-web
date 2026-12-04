@@ -1,0 +1,64 @@
+@if (!product()) {
+  <div class="page"><app-empty icon="catalog" [title]="'accounting.calc.emptyProducts' | t" /></div>
+} @else {
+  <div class="stack">
+    <div class="cols even">
+      <section class="page">
+        <div class="grid2">
+          <label class="field span2">{{ 'accounting.calc.product' | t }}
+            <select [value]="product()!.id" (change)="productId.set(pick($event))">
+              @for (p of products.items(); track p.id) { <option [value]="p.id" [selected]="p.id === product()!.id">{{ name(p.id) }}</option> }
+            </select>
+          </label>
+          <label class="field">{{ 'accounting.calc.qty' | t }}<input type="number" min="1" step="1" [value]="qty()" (input)="qty.set(num($event))" /></label>
+          <label class="field">{{ 'accounting.calc.unitPrice' | t }}<input type="text" readonly [value]="i18n.money(product()!.price)" /></label>
+          <label class="field">{{ 'accounting.calc.discount' | t }}<input type="number" min="0" max="100" step="0.5" [value]="discountPct()" (input)="discountPct.set(num($event))" /></label>
+          <label class="field">{{ 'accounting.calc.vat' | t }}<input type="number" min="0" max="100" step="0.5" [value]="vatPct()" (input)="vatPct.set(num($event))" /></label>
+        </div>
+      </section>
+
+      <section class="page">
+        <h2>{{ 'accounting.calc.result' | t }}</h2>
+        <dl class="kv">
+          <dt>{{ 'accounting.calc.gross' | t }}</dt><dd class="num">{{ q().gross | kwd }}</dd>
+          <dt>{{ 'accounting.calc.discountAmt' | t }}</dt><dd class="num">− {{ q().discount | kwd }}</dd>
+          <dt>{{ 'accounting.calc.net' | t }}</dt><dd class="num">{{ q().net | kwd }}</dd>
+          <dt>{{ 'accounting.calc.vatAmt' | t }}</dt><dd class="num">{{ q().vat | kwd }}</dd>
+          <dt><b>{{ 'accounting.calc.total' | t }}</b></dt><dd class="num"><b>{{ q().total | kwd }}</b></dd>
+          @if (hasCost()) {
+            <dt>{{ 'accounting.calc.cost' | t }}</dt><dd class="num">{{ q().cost | kwd }}</dd>
+            <dt>{{ 'accounting.calc.profit' | t }}</dt><dd class="num">{{ q().profit | kwd }}</dd>
+            <dt>{{ 'accounting.calc.margin' | t }}</dt><dd class="num"><app-pill [kind]="marginKind(q().marginPct)">{{ pct(q().marginPct) }}</app-pill></dd>
+          }
+        </dl>
+        @if (!hasCost()) { <p class="alert">{{ 'accounting.calc.noCost' | t }}</p> }
+        @else if (isLow(q().marginPct)) { <p class="alert bad">{{ 'accounting.calc.lowWarn' | t }}</p> }
+        <div class="row"><button class="btn primary" type="button" (click)="save()">{{ 'accounting.calc.save' | t }}</button></div>
+      </section>
+    </div>
+
+    <section class="page flush">
+      <h2 class="pad">{{ 'accounting.calc.scenarios' | t }} <small class="muted">{{ 'accounting.calc.scenariosHint' | t }}</small></h2>
+      @if (scenarios().length === 0) {
+        <app-empty icon="accounting" [title]="'accounting.calc.noScenarios' | t" [text]="'accounting.calc.noScenariosText' | t" />
+      } @else {
+        <div class="tbl"><table>
+          <thead><tr>
+            <th>{{ 'accounting.calc.product' | t }}</th><th class="num">{{ 'accounting.calc.qty' | t }}</th><th class="num">{{ 'accounting.calc.discount' | t }}</th>
+            <th class="num">{{ 'accounting.calc.vat' | t }}</th><th class="num">{{ 'accounting.calc.total' | t }}</th><th>{{ 'accounting.calc.margin' | t }}</th><th></th>
+          </tr></thead>
+          <tbody>
+            @for (s of scenarios(); track s.id) {
+              <tr>
+                <td>{{ s.product }}</td><td class="num">{{ s.qty }}</td><td class="num">{{ s.discountPct }}%</td><td class="num">{{ s.vatPct }}%</td>
+                <td class="num"><b>{{ s.q.total | kwd }}</b></td>
+                <td>@if (s.hasCost) { <app-pill [kind]="marginKind(s.q.marginPct)">{{ pct(s.q.marginPct) }}</app-pill> } @else { — }</td>
+                <td><button class="icon-btn" type="button" (click)="remove(s.id)" [attr.aria-label]="'accounting.calc.remove' | t" [title]="'accounting.calc.remove' | t">✕</button></td>
+              </tr>
+            }
+          </tbody>
+        </table></div>
+      }
+    </section>
+  </div>
+}

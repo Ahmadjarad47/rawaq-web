@@ -1,0 +1,50 @@
+// Design tokens taken from the original Rawaq dashboard (charcoal + brass).
+:root {
+  color-scheme: light;
+  --bg: #f6f4ef;
+  --card: #ffffff;
+  --ink: #2a2425;
+  --ink2: #4a4345;
+  --mut: #7b7476;
+  --line: #ebe7e0;
+  --line-soft: #f0ede8;
+  --th: #faf9f7;
+  --dark: #3a3234;
+  --brass: #a67c3d;
+  --brass-s: #f4ecdd;
+  --brass-ink: #6e5220;
+  --ok: #2f8a62;
+  --ok-s: #e1f1e8;
+  --info: #3e7eb6;
+  --info-s: #e4eef8;
+  --warn: #d69a2d;
+  --warn-s: #fbf0d9;
+  --bad: #c8493d;
+  --bad-s: #fbe9e6;
+  --r: 12px;
+  --sh: 0 1px 2px rgba(42, 36, 37, 0.04), 0 10px 28px -14px rgba(42, 36, 37, 0.12);
+  --overlay: rgba(31, 26, 27, 0.45);
+  --fb: 'Tajawal', 'Segoe UI', Tahoma, sans-serif;
+  --fh: 'Noto Kufi Arabic', 'Tajawal', 'Segoe UI', Tahoma, sans-serif;
+}
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #1b1718;
+  --card: #262021;
+  --ink: #f1ece4;
+  --ink2: #d3cbc0;
+  --mut: #a39a98;
+  --line: #3a3234;
+  --line-soft: #312a2c;
+  --th: #2d2627;
+  --dark: #a67c3d;
+  --brass: #d2a75e;
+  --brass-s: #3a2f1d;
+  --brass-ink: #e8cf9c;
+  --ok-s: #1d3a2d;
+  --info-s: #1e3246;
+  --warn-s: #3d3118;
+  --bad-s: #44221e;
+  --sh: 0 1px 2px rgba(0, 0, 0, 0.3), 0 10px 28px -14px rgba(0, 0, 0, 0.5);
+  --overlay: rgba(0, 0, 0, 0.6);
+}

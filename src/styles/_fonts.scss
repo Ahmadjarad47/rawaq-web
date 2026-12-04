@@ -1,0 +1,25 @@
+$ar: 'U+0600-06FF,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+FB50-FDFF,U+FE70-FEFC';
+$lat: 'U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2212,U+FEFF';
+
+@mixin face($family, $weight, $file, $range) {
+  @font-face {
+    font-family: $family;
+    font-weight: $weight;
+    font-display: swap;
+    src: url('/fonts/#{$file}.woff2') format('woff2');
+    unicode-range: #{$range};
+  }
+}
+@include face('Tajawal', 400, 'tajawal-400-ar', $ar);
+@include face('Tajawal', 500, 'tajawal-500-ar', $ar);
+@include face('Tajawal', 700, 'tajawal-700-ar', $ar);
+@include face('Tajawal', 400, 'tajawal-400-lat', $lat);
+@include face('Tajawal', 500, 'tajawal-500-lat', $lat);
+@include face('Tajawal', 700, 'tajawal-700-lat', $lat);
+@include face('Noto Kufi Arabic', 400 800, 'kufi-ar', $ar);
+@include face('Noto Kufi Arabic', 100 900, 'kufi-lat', $lat);
+// editorial serif for public-site display headings (Arabic Naskh + Latin Cormorant)
+@include face('Noto Naskh Arabic', 500, 'naskh-500-ar', $ar);
+@include face('Noto Naskh Arabic', 700, 'naskh-700-ar', $ar);
+@include face('Cormorant Garamond', 500, 'cormorant-500-lat', $lat);
+@include face('Cormorant Garamond', 600, 'cormorant-600-lat', $lat);

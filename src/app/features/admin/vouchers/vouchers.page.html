@@ -1,0 +1,61 @@
+<div class="stack">
+  <app-page-head [title]="'nav.vouchers' | t" [sub]="'vouchers.sub' | t">
+    <button class="btn primary" type="button" (click)="openNew()"><app-icon name="plus" [size]="18" /> {{ 'vouchers.new' | t }}</button>
+  </app-page-head>
+
+  @if (shortages(); as s) {
+    <div class="alert bad" role="alert">
+      <div class="row"><b class="grow">{{ s.no }} — {{ 'vouchers.err.short' | t }}</b>
+        <button class="icon-btn" type="button" [attr.aria-label]="'common.close' | t" (click)="shortages.set(null)"><app-icon name="close" [size]="16" /></button></div>
+      <ul>@for (x of s.list; track x) { <li>{{ x }}</li> }</ul>
+    </div>
+  }
+
+  <div class="tabs" role="tablist">
+    @for (t of tabs; track t) {
+      <button class="tab" role="tab" type="button" [class.on]="tab() === t" [attr.aria-selected]="tab() === t" (click)="tab.set(t)">
+        {{ 'vouchers.tab.' + t | t }}<b>{{ counts()[t] }}</b>
+      </button>
+    }
+  </div>
+
+  @if (!all().length) {
+    <div class="page"><app-empty icon="voucher" [title]="'vouchers.emptyTitle' | t" [text]="'vouchers.emptyText' | t">
+      <button class="btn primary" type="button" (click)="openNew()">{{ 'vouchers.new' | t }}</button>
+    </app-empty></div>
+  } @else if (!list().length) {
+    <div class="page"><app-empty icon="voucher" [title]="'vouchers.noMatchTitle' | t" [text]="'vouchers.noMatchText' | t" /></div>
+  } @else {
+    <div class="page flush tbl">
+      <table>
+        <thead><tr>
+          <th>{{ 'vouchers.no' | t }}</th><th>{{ 'vouchers.order' | t }}</th><th>{{ 'common.date' | t }}</th>
+          <th>{{ 'vouchers.lines' | t }}</th><th>{{ 'common.status' | t }}</th><th>{{ 'common.actions' | t }}</th>
+        </tr></thead>
+        <tbody>
+          @for (v of list(); track v.id) {
+            <tr>
+              <td class="mono"><b>{{ v.no }}</b></td>
+              <td>{{ orderLabel(v) }}</td>
+              <td>{{ v.date | fdate }}</td>
+              <td>{{ 'vouchers.linesCount' | t: { n: v.lines.length } }}</td>
+              <td><app-pill [kind]="kind(v.status)">{{ 'vouchers.status.' + v.status | t }}</app-pill></td>
+              <td><div class="row">
+                @if (v.status === 'draft') {
+                  <button class="btn sm primary" type="button" (click)="issue(v)">{{ 'vouchers.issue' | t }}</button>
+                  <button class="btn sm" type="button" (click)="openEdit(v)">{{ 'common.edit' | t }}</button>
+                }
+                <button class="btn sm ghost" type="button" (click)="sheet.set(v)">{{ 'vouchers.view' | t }}</button>
+                @if (v.status !== 'cancelled') { <button class="btn sm ghost danger" type="button" (click)="cancelVoucher(v)">{{ 'vouchers.cancelV' | t }}</button> }
+                @if (v.status === 'draft') { <button class="btn sm ghost danger" type="button" (click)="remove(v)">{{ 'common.delete' | t }}</button> }
+              </div></td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</div>
+
+@if (formOpen()) { <app-voucher-form [voucher]="editing()" (saved)="onSaved($event)" (cancel)="formOpen.set(false)" /> }
+@if (sheet(); as v) { <app-voucher-sheet [voucher]="v" (closed)="sheet.set(null)" /> }

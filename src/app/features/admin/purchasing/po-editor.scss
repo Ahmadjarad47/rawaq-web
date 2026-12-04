@@ -1,0 +1,5 @@
+.body { display: grid; gap: 1rem; }
+.lines-head { display: flex; justify-content: space-between; align-items: center; gap: .6rem; }
+.cell { inline-size: 7rem; min-block-size: 36px; text-align: end; }
+.item { min-inline-size: 14rem; min-block-size: 36px; }
+.total { text-align: end; font-size: 1.05rem; }

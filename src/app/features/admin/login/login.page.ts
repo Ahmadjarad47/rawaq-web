@@ -1,0 +1,86 @@
+import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
+import { Router, RouterLink } from '@angular/router';
+import { AuthService } from '../../../core/auth/auth.service';
+import { UsersStore, RolesStore } from '../../../core/auth/users.stores';
+import { I18n } from '../../../core/i18n/i18n.service';
+import { Toast } from '../../../core/toast.service';
+import { DEMO_PASSWORD, PERM_MODULES, initialsOf } from '../../../domain/users/user';
+import { TPipe } from '../../../shared/ui';
+
+@Component({
+  selector: 'app-login-page',
+  imports: [TPipe, RouterLink],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  styleUrl: './login.page.scss',
+  template: `
+    <main class="wrap">
+      <section class="card" aria-labelledby="login-title">
+        <img src="logo.jpg" class="logo" alt="" />
+        <h1 id="login-title">{{ 'auth.title' | t }}</h1>
+        <p class="muted">{{ 'auth.sub' | t }}</p>
+        <form (submit)="$event.preventDefault(); submit()" novalidate>
+          <label class="field">{{ 'auth.email' | t }}
+            <input type="email" dir="ltr" autocomplete="username" [value]="email()" (input)="email.set($any($event.target).value)" /></label>
+          <label class="field">{{ 'auth.password' | t }}
+            <span class="pwd">
+              <input [type]="show() ? 'text' : 'password'" dir="ltr" autocomplete="current-password" [value]="password()" (input)="password.set($any($event.target).value)" />
+              <button type="button" class="btn sm ghost" (click)="show.set(!show())">{{ (show() ? 'auth.hidePwd' : 'auth.showPwd') | t }}</button>
+            </span></label>
+          @if (error()) { <p class="alert bad" role="alert">{{ error() }}</p> }
+          <button class="btn primary submit" type="submit" [disabled]="busy()">{{ 'auth.submit' | t }}</button>
+        </form>
+        <div class="demo">
+          <b>{{ 'auth.demoTitle' | t }}</b>
+          <small class="muted">{{ 'auth.demoHint' | t: { pwd: pwd } }}</small>
+          <div class="picks">
+            @for (u of demoUsers(); track u.id) {
+              <button type="button" class="pick" (click)="pick(u.email)">
+                <span class="av" [style.background]="u.avatarColor" aria-hidden="true">{{ initials(u.name) }}</span>
+                <span class="who"><b>{{ i18n.pick(u.name, u.nameEn) }}</b><small class="muted">{{ roleName(u.roleId) }}</small></span>
+              </button>
+            }
+          </div>
+        </div>
+        <div class="foot-links">
+          <a routerLink="/">{{ 'auth.backSite' | t }}</a>
+          <button type="button" class="btn sm ghost" (click)="i18n.toggle()">{{ 'lang.switch' | t }}</button>
+        </div>
+      </section>
+    </main>`,
+})
+export default class LoginPage {
+  private readonly auth = inject(AuthService);
+  private readonly router = inject(Router);
+  private readonly toast = inject(Toast);
+  private readonly users = inject(UsersStore);
+  private readonly roles = inject(RolesStore);
+  protected readonly i18n = inject(I18n);
+  protected readonly pwd = DEMO_PASSWORD;
+  protected readonly email = signal('');
+  protected readonly password = signal('');
+  protected readonly show = signal(false);
+  protected readonly busy = signal(false);
+  protected readonly errKey = signal('');
+  protected readonly error = computed(() => (this.errKey() ? this.i18n.t(this.errKey()) : ''));
+  protected readonly demoUsers = computed(() => this.users.items().filter((u) => u.status === 'active' || u.status === 'invited').slice(0, 8));
+  protected readonly initials = initialsOf;
+
+  constructor() {
+    void this.auth.init();
+    effect(() => { if (this.auth.isLoggedIn()) void this.router.navigateByUrl(this.home()); });
+  }
+  protected roleName(id: string): string { const r = this.roles.byId(id); return r ? this.i18n.pick(r.name, r.nameEn) : ''; }
+  protected pick(email: string): void { this.email.set(email); this.password.set(DEMO_PASSWORD); this.errKey.set(''); }
+  private home(): string { return '/admin/' + (PERM_MODULES.find((m) => this.auth.can(`${m}.view`)) ?? 'dashboard'); }
+
+  protected async submit(): Promise<void> {
+    if (!this.email().trim() || !this.password()) { this.errKey.set('auth.err.required'); return; }
+    this.busy.set(true);
+    const r = await this.auth.login(this.email(), this.password());
+    this.busy.set(false);
+    if (!r.ok) { this.errKey.set('auth.err.' + r.reason); return; }
+    this.errKey.set('');
+    this.toast.show(this.i18n.t('auth.welcome', { name: this.i18n.pick(r.user.name, r.user.nameEn) }));
+    if (r.user.mustChangePassword) this.toast.show(this.i18n.t('auth.mustChange'), 4000);
+  }
+}

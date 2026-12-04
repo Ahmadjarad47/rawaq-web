@@ -1,0 +1,51 @@
+<app-modal [heading]="heading()" [wide]="true" (closed)="closed.emit()">
+  <div class="body">
+    @if (locked()) { <p class="alert">{{ 'purchasing.editor.readonly' | t }}</p> }
+    @if (error()) { <p class="alert bad" role="alert">{{ error() }}</p> }
+    <div class="grid2">
+      <label class="field span2">{{ 'purchasing.editor.supplier' | t }}
+        <input type="text" list="po-suppliers" [value]="draft().supplier" [disabled]="locked()" (input)="patch({ supplier: str($event) })" />
+        <datalist id="po-suppliers">@for (s of suppliers(); track s) { <option [value]="s"></option> }</datalist>
+      </label>
+      <label class="field">{{ 'purchasing.editor.date' | t }}<input type="date" [value]="draft().date" [disabled]="locked()" (input)="patch({ date: str($event) })" /></label>
+      <label class="field">{{ 'purchasing.editor.expected' | t }}<input type="date" [value]="draft().expectedDate" [disabled]="locked()" (input)="patch({ expectedDate: str($event) })" /></label>
+    </div>
+
+    <div class="lines-head">
+      <h3>{{ 'purchasing.editor.lines' | t }}</h3>
+      @if (!locked()) { <button class="btn sm" type="button" (click)="addLine()"><app-icon name="plus" [size]="16" />{{ 'purchasing.editor.addLine' | t }}</button> }
+    </div>
+    @if (draft().lines.length === 0) {
+      <p class="muted">{{ 'purchasing.editor.noLines' | t }}</p>
+    } @else {
+      <div class="tbl"><table>
+        <thead><tr>
+          <th>{{ 'purchasing.editor.item' | t }}</th><th>{{ 'purchasing.editor.qty' | t }}</th><th>{{ 'purchasing.editor.unitCost' | t }}</th><th class="num">{{ 'purchasing.editor.lineTotal' | t }}</th>@if (!locked()) { <th></th> }
+        </tr></thead>
+        <tbody>
+          @for (l of draft().lines; track $index) {
+            <tr>
+              <td>
+                @if (locked()) { {{ itemName(l.itemId) }} } @else {
+                  <select class="item" [attr.aria-label]="'purchasing.editor.item' | t" (change)="setItem($index, str($event))">
+                    @for (k of stock.items(); track k.id) { <option [value]="k.id" [selected]="k.id === l.itemId">{{ k.name }} ({{ k.unit }})</option> }
+                  </select>
+                }
+              </td>
+              <td><input class="cell" type="number" min="0" step="1" [value]="l.qty" [disabled]="locked()" [attr.aria-label]="'purchasing.editor.qty' | t" (change)="setLine($index, { qty: num($event) })" /> <small class="muted">{{ unit(l.itemId) }}</small></td>
+              <td><input class="cell" type="number" min="0" step="0.001" [value]="l.unitCost" [disabled]="locked()" [attr.aria-label]="'purchasing.editor.unitCost' | t" (change)="setLine($index, { unitCost: num($event) })" /></td>
+              <td class="num"><b>{{ l.qty * l.unitCost | kwd }}</b></td>
+              @if (!locked()) { <td><button class="icon-btn" type="button" (click)="removeLine($index)" [attr.aria-label]="'common.delete' | t"><app-icon name="close" [size]="16" /></button></td> }
+            </tr>
+          }
+        </tbody>
+      </table></div>
+    }
+    <label class="field">{{ 'purchasing.editor.notes' | t }}<textarea rows="2" [value]="draft().notes ?? ''" [disabled]="locked()" (input)="patch({ notes: str($event) })"></textarea></label>
+    <p class="total">{{ 'common.total' | t }}: <b>{{ total() | kwd }}</b></p>
+  </div>
+  <ng-container foot>
+    <button class="btn" type="button" (click)="closed.emit()">{{ (locked() ? 'common.close' : 'common.cancel') | t }}</button>
+    @if (!locked()) { <button class="btn primary" type="button" (click)="save()">{{ 'common.save' | t }}</button> }
+  </ng-container>
+</app-modal>

@@ -1,0 +1,61 @@
+<div class="stack">
+  <app-page-head [title]="'nav.purchasing' | t" [sub]="'purchasing.sub' | t">
+    <button class="btn primary" type="button" (click)="newPo()"><app-icon name="plus" [size]="18" />{{ 'purchasing.new' | t }}</button>
+  </app-page-head>
+
+  <div class="kpis four">
+    <div class="kpi main"><small>{{ 'purchasing.kpi.openValue' | t }}</small><strong>{{ openValue() | kwd }}</strong></div>
+    <div class="kpi"><small>{{ 'purchasing.kpi.open' | t }}</small><strong>{{ openCount() }}</strong></div>
+    <div class="kpi"><small>{{ 'purchasing.kpi.drafts' | t }}</small><strong>{{ draftCount() }}</strong></div>
+    <div class="kpi"><small>{{ 'purchasing.kpi.suppliers' | t }}</small><strong>{{ supplierCount() }}</strong></div>
+  </div>
+
+  <div class="toolbar">
+    <button class="btn" type="button" (click)="suggest()"><app-icon name="purchase" [size]="18" />{{ 'purchasing.suggest' | t }}</button>
+    <label class="row"><input type="checkbox" [checked]="includeBom()" (change)="includeBom.set(!includeBom())" />{{ 'purchasing.includeBom' | t }}</label>
+  </div>
+
+  <div class="tabs" role="tablist">
+    @for (t of tabs; track t) {
+      <button class="tab" type="button" role="tab" [class.on]="tab() === t" [attr.aria-selected]="tab() === t" (click)="tab.set(t)">
+        {{ t === 'all' ? ('purchasing.tab.all' | t) : ('purchasing.status.' + t | t) }}<b>{{ count(t) }}</b>
+      </button>
+    }
+  </div>
+
+  <section class="page flush">
+    @if (list().length === 0) {
+      <app-empty icon="purchase" [title]="'purchasing.empty' | t" [text]="'purchasing.emptyText' | t" />
+    } @else {
+      <div class="tbl"><table>
+        <thead><tr>
+          <th>{{ 'purchasing.col.id' | t }}</th><th>{{ 'purchasing.col.supplier' | t }}</th><th>{{ 'purchasing.col.date' | t }}</th><th>{{ 'purchasing.col.expected' | t }}</th>
+          <th class="num">{{ 'purchasing.col.lines' | t }}</th><th class="num">{{ 'purchasing.col.total' | t }}</th><th>{{ 'purchasing.col.status' | t }}</th><th>{{ 'purchasing.col.actions' | t }}</th>
+        </tr></thead>
+        <tbody>
+          @for (p of list(); track p.id) {
+            <tr>
+              <td><b class="mono">{{ p.id }}</b></td>
+              <td>{{ supplier(p) }}</td>
+              <td>{{ p.date | fdate }}</td><td>{{ p.expectedDate | fdate }}</td>
+              <td class="num">{{ p.lines.length }}</td>
+              <td class="num"><b>{{ poTotal(p) | kwd }}</b></td>
+              <td><app-pill [kind]="kind(p.status)">{{ 'purchasing.status.' + p.status | t }}</app-pill></td>
+              <td><div class="row">
+                <button class="btn sm" type="button" (click)="editing.set(p)">{{ (p.status === 'draft' ? 'purchasing.act.edit' : 'purchasing.act.view') | t }}</button>
+                @if (p.status === 'draft') { <button class="btn sm primary" type="button" (click)="send(p)">{{ 'purchasing.act.send' | t }}</button> }
+                @if (p.status === 'sent') { <button class="btn sm primary" type="button" (click)="receive(p)">{{ 'purchasing.act.receive' | t }}</button> }
+                @if (p.status === 'draft' || p.status === 'sent') { <button class="btn sm danger" type="button" (click)="cancel(p)">{{ 'purchasing.act.cancel' | t }}</button> }
+                @if (p.status === 'draft' || p.status === 'cancelled') { <button class="btn sm danger" type="button" (click)="remove(p)">{{ 'purchasing.act.delete' | t }}</button> }
+              </div></td>
+            </tr>
+          }
+        </tbody>
+      </table></div>
+    }
+  </section>
+</div>
+
+@if (editing(); as po) {
+  <app-po-editor [po]="po" (saved)="onSaved($event)" (closed)="editing.set(null)" />
+}

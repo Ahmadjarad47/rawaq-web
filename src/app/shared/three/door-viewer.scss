@@ -1,0 +1,128 @@
+:host {
+  display: block;
+  position: relative;
+  inline-size: 100%;
+  min-block-size: 240px;
+  overflow: hidden;
+  border-radius: var(--r, 12px);
+  background: var(--bg);
+  isolation: isolate;
+  contain: layout paint;
+}
+:host(.fs) { border-radius: 0; block-size: 100% !important; }
+:host(.pseudo-fs) { position: fixed; inset: 0; z-index: 120; inline-size: 100vw; block-size: 100dvh !important; background: var(--card); }
+
+.wrap { position: absolute; inset: 0; }
+.wrap.gone { display: none; }
+.cv { display: block; inline-size: 100%; block-size: 100%; outline: none; touch-action: none; cursor: grab; }
+.cv:active { cursor: grabbing; }
+.cv:focus-visible { outline: 2px solid var(--brass); outline-offset: -3px; border-radius: inherit; }
+
+/* loading skeleton */
+.skel { position: absolute; inset: 0; display: grid; place-items: center; background: linear-gradient(180deg, var(--line-soft), var(--bg)); }
+.shimmer { position: absolute; inset: 0; background: linear-gradient(100deg, transparent 30%, color-mix(in srgb, var(--card) 70%, transparent) 50%, transparent 70%); background-size: 200% 100%; animation: sweep 1.4s linear infinite; }
+.skel-t { position: relative; color: var(--mut); font-size: .85rem; }
+@keyframes sweep { from { background-position: 150% 0; } to { background-position: -50% 0; } }
+
+/* SVG fallback */
+.fb { position: absolute; inset: 0; display: grid; grid-template-rows: 1fr auto; justify-items: center; padding: 1rem 1rem .6rem; background: radial-gradient(120% 90% at 50% 100%, var(--brass-s), transparent 70%), linear-gradient(180deg, var(--line-soft), var(--card)); }
+.fb app-door-art { inline-size: 100%; block-size: 100%; min-block-size: 0; }
+.fb-note { margin: .4rem 0 0; color: var(--mut); font-size: .78rem; text-align: center; }
+
+/* overlays */
+.hint { position: absolute; inset-inline: 0; inset-block-start: .8rem; margin: 0 auto; inline-size: max-content; max-inline-size: 90%; padding: .3rem .8rem; border-radius: 999px; font-size: .78rem; color: var(--ink2); background: color-mix(in srgb, var(--card) 78%, transparent); backdrop-filter: blur(8px); border: 1px solid var(--line); pointer-events: none; transition: opacity .6s var(--ease-out, ease), transform .6s var(--ease-out, ease); }
+.hint.off { opacity: 0; transform: translateY(-6px); }
+
+.bar { position: absolute; inset-inline-end: .7rem; inset-block-end: .7rem; display: flex; align-items: center; gap: .4rem; flex-wrap: wrap; justify-content: flex-end; max-inline-size: calc(100% - 1.4rem); }
+.ib, .pill-btn, .chip, .speed button { font: inherit; cursor: pointer; color: var(--ink); background: color-mix(in srgb, var(--card) 84%, transparent); backdrop-filter: blur(10px); border: 1px solid var(--line); transition: transform var(--d-fast, .15s) var(--ease-out, ease), background var(--d-fast, .15s), border-color var(--d-fast, .15s), color var(--d-fast, .15s); }
+.ib { inline-size: 40px; block-size: 40px; padding: 0; display: inline-grid; place-items: center; border-radius: 50%; }
+.ib.main { background: var(--brass); color: #fff; border-color: transparent; }
+.ib svg, .pill-btn svg { inline-size: 20px; block-size: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.ib svg .fill, .pill-btn svg path { fill: currentColor; }
+.pill-btn { display: inline-flex; align-items: center; gap: .45rem; block-size: 40px; padding-inline: 1rem; border-radius: 999px; font-weight: 700; font-size: .88rem; background: var(--brass); color: #fff; border-color: transparent; }
+.pill-btn svg { inline-size: 16px; block-size: 16px; }
+.pill-btn.ghost { background: color-mix(in srgb, var(--card) 84%, transparent); color: var(--ink); border-color: var(--line); }
+.pill-btn.ghost:hover { border-color: var(--brass); }
+.ib:hover { border-color: var(--brass); }
+.ib.on { background: var(--brass-s); border-color: var(--brass); color: var(--brass-ink); }
+.ib:active, .pill-btn:active { transform: scale(.94); }
+.ib:focus-visible, .pill-btn:focus-visible, .chip:focus-visible, .speed button:focus-visible, .scrub input:focus-visible + * { outline: 2px solid var(--brass); outline-offset: 2px; }
+.chev { transition: transform .2s; }
+:host-context([dir='rtl']) .chev { transform: scaleX(-1); }
+
+/* install deck */
+.cap { position: absolute; inset-inline: .7rem; inset-block-start: .7rem; display: grid; gap: .1rem; max-inline-size: 30rem; padding: .6rem .85rem; border-radius: 12px; background: color-mix(in srgb, var(--card) 86%, transparent); backdrop-filter: blur(10px); border: 1px solid var(--line); box-shadow: var(--sh); animation: cap-in .35s var(--ease-out, ease) both; }
+.cap b { font-size: 1rem; color: var(--ink); }
+.cap span { font-size: .85rem; color: var(--ink2); line-height: 1.5; }
+.cap .cap-n { font-size: .72rem; color: var(--brass-ink); font-weight: 700; letter-spacing: .02em; }
+@keyframes cap-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+
+.deck { position: absolute; inset-inline: .7rem; inset-block-end: .7rem; display: grid; gap: .5rem; padding: .6rem .7rem; border-radius: 14px; background: color-mix(in srgb, var(--card) 88%, transparent); backdrop-filter: blur(12px); border: 1px solid var(--line); box-shadow: var(--sh); }
+.chips { display: flex; gap: .35rem; overflow-x: auto; scrollbar-width: none; padding-block-end: 1px; }
+.chips::-webkit-scrollbar { display: none; }
+.chip { flex: 0 0 auto; display: inline-flex; align-items: center; gap: .4rem; padding: .25rem .6rem .25rem .3rem; padding-inline: .3rem .65rem; border-radius: 999px; font-size: .78rem; white-space: nowrap; background: transparent; backdrop-filter: none; }
+.chip b { inline-size: 22px; block-size: 22px; display: inline-grid; place-items: center; border-radius: 50%; font-size: .72rem; background: var(--line-soft); color: var(--ink2); }
+.chip.done b { background: var(--ok-s); color: var(--ok); }
+.chip.cur { border-color: var(--brass); background: var(--brass-s); color: var(--brass-ink); font-weight: 700; }
+.chip.cur b { background: var(--brass); color: #fff; }
+.chip:hover { border-color: var(--brass); }
+
+.scrub { position: relative; block-size: 20px; display: grid; align-items: center; }
+.scrub .fillbar { position: absolute; inset-inline: 0; block-size: 6px; border-radius: 99px; background: var(--line); overflow: hidden; }
+.scrub .fillbar i { display: block; block-size: 100%; background: linear-gradient(90deg, var(--brass), var(--brass-ink)); border-radius: inherit; }
+.scrub .mk { position: absolute; inset-block: 5px; inline-size: 2px; background: var(--card); opacity: .9; transform: translateX(-1px); pointer-events: none; }
+.scrub input { position: relative; inline-size: 100%; margin: 0; block-size: 20px; background: transparent; appearance: none; -webkit-appearance: none; cursor: pointer; }
+.scrub input::-webkit-slider-runnable-track { background: transparent; block-size: 20px; }
+.scrub input::-moz-range-track { background: transparent; block-size: 20px; }
+.scrub input::-webkit-slider-thumb { -webkit-appearance: none; inline-size: 16px; block-size: 16px; margin-block-start: 2px; border-radius: 50%; background: var(--card); border: 3px solid var(--brass); box-shadow: 0 1px 4px rgba(0, 0, 0, .35); }
+.scrub input::-moz-range-thumb { inline-size: 12px; block-size: 12px; border-radius: 50%; background: var(--card); border: 3px solid var(--brass); }
+.scrub input:focus-visible { outline: 2px solid var(--brass); outline-offset: 3px; border-radius: 99px; }
+
+.row { display: flex; align-items: center; gap: .4rem; flex-wrap: wrap; }
+.row .ib { inline-size: 36px; block-size: 36px; }
+.row .ib svg { inline-size: 18px; block-size: 18px; }
+.row .pill-btn { block-size: 36px; }
+.grow { flex: 1; }
+.speed { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; }
+.speed button { border: 0; border-radius: 0; padding: .35rem .65rem; font-size: .78rem; background: transparent; backdrop-filter: none; }
+.speed button + button { border-inline-start: 1px solid var(--line); }
+.speed button.on { background: var(--brass-s); color: var(--brass-ink); font-weight: 700; }
+.done-t { font-size: .8rem; font-weight: 700; color: var(--ok); }
+
+@media (max-width: 640px) {
+  .chip span { display: none; }
+  .chip { padding: .25rem; }
+  .cap { inset-inline-end: .7rem; max-inline-size: none; padding: .5rem .7rem; }
+  .cap span:not(.cap-n) { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .pill-btn { padding-inline: .8rem; font-size: .8rem; }
+  .done-t { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .shimmer, .cap { animation: none; }
+  .hint, .ib, .pill-btn, .chip { transition: none; }
+}
+
+/* view presets (top-start) */
+.views { position: absolute; inset-inline-start: .7rem; inset-block-start: .7rem; display: flex; padding: 3px; gap: 2px; border-radius: 999px; background: color-mix(in srgb, var(--card) 84%, transparent); backdrop-filter: blur(10px); border: 1px solid var(--line); }
+.views button { font: inherit; font-size: .78rem; font-weight: 700; padding: .35rem .8rem; border: 0; border-radius: 999px; background: none; color: var(--ink2); cursor: pointer; transition: background .2s, color .2s; }
+.views button.on { background: var(--brass); color: #fff; }
+.views button:focus-visible { outline: 2px solid var(--brass); outline-offset: 1px; }
+/* CSS2D dimension labels (created by three.js, outside Angular's view encapsulation) */
+:host ::ng-deep .dim-layer { z-index: 1; }
+:host ::ng-deep .dim3d {
+  font: 700 .74rem/1 var(--fb, sans-serif); color: #fff; background: rgba(20, 17, 12, .82); border: 1px solid rgba(200, 162, 94, .7);
+  padding: .3rem .5rem; border-radius: 6px; white-space: nowrap; font-variant-numeric: tabular-nums; box-shadow: 0 4px 14px rgba(0, 0, 0, .25);
+}
+:host ::ng-deep .dim3d.w, :host ::ng-deep .dim3d.h { font-size: .82rem; background: #c8a25e; color: #1a130a; border-color: transparent; }
+:host ::ng-deep .dim3d.o, :host ::ng-deep .dim3d.s { font-weight: 600; opacity: .92; }
+:host ::ng-deep .dim3d.p { background: transparent; border: 0; box-shadow: none; color: #c8a25e; font-size: .72rem; }
+.hint.low { inset-block-start: 3.2rem; }
+
+/* phones: the preview is small, so keep only the width/height tags and drop the secondary ones that crowd the controls */
+@media (max-width: 640px) {
+  :host ::ng-deep .dim3d.o, :host ::ng-deep .dim3d.s, :host ::ng-deep .dim3d.p { display: none; }
+  :host ::ng-deep .dim3d { font-size: .68rem; padding: .25rem .4rem; }
+  :host ::ng-deep .dim3d.w, :host ::ng-deep .dim3d.h { font-size: .74rem; }
+  .views button { padding: .3rem .65rem; }
+  .hint { font-size: .72rem; inset-block-start: 3.1rem; }
+}

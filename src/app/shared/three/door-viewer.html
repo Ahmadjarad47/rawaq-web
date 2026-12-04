@@ -1,0 +1,111 @@
+<div #wrap class="wrap" [class.gone]="status() === 'fallback'">
+  <canvas #cv class="cv" tabindex="0" role="img" [attr.aria-label]="ariaLabel()" (keydown)="onKey($event)"></canvas>
+</div>
+
+@if (status() === 'loading') {
+  <div class="skel" role="status">
+    <span class="shimmer" aria-hidden="true"></span>
+    <span class="skel-t">{{ 'three.loading' | t }}</span>
+  </div>
+}
+
+@if (status() === 'fallback') {
+  <div class="fb">
+    <app-door-art [family]="spec().family" [color]="spec().colorId" [width]="spec().widthCm" [height]="spec().heightCm" [handle]="spec().handle"
+      [glassPanel]="spec().glassPanel" [frame]="spec().frame" [animate]="true" [label]="ariaLabel()" />
+    <p class="fb-note">{{ 'three.fallback' | t }}</p>
+  </div>
+}
+
+@if (status() === 'ready' && showControls()) {
+  @if (mode() === 'orbit') {
+    <p class="hint" [class.off]="!hint()" [class.low]="dimensions()" aria-hidden="true">{{ 'three.hint' | t }}</p>
+    @if (dimensions()) {
+      <div class="views" role="group" [attr.aria-label]="'three.views' | t">
+        @for (v of views; track v) {
+          <button type="button" [class.on]="view() === v" [attr.aria-pressed]="view() === v" (click)="setView(v)">{{ 'three.view.' + v | t }}</button>
+        }
+      </div>
+    }
+    <div class="bar" role="toolbar" [attr.aria-label]="'three.label' | t">
+      @if (dimensions()) {
+        <button type="button" class="ib" [class.on]="dimsOn()" [attr.aria-pressed]="dimsOn()" [attr.aria-label]="'three.dims' | t" [title]="'three.dims' | t" (click)="toggleDims()">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17 17 3l4 4L7 21z" /><path d="M7 13l2 2M10 10l2 2M13 7l2 2" /></svg>
+        </button>
+        <button type="button" class="ib" [class.on]="personOn()" [attr.aria-pressed]="personOn()" [attr.aria-label]="'three.person' | t" [title]="'three.person' | t" (click)="togglePerson()">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="4.5" r="2" /><path d="M9 21v-7l-1-1V9a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v4l-1 1v7M12 14v7" /></svg>
+        </button>
+      }
+      @if (openButton()) {
+        <button type="button" class="ib" [class.on]="opened()" [attr.aria-pressed]="opened()" [attr.aria-label]="(opened() ? 'three.close' : 'three.open') | t" [title]="(opened() ? 'three.close' : 'three.open') | t" (click)="toggleOpen()">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4a1 1 0 0 1 1-1h9l4 2v16M3 21h18" /><path d="M15 3v18" /><circle cx="12" cy="13" r=".9" /></svg>
+        </button>
+      }
+      <button type="button" class="ib" [attr.aria-label]="'three.reset' | t" [title]="'three.reset' | t" (click)="reset()">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7" /><path d="M3 4v5h5" /></svg>
+      </button>
+      <button type="button" class="ib" [attr.aria-label]="(fullscreen() ? 'three.exitFullscreen' : 'three.fullscreen') | t" [title]="(fullscreen() ? 'three.exitFullscreen' : 'three.fullscreen') | t" (click)="toggleFullscreen()">
+        @if (fullscreen()) {
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" /></svg>
+        } @else {
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" /></svg>
+        }
+      </button>
+      @if (installButton()) {
+        <button type="button" class="pill-btn" (click)="startInstall()">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" /></svg>{{ 'three.install' | t }}
+        </button>
+      }
+    </div>
+  } @else {
+    <div class="cap" aria-live="polite">
+      <span class="cap-n">{{ 'three.stepN' | t: { n: inst().step + 1, total: steps.length } }}</span>
+      <b>{{ step().titleKey | t }}</b>
+      <span>{{ step().descKey | t }}</span>
+    </div>
+
+    <div class="deck">
+      <div class="chips" role="group" [attr.aria-label]="'three.steps' | t">
+        @for (s of steps; track s.id; let i = $index) {
+          <button type="button" class="chip" [class.cur]="inst().step === i" [class.done]="inst().step > i || (atEnd() && inst().step === i)" [attr.aria-current]="inst().step === i ? 'step' : null" [title]="s.titleKey | t" (click)="goStep(i)">
+            <b>{{ i + 1 }}</b><span>{{ s.titleKey | t }}</span>
+          </button>
+        }
+      </div>
+
+      <div class="scrub">
+        <span class="fillbar" aria-hidden="true"><i [style.inline-size.%]="scrub() / 10"></i></span>
+        @for (m of marks(); track $index) { @if ($index > 0) { <span class="mk" aria-hidden="true" [style.inset-inline-start.%]="m"></span> } }
+        <input type="range" min="0" max="1000" step="1" [value]="scrub()" [attr.aria-label]="'three.scrub' | t" [attr.aria-valuetext]="step().titleKey | t" (input)="onScrub($event)" />
+      </div>
+
+      <div class="row">
+        <button type="button" class="ib" [attr.aria-label]="'three.prev' | t" [title]="'three.prev' | t" (click)="prevStep()">
+          <svg viewBox="0 0 24 24" class="chev" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
+        </button>
+        @if (!reduced()) {
+          <button type="button" class="ib main" [attr.aria-label]="(inst().playing ? 'three.pause' : 'three.play') | t" [title]="(inst().playing ? 'three.pause' : 'three.play') | t" (click)="play()">
+            @if (inst().playing) { <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14" /></svg> }
+            @else { <svg viewBox="0 0 24 24" aria-hidden="true"><path class="fill" d="M8 5v14l11-7z" /></svg> }
+          </button>
+          <button type="button" class="ib" [attr.aria-label]="'three.restart' | t" [title]="'three.restart' | t" (click)="restart()">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7" /><path d="M3 4v5h5" /></svg>
+          </button>
+        }
+        <button type="button" class="ib" [attr.aria-label]="'three.next' | t" [title]="'three.next' | t" (click)="nextStep()">
+          <svg viewBox="0 0 24 24" class="chev" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg>
+        </button>
+        @if (!reduced()) {
+          <div class="speed" role="group" [attr.aria-label]="'three.speed' | t">
+            @for (sp of speeds; track sp) {
+              <button type="button" [class.on]="inst().speed === sp" [attr.aria-pressed]="inst().speed === sp" (click)="setSpeed(sp)">{{ sp }}×</button>
+            }
+          </div>
+        }
+        <span class="grow"></span>
+        @if (atEnd()) { <span class="done-t">{{ 'three.done' | t }}</span> }
+        <button type="button" class="pill-btn ghost" (click)="exitInstall()">{{ 'three.installExit' | t }}</button>
+      </div>
+    </div>
+  }
+}

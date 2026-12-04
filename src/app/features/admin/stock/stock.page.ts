@@ -1,0 +1,74 @@
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { I18n } from '../../../core/i18n/i18n.service';
+import { Toast } from '../../../core/toast.service';
+import { STOCK_CATEGORIES, StockCategory, StockItem, StockLevel, StockMove, stockLevel } from '../../../domain/stock/stock';
+import { suggestedReorderQty } from '../../../domain/stock/stock-rules';
+import { Empty, Icon, KwdPipe, PageHead, Pill, PillKind, TPipe } from '../../../shared/ui';
+import { ActivityFacade } from '../../../core/activity.facade';
+import { StockHistoryModal } from './history-modal';
+import { StockItemForm } from './item-form';
+import { StockMoveModal } from './move-modal';
+import { MESSAGES } from './stock.i18n';
+import { StockFacade } from './stock.facade';
+
+type Tab = 'all' | 'low' | 'out';
+
+@Component({
+  selector: 'app-stock-page',
+  imports: [PageHead, Empty, Icon, Pill, TPipe, KwdPipe, StockItemForm, StockMoveModal, StockHistoryModal],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  templateUrl: './stock.page.html',
+  styleUrl: './stock.page.scss',
+})
+export default class Page {
+  protected readonly facade = inject(StockFacade);
+  private readonly toast = inject(Toast);
+  private readonly activity = inject(ActivityFacade);
+  protected readonly i18n = inject(I18n);
+  protected readonly cats = STOCK_CATEGORIES;
+  protected readonly tabs: Tab[] = ['all', 'low', 'out'];
+
+  protected readonly tab = signal<Tab>('all');
+  protected readonly cat = signal<'' | StockCategory>('');
+  protected readonly q = signal('');
+  protected readonly editing = signal<StockItem | null>(null);
+  protected readonly formOpen = signal(false);
+  protected readonly moving = signal<StockItem | null>(null);
+  protected readonly history = signal<StockItem | null>(null);
+
+  protected readonly all = this.facade.items;
+  private readonly counts = computed(() => {
+    const act = this.all().filter((k) => k.active);
+    return { all: this.all().length, low: act.filter((k) => stockLevel(k) === 'low').length, out: act.filter((k) => stockLevel(k) === 'out').length };
+  });
+  protected readonly stats = this.counts;
+  protected readonly list = computed(() => {
+    const q = this.q().trim().toLowerCase();
+    const t = this.tab();
+    return this.all().filter((k) =>
+      (t === 'all' || (k.active && stockLevel(k) === t)) && (!this.cat() || k.category === this.cat()) &&
+      (!q || k.name.toLowerCase().includes(q) || (k.supplier ?? '').toLowerCase().includes(q)));
+  });
+
+  constructor() { inject(I18n).add(MESSAGES); void this.facade.load(); }
+
+  protected level(k: StockItem): StockLevel { return stockLevel(k); }
+  protected kind(k: StockItem): PillKind { const l = stockLevel(k); return l === 'out' ? 'bad' : l === 'low' ? 'warn' : 'ok'; }
+  protected suggest(k: StockItem): number { return k.active && stockLevel(k) !== 'ok' ? suggestedReorderQty(k) : 0; }
+  protected pct(k: StockItem): number { return Math.min(100, Math.round((k.qty / Math.max(k.min * 2, 1)) * 100)); }
+
+  protected openNew(): void { this.editing.set(null); this.formOpen.set(true); }
+  protected openEdit(k: StockItem): void { this.editing.set(k); this.formOpen.set(true); }
+  protected async onSaved(k: StockItem): Promise<void> {
+    await this.facade.save(k);
+    this.formOpen.set(false);
+    this.toast.show(this.i18n.t('common.saved'));
+  }
+  protected async onMoved(m: StockMove): Promise<void> {
+    const item = this.moving();
+    await this.facade.move(m);
+    this.moving.set(null);
+    this.toast.show(this.i18n.t('stock.moved'));
+    if (item) void this.activity.log('stock', `حركة مخزون: ${item.name}`, `Stock movement: ${item.name}`);
+  }
+}

@@ -1,0 +1,68 @@
+<div class="stack">
+  <app-page-head [title]="'customers.title' | t" [sub]="'customers.sub' | t">
+    <button class="btn primary" type="button" (click)="form.set('new')"><app-icon name="plus" [size]="18" />{{ 'customers.new' | t }}</button>
+  </app-page-head>
+
+  <div class="toolbar">
+    <input type="search" [value]="q()" (input)="q.set(val($event))" [placeholder]="'customers.search' | t" [attr.aria-label]="'common.search' | t" />
+    <select [value]="type()" (change)="setType(val($event))" [attr.aria-label]="'common.type' | t">
+      <option value="all">{{ 'customers.allTypes' | t }}</option>
+      @for (t of types; track t) { <option [value]="t">{{ 'ctype.' + t | t }}</option> }
+    </select>
+    <span class="grow"></span>
+    <span class="muted">{{ 'customers.count' | t: { n: rows().length } }}</span>
+  </div>
+
+  @if (blocked(); as b) { <p class="alert bad" role="alert">{{ b }}</p> }
+
+  @if (!facade.loaded()) {
+    <div class="page"><p class="muted" role="status">{{ 'customers.loading' | t }}</p></div>
+  } @else if (!facade.items().length) {
+    <div class="page">
+      <app-empty icon="customers" [title]="'customers.empty.title' | t" [text]="'customers.empty.text' | t">
+        <button class="btn primary" type="button" (click)="form.set('new')">{{ 'customers.new' | t }}</button>
+      </app-empty>
+    </div>
+  } @else if (!rows().length) {
+    <div class="page"><app-empty icon="search" [title]="'customers.noMatch.title' | t" [text]="'customers.noMatch.text' | t" /></div>
+  } @else {
+    <div class="page flush">
+      <div class="tbl">
+        <table>
+          <thead><tr>
+            <th>{{ 'common.name' | t }}</th><th>{{ 'common.type' | t }}</th><th>{{ 'common.phone' | t }}</th><th>{{ 'common.city' | t }}</th>
+            <th class="num">{{ 'customers.col.orders' | t }}</th><th class="num">{{ 'customers.col.total' | t }}</th>
+            <th class="num">{{ 'customers.col.paid' | t }}</th><th class="num">{{ 'customers.col.outstanding' | t }}</th>
+            <th>{{ 'common.status' | t }}</th><th><span class="sr-only">{{ 'common.actions' | t }}</span></th>
+          </tr></thead>
+          <tbody>
+            @for (r of rows(); track r.c.id) {
+              <tr class="click" tabindex="0" (click)="detailId.set(r.c.id)" (keydown.enter)="detailId.set(r.c.id)">
+                <td><b>{{ r.c.name }}</b></td>
+                <td>{{ 'ctype.' + r.c.type | t }}</td>
+                <td class="mono" dir="ltr">{{ r.c.phone }}</td>
+                <td>{{ r.c.city || '—' }}</td>
+                <td class="num">{{ r.s.orders }}</td>
+                <td class="num">{{ r.s.total | kwd }}</td>
+                <td class="num">{{ r.s.paid | kwd }}</td>
+                <td class="num"><b [class.neg]="r.s.outstanding > 0.0005">{{ r.s.outstanding | kwd }}</b></td>
+                <td><app-pill [kind]="r.c.status === 'active' ? 'ok' : 'neutral'">{{ 'common.' + r.c.status | t }}</app-pill></td>
+                <td class="row" (click)="$event.stopPropagation()" (keydown.enter)="$event.stopPropagation()">
+                  <button class="btn sm" type="button" (click)="form.set(r.c)">{{ 'common.edit' | t }}</button>
+                  <button class="btn sm danger" type="button" (click)="remove(r.c)">{{ 'common.delete' | t }}</button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  }
+</div>
+
+@if (form()) {
+  <app-customer-form [customer]="editing()" (closed)="form.set(null)" />
+}
+@if (detail(); as c) {
+  <app-customer-detail [customer]="c" (closed)="detailId.set(null)" (edit)="detailId.set(null); form.set(c)" (remove)="remove(c)" />
+}

@@ -1,0 +1,105 @@
+<div class="dash">
+  <app-page-head [title]="'nav.delivery' | t" [sub]="'delivery.sub' | t">
+    <button class="btn primary" type="button" (click)="create()">{{ 'delivery.addJob' | t }}</button>
+  </app-page-head>
+
+  <div class="kpis four">
+    <div class="kpi main"><small>{{ 'delivery.kpi.today' | t }}</small><strong>{{ kpis().today }}</strong></div>
+    <div class="kpi"><small>{{ 'delivery.kpi.week' | t }}</small><strong>{{ kpis().week }}</strong></div>
+    <div class="kpi"><small>{{ 'delivery.kpi.open' | t }}</small><strong>{{ kpis().open }}</strong></div>
+    <div class="kpi" [class.accent]="kpis().failed > 0"><small>{{ 'delivery.kpi.failed' | t }}</small><strong [class.neg]="kpis().failed > 0">{{ kpis().failed }}</strong></div>
+  </div>
+
+  <section class="page flush">
+    <div class="week-bar">
+      <h2>{{ 'delivery.week' | t }}: {{ days()[0] | fdate }} – {{ days()[6] | fdate }}</h2>
+      <div class="row">
+        <button class="btn sm" type="button" (click)="shift(-1)">{{ 'delivery.prev' | t }}</button>
+        <button class="btn sm" type="button" [disabled]="weekOffset() === 0" (click)="weekOffset.set(0)">{{ 'delivery.thisWeek' | t }}</button>
+        <button class="btn sm" type="button" (click)="shift(1)">{{ 'delivery.next' | t }}</button>
+      </div>
+    </div>
+    @if (teams().length === 0) {
+      <app-empty icon="delivery" [title]="'delivery.noTeams' | t" />
+    } @else {
+      <div class="tbl">
+        <table class="wk">
+          <thead>
+            <tr>
+              <th>{{ 'delivery.team' | t }}</th>
+              @for (day of days(); track day) {
+                <th [class.wknd]="weekend(day)" [class.today]="day === now">{{ dayLabel(day) }}</th>
+              }
+            </tr>
+          </thead>
+          <tbody>
+            @for (t of teams(); track t.id) {
+              <tr>
+                <td class="team">
+                  <b>{{ teamName(t) }}</b><br />
+                  <small class="muted">{{ 'delivery.kind.' + t.kind | t }} · {{ t.members.length }}</small>
+                </td>
+                @for (day of days(); track day) {
+                  <td class="slot" [class.wknd]="weekend(day)" [class.today]="day === now">
+                    @for (j of cell(t.id, day); track j.id) {
+                      <button type="button" class="chip" [class]="'chip ' + j.status + ' ' + j.kind" (click)="edit(j)">
+                        <span class="chip-top"><b>{{ j.orderId.slice(-5) }}</b><small>{{ 'delivery.window.' + j.window | t }}</small></span>
+                        <span class="chip-sub">{{ 'delivery.kind.' + j.kind | t }} · {{ 'delivery.status.' + j.status | t }}</span>
+                      </button>
+                    }
+                    @if (!weekend(day)) {
+                      <button type="button" class="add" [attr.aria-label]="'delivery.addHere' | t" [title]="'delivery.addHere' | t"
+                        (click)="create({ teamId: t.id, date: day, kind: t.kind })">+</button>
+                    }
+                  </td>
+                }
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </section>
+
+  <section class="page flush">
+    <div class="week-bar"><h2>{{ 'delivery.toSchedule' | t }}</h2></div>
+    @if (toSchedule().length === 0) {
+      <app-empty icon="delivery" [title]="'delivery.toScheduleEmpty' | t" [text]="'delivery.toScheduleEmptyText' | t" />
+    } @else {
+      <div class="tbl">
+        <table>
+          <thead><tr>
+            <th>{{ 'delivery.order' | t }}</th><th>{{ 'common.name' | t }}</th><th>{{ 'delivery.address' | t }}</th>
+            <th>{{ 'delivery.jobKind' | t }}</th><th>{{ 'delivery.due' | t }}</th><th></th>
+          </tr></thead>
+          <tbody>
+            @for (r of toSchedule(); track r.order.id) {
+              <tr>
+                <td class="mono"><b>{{ r.order.id }}</b></td>
+                <td>{{ customerName(r.order.customerId) }}</td>
+                <td>{{ r.order.site }}</td>
+                <td><app-pill [kind]="r.kind === 'delivery' ? 'info' : 'warn'">{{ 'delivery.kind.' + r.kind | t }}</app-pill></td>
+                <td>{{ r.order.dueDate | fdate }}</td>
+                <td><div class="row">
+                  @if (canPreview(r.order.id)) {
+                    <button class="btn sm" type="button" [attr.aria-label]="('door3d.previewInstall' | t) + ': ' + r.order.id" (click)="previewInstall(r.order.id)"><app-icon name="cube" [size]="16" /> {{ 'door3d.previewInstall' | t }}</button>
+                  }
+                  <button class="btn sm primary" type="button" (click)="create({ orderId: r.order.id, kind: r.kind })">{{ 'delivery.schedule' | t }}</button>
+                </div></td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </section>
+</div>
+
+@if (editing(); as e) {
+  <app-job-modal [job]="e.job" [isNew]="e.isNew" [options]="options()" [teams]="teams()"
+    (saved)="save($event)" (removed)="remove()" (preview)="previewInstall($event)" (closed)="closeJob()" />
+}
+
+@if (view3d(); as r) {
+  <app-door-3d-modal [spec]="r.spec" [heading]="r.heading" [subtitle]="r.subtitle ?? ''" [startInstall]="!!r.install" (closed)="view3d.set(null)" />
+}

@@ -1,0 +1,5 @@
+tr.off td { opacity: .6; }
+.bar { block-size: 4px; border-radius: 2px; background: var(--line-soft); margin-block-start: .3rem; min-inline-size: 70px; overflow: hidden; }
+.bar i { display: block; block-size: 100%; border-radius: 2px; background: var(--ok); }
+.bar i.low { background: var(--warn); }
+.bar i.out { background: var(--bad); }

@@ -1,0 +1,109 @@
+// Motion foundation. Rules: animate transform / opacity / clip-path / filter only, no layout shift, no infinite
+// decorative loops, everything has a final state that equals the element's natural style (so reduced motion simply
+// removes the animation). Directional motion uses --dir (+1 LTR, -1 RTL) and --ox (inline-start origin).
+:root {
+  --ease-out: cubic-bezier(.22, 1, .36, 1);
+  --ease-in: cubic-bezier(.5, 0, .75, 0);
+  --ease-in-out: cubic-bezier(.65, 0, .35, 1);
+  --d-fast: 160ms;   // micro feedback
+  --d-base: 320ms;   // UI transitions
+  --d-slow: 640ms;   // section / hero
+  --dir: 1;
+  --ox: 0%;
+}
+:root[dir='rtl'] { --dir: -1; --ox: 100%; }
+
+/* ---------- shared keyframes (only the "from" state: the element's own style is the end state) ---------- */
+@keyframes m-rise { from { opacity: 0; transform: translateY(14px); } }
+@keyframes m-fade { from { opacity: 0; } }
+@keyframes m-pop { from { opacity: 0; transform: scale(.6); } 60% { transform: scale(1.06); } }
+@keyframes m-scale-in { from { opacity: 0; transform: scale(.82); } }
+@keyframes m-draw { from { stroke-dashoffset: 1; } }
+@keyframes m-grow-x { from { transform: scaleX(0); } }
+@keyframes m-slide-in { from { opacity: 0; transform: translateX(calc(var(--dir) * var(--slide-from, 28px))); } }
+@keyframes m-word-up { from { transform: translateY(105%); } }
+@keyframes m-type { from { clip-path: inset(0 100% 0 0); } }
+@keyframes m-shake { 0%, 100% { transform: translateX(0); } 20% { transform: translateX(-4px); } 40% { transform: translateX(4px); } 60% { transform: translateX(-3px); } 80% { transform: translateX(2px); } }
+
+/* ---------- helpers used straight from templates ---------- */
+.fx-rise { animation: m-rise var(--d-base) var(--ease-out) calc(min(var(--i, 0), 7) * 60ms) both; }
+.fx-fade { animation: m-fade var(--d-base) var(--ease-out) both; }
+.fx-pop { animation: m-pop var(--d-slow) var(--ease-out) both; }
+.draw-path { stroke-dasharray: 1; stroke-dashoffset: 0; animation: m-draw var(--d-slow) var(--ease-out) var(--draw-delay, 0ms) both; }
+
+/* ---------- scroll reveal (appReveal / appRevealGroup) ---------- */
+.rv {
+  opacity: 0;
+  transition: opacity var(--d-slow) var(--ease-out) var(--rv-delay, 0ms), transform var(--d-slow) var(--ease-out) var(--rv-delay, 0ms),
+    clip-path var(--d-slow) var(--ease-out) var(--rv-delay, 0ms) !important;
+}
+.rv[data-rv='up'] { transform: translateY(26px); }
+.rv[data-rv='scale'] { transform: scale(.94); }
+.rv[data-rv='slide'] { transform: translateX(calc(var(--dir) * 36px)); }
+.rv[data-rv='wipe'] { clip-path: inset(-30px 100% -40px -30px); }
+:root[dir='rtl'] .rv[data-rv='wipe'] { clip-path: inset(-30px -30px -40px 100%); }
+.rv.rv-in { opacity: 1; }
+.rv.rv-in[data-rv='up'], .rv.rv-in[data-rv='scale'], .rv.rv-in[data-rv='slide'] { transform: none; }
+:root .rv.rv-in[data-rv='wipe'] { clip-path: inset(-30px -30px -40px -30px); }
+
+/* section headings: the brass underline draws in with the reveal */
+.site .sec-head > :is(h1, h2)::after {
+  content: ''; display: block; inline-size: 56px; block-size: 3px; border-radius: 3px; background: var(--brass);
+  margin: .65rem auto 0; transform-origin: 50% 50%; transition: transform var(--d-slow) var(--ease-out) .25s;
+}
+.site .sec-head.left > :is(h1, h2)::after { margin-inline: 0; transform-origin: var(--ox) 50%; }
+.site .sec-head.rv:not(.rv-in) > :is(h1, h2)::after { transform: scaleX(0); }
+
+/* ---------- number tween (appCountUp): ghost reserves the final width ---------- */
+.cu { display: inline-grid; font-variant-numeric: tabular-nums; }
+.cu > * { grid-area: 1 / 1; }
+.cu-ghost { visibility: hidden; }
+
+/* ---------- pointer tilt (appTilt) ---------- */
+.tilt {
+  position: relative; transform: perspective(900px) rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg));
+  transition: transform var(--d-base) var(--ease-out);
+}
+.tilt-on { will-change: transform; }
+.tilt::after {
+  content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: var(--glare, 0);
+  background: radial-gradient(circle at var(--gx, 50%) var(--gy, 50%), rgba(255, 255, 255, .28), transparent 55%);
+  transition: opacity var(--d-base) var(--ease-out);
+}
+
+/* ---------- arrows in buttons nudge toward the reading direction ---------- */
+.btn > app-sicon { transition: transform var(--d-fast) var(--ease-out); }
+.btn:focus-visible > app-sicon { transform: translateX(calc(var(--dir) * 4px)); }
+@media (hover: hover) and (pointer: fine) { .btn:hover > app-sicon { transform: translateX(calc(var(--dir) * 4px)); } }
+
+/* ---------- route transition (View Transitions API) ---------- */
+::view-transition-group(site-head) { animation-duration: 0s; }
+html:not(.vt-list)::view-transition-old(root) { animation: m-vt-out var(--d-fast) var(--ease-in) both; mix-blend-mode: normal; }
+html:not(.vt-list)::view-transition-new(root) { animation: m-vt-in var(--d-base) var(--ease-out) 60ms both; mix-blend-mode: normal; }
+@keyframes m-vt-out { to { opacity: 0; transform: translateX(calc(var(--dir) * -10px)); } }
+@keyframes m-vt-in { from { opacity: 0; transform: translateX(calc(var(--dir) * 18px)); } }
+// list morph (doors filter): root stays still, named cards glide
+html.vt-list::view-transition-old(root), html.vt-list::view-transition-new(root) { animation: none; }
+html.vt-list::view-transition-group(*) { animation-duration: var(--d-base); animation-timing-function: var(--ease-out); }
+
+/* ---------- horizontal overflow guard for slide/parallax transforms ---------- */
+.site { overflow-x: clip; }
+
+/* ---------- reduced motion: show final state, no animation anywhere ---------- */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+  .rv, .rv[data-rv] { opacity: 1 !important; transform: none !important; clip-path: none !important; }
+  .tilt { transform: none !important; }
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
+}
+
+/* ---------- Lenis smooth scroll (inlined from lenis/dist/lenis.css so the library itself can load on demand) ---------- */
+html.lenis, html.lenis body { height: auto; }
+.lenis:not(.lenis-autoToggle).lenis-stopped { overflow: clip; }
+.lenis [data-lenis-prevent],
+.lenis [data-lenis-prevent-wheel],
+.lenis [data-lenis-prevent-touch],
+.lenis [data-lenis-prevent-vertical],
+.lenis [data-lenis-prevent-horizontal] { overscroll-behavior: contain; }
+.lenis.lenis-smooth iframe { pointer-events: none; }
+.lenis.lenis-autoToggle { transition-property: overflow; transition-duration: 1ms; transition-behavior: allow-discrete; }

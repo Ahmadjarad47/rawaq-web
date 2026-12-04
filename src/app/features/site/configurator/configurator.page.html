@@ -1,0 +1,242 @@
+<section class="sec linen cfg">
+  <div class="container">
+    <div class="head" appReveal="up">
+      <div><h1>{{ 'site.cfg.title' | t }}</h1><p class="muted">{{ 'site.cfg.sub' | t }}</p></div>
+      @if (!done() && (maxStep() > 1 || modelId())) { <button class="btn sm ghost" type="button" (click)="reset()">{{ 'site.cfg.reset' | t }}</button> }
+    </div>
+
+    @if (done(); as q) {
+      <div class="card-s done" role="status">
+        <span class="okic">
+          <svg class="okmark" viewBox="0 0 52 52" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle class="draw-path" cx="26" cy="26" r="23" pathLength="1" />
+            <path class="draw-path" d="M15 27l8 8 14-16" pathLength="1" style="--draw-delay: 380ms" />
+          </svg>
+        </span>
+        <h2 class="fx-rise" style="--i: 2">{{ 'site.cfg.done.title' | t }}</h2>
+        <p class="muted fx-rise" style="--i: 3">{{ 'site.cfg.done.sub' | t: { name: q.customerName } }}</p>
+        <dl class="kv">
+          <dt>{{ 'site.cfg.done.ref' | t }}</dt><dd><b class="mono ref" dir="ltr" [style.--n]="q.id.length">{{ q.id }}</b></dd>
+          <dt>{{ 'site.cfg.done.eta' | t }}</dt><dd><b>{{ q.eta | fdate }}</b></dd>
+          <dt>{{ 'site.cfg.total' | t }}</dt><dd><b>{{ q.total | kwd }}</b></dd>
+        </dl>
+        <p class="muted"><small>{{ 'eta.basis' | t }}</small></p>
+        <div class="row fx-fade done-acts">
+          <button class="btn brass" type="button" (click)="reset()">{{ 'site.cfg.done.another' | t }}</button>
+          <a class="btn" routerLink="/">{{ 'site.cfg.done.home' | t }}</a>
+        </div>
+      </div>
+    } @else {
+      <ol class="stepper" [attr.aria-label]="'site.cfg.title' | t">
+        @for (s of steps; track s; let i = $index) {
+          <li>
+            @let isDone = maxStep() > i + 1 && step() !== i + 1;
+            <button type="button" [class.cur]="step() === i + 1" [class.done]="isDone" [disabled]="i + 1 > maxStep()" [attr.aria-current]="step() === i + 1 ? 'step' : null" (click)="go(i + 1)">
+              <b>@if (isDone) {<svg class="ck" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="draw-path" d="M5 13l4 4L19 7" pathLength="1" /></svg>} @else {{{ i + 1 }}}</b><span>{{ stepLabel(s) | t }}</span>
+            </button>
+          </li>
+        }
+      </ol>
+      <div class="track" aria-hidden="true"><i [style.--p]="progress()"></i></div>
+      @if (restored()) { <p class="alert ok" role="status">{{ 'site.cfg.draft' | t }}</p> }
+
+      <div class="layout" [class.wide]="viewMode() === 'install'">
+        <div class="main card-s">
+          <p class="muted stepno">{{ 'site.cfg.step' | t: { n: step(), total: steps.length } }}</p>
+
+          @for (st of [step()]; track st) {
+          <div class="pane" [class.back]="navDir() === 'back'">
+          @switch (st) {
+            @case (1) {
+              <h2>{{ 'site.cfg.type.title' | t }}</h2>
+              <div class="opts two" role="radiogroup" [attr.aria-label]="'site.cfg.type.title' | t">
+                @for (ty of types; track ty) {
+                  <button type="button" role="radio" class="opt" [class.on]="type() === ty" [attr.aria-checked]="type() === ty" (click)="setType(ty)">
+                    <b>{{ 'site.cfg.type.' + ty | t }}</b>
+                    <span class="muted">{{ 'site.cfg.type.' + ty + '.d' | t }}</span>
+                  </button>
+                }
+              </div>
+            }
+            @case (2) {
+              <h2>{{ 'site.cfg.model.title' | t }}</h2>
+              <div class="chip-row fam">
+                <button class="chip" type="button" [class.on]="family() === 'all'" (click)="family.set('all')">{{ 'common.all' | t }}</button>
+                @for (f of families; track f) {
+                  <button class="chip" type="button" [class.on]="family() === f" (click)="family.set(f)">{{ 'family.' + f | t }}</button>
+                }
+              </div>
+              @if (models().length) {
+                <div class="mgrid" role="radiogroup" [attr.aria-label]="'site.cfg.model.title' | t">
+                  @for (p of models(); track p.id) {
+                    <button type="button" role="radio" class="mcard" [class.on]="modelId() === p.id" [attr.aria-checked]="modelId() === p.id" (click)="pickModel(p)">
+                      <span class="thumb"><app-door-art [family]="p.family" [color]="p.colors[0]" [width]="p.width" [height]="p.height" /></span>
+                      <b>{{ i18n.pick(p.name, p.nameEn) }}</b>
+                      <small class="muted">{{ 'family.' + p.family | t }} · {{ 'site.doors.from' | t }} {{ p.price | kwd }}</small>
+                    </button>
+                  }
+                </div>
+              } @else { <p class="muted">{{ 'site.cfg.model.none' | t }}</p> }
+            }
+            @case (3) {
+              <h2>{{ 'site.cfg.size.title' | t }}</h2>
+              <p class="muted">{{ 'site.cfg.size.presets' | t }}</p>
+              <div class="chip-row">
+                @for (p of presets; track p.w + 'x' + p.h) {
+                  <button class="chip" type="button" dir="ltr" [class.on]="isPreset(p)" (click)="setPreset(p)">{{ p.w }} × {{ p.h }}</button>
+                }
+              </div>
+              <div class="two sizes">
+                <label class="field">{{ 'site.cfg.size.w' | t }}
+                  <input type="number" inputmode="numeric" [min]="limits.minW" [max]="limits.maxW" [value]="w()" (input)="setNum(w, $event)" [attr.aria-invalid]="sizeErrors().length ? 'true' : null" />
+                </label>
+                <label class="field">{{ 'site.cfg.size.h' | t }}
+                  <input type="number" inputmode="numeric" [min]="limits.minH" [max]="limits.maxH" [value]="h()" (input)="setNum(h, $event)" [attr.aria-invalid]="sizeErrors().length ? 'true' : null" />
+                </label>
+              </div>
+              @for (e of sizeErrorTexts(); track e) { <p class="alert bad" role="alert">{{ e }}</p> }
+              @if (product(); as p) {
+                <p class="muted">{{ 'site.cfg.size.hint' | t: { w: p.width, h: p.height } }}</p>
+                <p class="priceline">{{ 'site.cfg.unit' | t }}: <b class="price" [appCountUp]="unitPrice()" countFormat="money" [countOnView]="false"></b></p>
+              }
+            }
+            @case (4) {
+              <h2>{{ 'site.cfg.color.title' | t }}</h2>
+              <p class="muted">{{ 'site.cfg.color.hint' | t }}</p>
+              <div class="colors" role="radiogroup" [attr.aria-label]="'site.cfg.color.title' | t">
+                @for (c of colorCards(); track c.id) {
+                  <button type="button" role="radio" class="ccard" [class.on]="colorSel() === c.id" [attr.aria-checked]="colorSel() === c.id" (click)="pickColor(c.id)">
+                    <i class="swatch" [style.background]="c.hex"></i>
+                    <b>{{ 'color.' + c.id | t }}</b>
+                    <span class="pill" [class.ok]="c.ok" [class.bad]="!c.ok">{{ (c.ok ? 'eta.chip.ready' : 'eta.chip.delay') | t: { n: c.days } }}</span>
+                    <small class="muted">{{ c.date | fdate }}</small>
+                  </button>
+                }
+              </div>
+              <app-eta-panel [request]="etaRequest()" [options]="etaOptions()" [compact]="true" (pick)="apply($event)" />
+            }
+            @case (5) {
+              <h2>{{ 'site.cfg.acc.title' | t }}</h2>
+              <p class="muted">{{ 'site.cfg.acc.sub' | t }}</p>
+              <ul class="accs">
+                @for (a of accList(); track a.id) {
+                  <li>
+                    <label class="acc" [class.on]="acc().includes(a.id)">
+                      <input type="checkbox" [checked]="acc().includes(a.id)" (change)="toggleAcc(a.id)" />
+                      <span class="grow">{{ accName(a) }}</span>
+                      <b class="num">+ {{ a.price | kwd }}</b>
+                    </label>
+                  </li>
+                }
+              </ul>
+              <div class="qty">
+                <span id="qty-l">{{ 'site.cfg.qty' | t }}</span>
+                <div class="stepper-q" role="group" aria-labelledby="qty-l">
+                  <button class="btn" type="button" (click)="setQty(qty() - 1)" [disabled]="qty() <= 1" aria-label="-">−</button>
+                  <input type="number" inputmode="numeric" min="1" max="500" [value]="qty()" (change)="setQty(+$any($event.target).value)" aria-labelledby="qty-l" />
+                  <button class="btn" type="button" (click)="setQty(qty() + 1)" [disabled]="qty() >= 500" aria-label="+">+</button>
+                </div>
+              </div>
+            }
+            @case (6) {
+              <h2>{{ 'site.cfg.sum.title' | t }}</h2>
+              <p class="muted">{{ 'site.cfg.sum.lead' | t }}</p>
+              @if (product(); as p) {
+                <dl class="kv sum">
+                  <dt>{{ 'site.cfg.model' | t }}</dt><dd>{{ i18n.pick(p.name, p.nameEn) }}</dd>
+                  <dt>{{ 'site.cfg.size' | t }}</dt><dd dir="ltr" class="start">{{ w() }} × {{ h() }} cm</dd>
+                  <dt>{{ 'site.cfg.color' | t }}</dt><dd>{{ 'color.' + colorSel() | t }}</dd>
+                  <dt>{{ 'site.cfg.unit' | t }}</dt><dd>{{ unitPrice() | kwd }}</dd>
+                  <dt>{{ 'site.cfg.accTotal' | t }}</dt><dd>{{ accPerDoor() | kwd }}</dd>
+                  <dt>{{ 'common.qty' | t }}</dt><dd>{{ qty() }}</dd>
+                  <dt>{{ 'site.cfg.total' | t }}</dt><dd><b class="price" [appCountUp]="total()" countFormat="money" [countOnView]="false"></b></dd>
+                </dl>
+              }
+              @if (split(); as sp) { <p class="alert">{{ 'site.cfg.split' | t: { now: sp.now, later: sp.later } }}</p> }
+              <app-eta-panel [request]="etaRequest()" [options]="etaOptions()" (pick)="apply($event)" />
+
+              <form class="qform" (submit)="submit($event)" novalidate>
+                <label class="field">{{ 'site.cfg.name' | t }}
+                  <input type="text" autocomplete="name" [value]="name()" (input)="setText(name, $event)" [attr.aria-invalid]="submitted() && errors().name ? 'true' : null" />
+                  @if (submitted() && errors().name) { <small class="err">{{ errors().name | t }}</small> }
+                </label>
+                <div class="two">
+                  <label class="field">{{ 'site.cfg.phone' | t }}
+                    <input type="tel" inputmode="tel" autocomplete="tel" dir="ltr" [value]="phone()" (input)="setText(phone, $event)" [attr.aria-invalid]="submitted() && errors().phone ? 'true' : null" />
+                    @if (submitted() && errors().phone) { <small class="err">{{ errors().phone | t }}</small> }
+                  </label>
+                  <label class="field">{{ 'site.cfg.email' | t }}
+                    <input type="email" autocomplete="email" dir="ltr" [value]="email()" (input)="setText(email, $event)" [attr.aria-invalid]="submitted() && errors().email ? 'true' : null" />
+                    @if (submitted() && errors().email) { <small class="err">{{ errors().email | t }}</small> }
+                  </label>
+                </div>
+                <label class="field">{{ 'site.cfg.city' | t }}
+                  <input type="text" autocomplete="address-level2" [value]="city()" (input)="setText(city, $event)" />
+                </label>
+                <label class="field">{{ 'site.cfg.notes' | t }}
+                  <textarea rows="3" [value]="notes()" (input)="setText(notes, $event)"></textarea>
+                </label>
+                <label class="consent">
+                  <input type="checkbox" [checked]="consent()" (change)="consent.set(!consent())" [attr.aria-invalid]="submitted() && errors().consent ? 'true' : null" />
+                  <span>{{ 'site.cfg.consent' | t }}</span>
+                </label>
+                @if (submitted() && errors().consent) { <small class="err">{{ errors().consent | t }}</small> }
+                @if (failed()) { <p class="alert bad" role="alert">{{ 'site.cfg.fail' | t }}</p> }
+                <p class="muted"><small>{{ 'site.cfg.nonbinding' | t }}</small></p>
+                <button class="btn brass lg" type="submit" [disabled]="sending()">{{ (sending() ? 'site.cfg.sending' : 'site.cfg.submit') | t }}</button>
+              </form>
+            }
+          }
+          </div>
+          }
+
+          <div class="nav">
+            <button class="btn" type="button" (click)="back()" [disabled]="step() === 1">{{ 'site.cfg.back' | t }}</button>
+            @if (product()) {
+              <span class="nav-sum"><small class="muted">{{ 'site.cfg.total' | t }}</small><b class="price">{{ total() | kwd }}</b></span>
+            }
+            @if (step() < steps.length) {
+              <button class="btn brass" type="button" (click)="next()" [disabled]="!canNext()">{{ 'site.cfg.next' | t }}</button>
+            }
+          </div>
+        </div>
+
+        <aside class="side card-s" [attr.aria-label]="'site.cfg.preview' | t">
+          <div class="preview">
+            <app-door-viewer [spec]="doorSpec()" [(mode)]="viewMode" [height]="viewMode() === 'install' ? 'clamp(520px, 78vh, 760px)' : 'clamp(380px, 58vh, 560px)'" [installButton]="false" [dimensions]="true" [label]="product() ? i18n.pick(product()!.name, product()!.nameEn) : ''" />
+          </div>
+          @if (product() && viewMode() === 'orbit') {
+            <dl class="specs" aria-live="polite">
+              @for (s of specSheet(); track s.key) {
+                <div [class.hot]="s.hot"><dt>{{ s.key | t }}</dt><dd>@for (k of [s.v]; track k) { <b class="fx-pop">{{ k }}</b> }@if (s.unit) { <small>{{ 'three.unit.cm' | t }}</small> }</dd></div>
+              }
+            </dl>
+            <p class="spec-note muted">{{ 'site.cfg.spec.note' | t }}</p>
+          }
+          @if (step() === 6 && product() && viewMode() === 'orbit') {
+            <button class="btn brass lg install-cta" type="button" (click)="showInstall()">▶ {{ 'three.install' | t }}</button>
+          }
+          <div class="sum-side">
+            @if (product(); as p) {
+              <b>{{ i18n.pick(p.name, p.nameEn) }}</b>
+              <small class="muted" dir="ltr">{{ w() }} × {{ h() }} cm · {{ 'color.' + colorSel() | t }}</small>
+              <div class="line"><span>{{ 'site.cfg.unit' | t }}</span><b [appCountUp]="unitPrice()" countFormat="money" [countOnView]="false"></b></div>
+              @if (accPerDoor()) { <div class="line"><span>{{ 'site.cfg.accTotal' | t }}</span><b [appCountUp]="accPerDoor()" countFormat="money" [countOnView]="false"></b></div> }
+              <div class="line"><span>{{ 'common.qty' | t }}</span><b>× {{ qty() }}</b></div>
+              <div class="line tot"><span>{{ 'site.cfg.total' | t }}</span><b class="price" [appCountUp]="total()" countFormat="money" [countOnView]="false"></b></div>
+              @if (result(); as r) {
+                <div class="etaline">
+                  <span class="pill" [class.ok]="r.available" [class.bad]="!r.available">{{ (r.available ? 'site.avail.ok' : 'site.avail.delay') | t }}</span>
+                  <span>{{ 'eta.deliveryBy' | t }}: <b>{{ r.deliveryDate | fdate }}</b></span>
+                  <span class="muted">(<span [appCountUp]="r.leadWorkDays" countFormat="int" [countWith]="daysText" [countOnView]="false"></span>)</span>
+                </div>
+              }
+            } @else {
+              <p class="muted">{{ 'site.cfg.preview' | t }}</p>
+            }
+          </div>
+        </aside>
+      </div>
+    }
+  </div>
+</section>

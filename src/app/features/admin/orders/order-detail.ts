@@ -1,0 +1,125 @@
+import { ChangeDetectionStrategy, Component, ViewEncapsulation, computed, inject, input, output, signal } from '@angular/core';
+import { I18n } from '../../../core/i18n/i18n.service';
+import { Toast } from '../../../core/toast.service';
+import { ActivityFacade } from '../../../core/activity.facade';
+import { Confirm, FDatePipe, Icon, KwdPipe, Modal, Pill, TPipe } from '../../../shared/ui';
+import {
+  Order, OrderItem, STAGES, addPayment, cancelOrder, checkPayment, orderDue, orderPaid, orderTotal, paymentState, removePayment, reopenOrder, statusKey, withStage,
+} from '../../../domain/orders/order';
+import { today } from '../../../domain/shared/dates';
+import { OrdersFacade } from './orders.facade';
+import { ProductsFacade } from '../catalog/products.facade';
+import { Door3dModal } from '../shared/door-3d-modal';
+import { Door3dRequest, orderItemSpec } from '../shared/door-3d.helpers';
+import { registerDoor3dI18n } from '../shared/door-3d.i18n';
+import { OrderLookup, PAY_KIND, STATUS_KIND, msg } from './order-ui';
+
+type Method = 'cash' | 'knet' | 'transfer' | 'cheque';
+
+@Component({
+  selector: 'app-order-detail',
+  imports: [Modal, TPipe, KwdPipe, FDatePipe, Pill, Icon, Door3dModal],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  encapsulation: ViewEncapsulation.None,
+  templateUrl: './order-detail.html',
+  styleUrl: './order-detail.scss',
+})
+export class OrderDetail {
+  readonly order = input.required<Order>();
+  readonly closed = output<void>();
+  readonly edit = output<void>();
+
+  protected readonly i18n = inject(I18n);
+  protected readonly lookup = inject(OrderLookup);
+  private readonly facade = inject(OrdersFacade);
+  private readonly activity = inject(ActivityFacade);
+  private readonly toast = inject(Toast);
+  private readonly confirm = inject(Confirm);
+  private readonly products = inject(ProductsFacade);
+
+  constructor() { registerDoor3dI18n(); }
+
+  protected readonly stages = STAGES;
+  protected readonly statusKind = STATUS_KIND;
+  protected readonly payKind = PAY_KIND;
+  protected readonly methods: Method[] = ['cash', 'knet', 'transfer', 'cheque'];
+
+  protected readonly total = computed(() => orderTotal(this.order()));
+  protected readonly paid = computed(() => orderPaid(this.order()));
+  protected readonly remaining = computed(() => orderDue(this.order()));
+  protected readonly key = computed(() => statusKey(this.order()));
+  protected readonly pay = computed(() => paymentState(this.order()));
+  protected readonly cancelled = computed(() => this.order().status === 'cancelled');
+
+  protected readonly amount = signal('');
+  protected readonly method = signal<Method>('cash');
+  protected readonly paidOn = signal(today());
+  protected readonly error = signal<string | null>(null);
+  protected readonly printedAt = today();
+  protected readonly view3d = signal<Door3dRequest | null>(null);
+
+  /** open the 3D viewer for one order line (colour swatches limited to the product's colours) */
+  protected show3d(it: OrderItem): void {
+    const p = this.products.byId(it.productId);
+    if (!p) return;
+    this.view3d.set({
+      spec: orderItemSpec(it, p), heading: this.lookup.productName(it.productId),
+      subtitle: `${this.order().id} · ${this.lookup.customerName(this.order().customerId)}`, colors: p.colors,
+    });
+  }
+  protected hasProduct(it: OrderItem): boolean { return !!this.products.byId(it.productId); }
+  /** Escape/overlay closes only the top modal while the 3D viewer is open */
+  protected closeDetail(): void { if (!this.view3d()) this.closed.emit(); }
+
+  protected val(e: Event): string { return (e.target as HTMLInputElement).value; }
+
+  protected async setStage(i: number): Promise<void> {
+    const o = this.order();
+    if (this.cancelled() || i === o.stage) return;
+    await this.facade.save(withStage(o, i));
+    const key = STAGES[i];
+    await this.activity.log('stage', msg('ar', 'orders.log.stage', { id: o.id, stage: msg('ar', 'stage.' + key) }), msg('en', 'orders.log.stage', { id: o.id, stage: msg('en', 'stage.' + key) }));
+    this.toast.show(this.i18n.t('common.saved'));
+  }
+
+  protected fillRest(): void { this.amount.set(this.remaining().toFixed(3)); this.error.set(null); }
+
+  protected async submitPayment(): Promise<void> {
+    const o = this.order();
+    const amt = parseFloat(this.amount());
+    const r = checkPayment(o, amt);
+    if (r !== 'ok') {
+      this.error.set(this.i18n.t('orders.pay.' + r, { max: this.i18n.money(orderDue(o)) }));
+      return;
+    }
+    this.error.set(null);
+    await this.facade.save(addPayment(o, { amount: amt, date: this.paidOn() || today(), method: this.method() }));
+    await this.activity.log('payment', msg('ar', 'orders.log.pay', { id: o.id, amount: this.moneyAr(amt) }), msg('en', 'orders.log.pay', { id: o.id, amount: this.moneyEn(amt) }));
+    this.amount.set('');
+    this.toast.show(this.i18n.t('orders.pay.added'));
+  }
+  private moneyAr(n: number): string { return `${n.toFixed(3)} ${msg('ar', 'common.kwd')}`; }
+  private moneyEn(n: number): string { return `${n.toFixed(3)} ${msg('en', 'common.kwd')}`; }
+
+  protected async dropPayment(i: number): Promise<void> {
+    if (!(await this.confirm.ask(this.i18n.t('orders.detail.removePaymentConfirm')))) return;
+    await this.facade.save(removePayment(this.order(), i));
+  }
+
+  protected async toggleCancel(): Promise<void> {
+    const o = this.order();
+    if (o.status === 'cancelled') { await this.facade.save(reopenOrder(o)); return; }
+    if (!(await this.confirm.ask(this.i18n.t('orders.detail.cancelConfirm')))) return;
+    await this.facade.save(cancelOrder(o));
+  }
+
+  protected async remove(): Promise<void> {
+    const o = this.order();
+    if (!(await this.confirm.ask(this.i18n.t('orders.detail.deleteConfirm')))) return;
+    await this.facade.remove(o.id);
+    this.toast.show(this.i18n.t('common.deleted'));
+    this.closed.emit();
+  }
+
+  protected print(): void { window.print(); }
+}

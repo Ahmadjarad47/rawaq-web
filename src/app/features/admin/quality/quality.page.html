@@ -1,0 +1,88 @@
+<div class="dash">
+  <app-page-head [title]="'nav.quality' | t" [sub]="'quality.sub' | t" />
+
+  <div class="kpis four">
+    <div class="kpi main"><small>{{ 'quality.kpi.fpy' | t }}</small><strong>{{ q.kpis().firstPassYield }}%</strong><span>{{ 'quality.kpi.fpyHint' | t }}</span></div>
+    <div class="kpi"><small>{{ 'quality.kpi.waiting' | t }}</small><strong>{{ waiting().length }}</strong></div>
+    <div class="kpi" [class.accent]="q.kpis().rejects > 0"><small>{{ 'quality.kpi.rejects' | t }}</small><strong [class.neg]="q.kpis().rejects > 0">{{ q.kpis().rejects }}</strong></div>
+    <div class="kpi"><small>{{ 'quality.kpi.reworks' | t }}</small><strong>{{ q.kpis().reworks }}</strong></div>
+  </div>
+
+  <div class="cols">
+    <section class="page flush">
+      <div class="sec-head"><h2>{{ 'quality.waiting' | t }}</h2></div>
+      @if (waiting().length === 0) {
+        <app-empty icon="quality" [title]="'quality.waitingEmpty' | t" [text]="'quality.waitingEmptyText' | t" />
+      } @else {
+        <div class="tbl">
+          <table>
+            <thead><tr>
+              <th>{{ 'quality.order' | t }}</th><th>{{ 'quality.customer' | t }}</th><th class="num">{{ 'quality.doors' | t }}</th>
+              <th>{{ 'quality.due' | t }}</th><th>{{ 'quality.rejectCount' | t }}</th><th></th>
+            </tr></thead>
+            <tbody>
+              @for (o of waiting(); track o.id) {
+                <tr>
+                  <td class="mono"><b>{{ o.id }}</b></td>
+                  <td>{{ customer(o) }}</td>
+                  <td class="num">{{ doors(o) }}</td>
+                  <td>{{ o.dueDate | fdate }}</td>
+                  <td>@if (rejects(o.id) > 0) { <app-pill kind="bad">{{ rejects(o.id) }}</app-pill> } @else { <span class="muted">0</span> }</td>
+                  <td><button class="btn sm primary" type="button" (click)="inspecting.set(o)">{{ 'quality.inspect' | t }}</button></td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </section>
+
+    <section class="page">
+      <h2>{{ 'quality.defectsByType' | t }}</h2>
+      @if (topDefects().length === 0) {
+        <app-empty icon="quality" [title]="'quality.noDefects' | t" [text]="'quality.noDefectsText' | t" />
+      } @else {
+        <ul class="hbars">
+          @for (d of topDefects(); track d.item.id) {
+            <li>
+              <div class="hb-top"><span>{{ itemLabel(d.item) }}</span><b class="num">{{ d.count }}</b></div>
+              <div class="hb"><i [style.inline-size.%]="d.pct"></i></div>
+              <small class="muted">{{ 'quality.cat.' + d.item.category | t }}</small>
+            </li>
+          }
+        </ul>
+      }
+    </section>
+  </div>
+
+  <section class="page flush">
+    <div class="sec-head"><h2>{{ 'quality.history' | t }}</h2></div>
+    @if (q.history().length === 0) {
+      <app-empty icon="quality" [title]="'quality.historyEmpty' | t" [text]="'quality.historyEmptyText' | t" />
+    } @else {
+      <div class="tbl">
+        <table>
+          <thead><tr>
+            <th>{{ 'quality.date' | t }}</th><th>{{ 'quality.order' | t }}</th><th>{{ 'quality.inspector' | t }}</th>
+            <th class="num">{{ 'quality.defects' | t }}</th><th>{{ 'quality.result' | t }}</th>
+          </tr></thead>
+          <tbody>
+            @for (i of q.history(); track i.id) {
+              <tr>
+                <td>{{ i.date | fdate }}</td>
+                <td class="mono"><b>{{ i.orderId }}</b></td>
+                <td>{{ i.inspector }}</td>
+                <td class="num">{{ i.defectsCount }}</td>
+                <td><app-pill [kind]="kind(i.outcome)">{{ 'quality.outcome.' + i.outcome | t }}</app-pill></td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </section>
+</div>
+
+@if (inspecting(); as o) {
+  <app-inspect-modal [orderId]="o.id" [doorTypes]="doorTypes()" [door]="door()" (saved)="record($event)" (closed)="inspecting.set(null)" />
+}

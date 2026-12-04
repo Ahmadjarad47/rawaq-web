@@ -1,0 +1,20 @@
+:host { display: block; }
+.chat { display: grid; gap: 1rem; padding: 1.1rem; }
+.log { display: grid; gap: 1rem; max-block-size: 58vh; min-block-size: 280px; overflow-y: auto; padding: .4rem; align-content: start; }
+.msg { display: grid; gap: .25rem; max-inline-size: min(100%, 760px); }
+.msg.user { justify-self: end; }
+.msg.bot { justify-self: start; inline-size: 100%; }
+.who { font-size: .75rem; color: var(--mut); font-weight: 600; padding-inline: .4rem; }
+.bubble { border: 1px solid var(--line); border-radius: 14px; padding: .8rem 1rem; background: var(--bg); display: grid; gap: .6rem; }
+.user .bubble { background: var(--brass-s); border-color: var(--brass); }
+.bubble h3 { margin: 0; }
+.bubble p { margin: 0; }
+.mini { border: 1px solid var(--line); border-radius: 10px; background: var(--card); }
+.mini table { font-size: .88rem; }
+.how { display: flex; gap: .45rem; align-items: flex-start; color: var(--mut); font-size: .82rem; }
+.how app-icon { color: var(--brass); margin-block-start: .15rem; }
+.quick { display: flex; gap: .45rem; flex-wrap: wrap; }
+.quick .tab:hover { border-color: var(--brass); }
+.quick .tab:disabled { opacity: .5; cursor: not-allowed; }
+.composer { display: flex; gap: .6rem; }
+.composer input { flex: 1; }

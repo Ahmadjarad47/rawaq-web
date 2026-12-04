@@ -1,0 +1,51 @@
+<div class="site" appScrollProgress appSmoothScroll>
+  <div class="scroll-progress" aria-hidden="true"></div>
+  <header class="site-head">
+    <div class="container bar">
+      <a class="brand" routerLink="/">
+        <img src="logo.jpg" width="44" height="44" [alt]="'brand.name' | t" />
+        <span><b>{{ 'brand.name' | t }}</b><small>{{ 'brand.sub' | t }}</small></span>
+      </a>
+      <!-- desktop: inline pill nav in the header · phones (≤880px): floating bottom tab bar -->
+      <nav #navEl class="site-nav" [attr.aria-label]="'site.nav.main' | t">
+        <span class="nav-ind" [class.on]="!!indicator()" [class.anim]="indicatorAnim()" [style.clip-path]="indicator()" aria-hidden="true"></span>
+        @for (n of nav; track n.path) {
+          <a [routerLink]="n.path" routerLinkActive="active" ariaCurrentWhenActive="page" [routerLinkActiveOptions]="{ exact: n.exact }">
+            <app-sicon class="nav-ic" [name]="n.icon" [size]="22" /><span class="nav-tx">{{ n.key | t }}</span>
+          </a>
+        }
+      </nav>
+      <div class="tools">
+        <a class="btn brass sm cta" routerLink="/configurator">{{ 'site.cta.configure' | t }}</a>
+        <button class="icon-btn" type="button" (click)="i18n.toggle()" [attr.aria-label]="'lang.switch' | t">@for (l of [i18n.lang()]; track l) { <b class="lang fx-pop">{{ 'lang.switch' | t }}</b> }</button>
+        <button class="icon-btn" type="button" (click)="theme.toggle()" [attr.aria-label]="(theme.mode() === 'light' ? 'theme.dark' : 'theme.light') | t">
+          <span class="theme-ic" [attr.data-mode]="theme.mode()">
+            <app-sicon class="ti-moon" name="moon" [size]="20" />
+            <app-sicon class="ti-sun" name="sun" [size]="20" />
+          </span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main><router-outlet /></main>
+
+  <footer class="site-foot">
+    <div class="container foot-top" appReveal="up">
+      <h3>{{ 'site.footer.tag' | t }}</h3>
+      <a class="btn brass lg" routerLink="/contact">{{ 'site.cta.quote' | t }}</a>
+    </div>
+    <nav class="container foot-links" [attr.aria-label]="'site.footer.explore' | t">
+      @for (n of nav; track n.path) { <a [routerLink]="n.path">{{ n.key | t }}</a> }
+    </nav>
+    <div class="container foot-contact">
+      <span><app-sicon name="phone" [size]="16" /> <a [href]="'tel:' + contact.phone.replaceAll(' ', '')" dir="ltr">{{ contact.phone }}</a></span>
+      <span><app-sicon name="mail" [size]="16" /> <a [href]="'mailto:' + contact.email" dir="ltr">{{ contact.email }}</a></span>
+      <span><app-sicon name="pin" [size]="16" /> {{ i18n.pick('الكويت', 'Kuwait') }}</span>
+    </div>
+    <div class="container foot-bar">
+      <small class="muted">{{ 'site.footer.rights' | t }}</small>
+      <a class="admin-link" routerLink="/admin">{{ 'site.footer.admin' | t }}</a>
+    </div>
+  </footer>
+</div>

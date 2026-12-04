@@ -1,0 +1,14 @@
+<div class="stack">
+  <app-page-head [title]="'nav.accounting' | t" [sub]="'accounting.sub' | t" />
+  <div class="tabs" role="tablist">
+    @for (t of tabs; track t) {
+      <button class="tab" type="button" role="tab" [class.on]="tab() === t" [attr.aria-selected]="tab() === t" (click)="tab.set(t)">{{ 'accounting.tab.' + t | t }}</button>
+    }
+  </div>
+  @switch (tab()) {
+    @case ('pnl') { <app-pnl-tab /> }
+    @case ('cost') { <app-costs-tab /> }
+    @case ('aging') { <app-aging-tab /> }
+    @case ('calc') { <app-calc-tab /> }
+  }
+</div>

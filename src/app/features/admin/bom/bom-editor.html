@@ -1,0 +1,80 @@
+<div class="stack">
+  <div class="toolbar">
+    <label class="field grow">{{ 'bom.product' | t }}
+      <select [value]="pid()" (change)="pick(val($event))">
+        @for (p of products.items(); track p.id) { <option [value]="p.id" [selected]="p.id === pid()">{{ pname(p) }}</option> }
+      </select>
+    </label>
+    @if (product()) {
+      <button class="btn" type="button" (click)="show3d()"><app-icon name="cube" [size]="16" /> {{ 'door3d.view' | t }}</button>
+    }
+    @if (dirty()) { <span class="pill warn">{{ 'bom.unsaved' | t }}</span> }
+    <button class="btn" type="button" [disabled]="!dirty()" (click)="discard()">{{ 'bom.discard' | t }}</button>
+    <button class="btn primary" type="button" [disabled]="!dirty()" (click)="save()">{{ 'bom.save' | t }}</button>
+  </div>
+  @if (error()) { <p class="alert bad" role="alert">{{ error() }}</p> }
+
+  <div class="cols">
+    <section class="page flush">
+      <div class="head-row"><h2>{{ 'bom.lines' | t }}</h2><button class="btn sm" type="button" (click)="addLine()"><app-icon name="plus" [size]="16" />{{ 'bom.addLine' | t }}</button></div>
+      @if (bom().lines.length === 0) {
+        <app-empty icon="bom" [title]="'bom.empty' | t" [text]="'bom.emptyText' | t" />
+      } @else {
+        <div class="tbl"><table>
+          <thead><tr>
+            <th>{{ 'bom.col.item' | t }}</th><th>{{ 'bom.col.qty' | t }}</th><th>{{ 'bom.col.waste' | t }}</th>
+            <th class="num">{{ 'bom.col.effective' | t }}</th><th class="num">{{ 'bom.col.unitCost' | t }}</th><th class="num">{{ 'bom.col.cost' | t }}</th><th></th>
+          </tr></thead>
+          <tbody>
+            @for (l of bom().lines; track $index) {
+              <tr>
+                <td>
+                  <select class="item" [attr.aria-label]="'bom.col.item' | t" (change)="setLine($index, { itemId: val($event) })">
+                    @for (k of stock.items(); track k.id) { <option [value]="k.id" [selected]="k.id === l.itemId">{{ k.name }} ({{ k.unit }})</option> }
+                  </select>
+                </td>
+                <td><input class="cell" type="number" min="0" step="0.01" [value]="l.qtyPerDoor" [attr.aria-label]="'bom.col.qty' | t" (change)="setLine($index, { qtyPerDoor: num($event) })" /></td>
+                <td><input class="cell" type="number" min="0" max="100" step="0.5" [value]="l.wastePct" [attr.aria-label]="'bom.col.waste' | t" (change)="setLine($index, { wastePct: num($event) })" /></td>
+                <td class="num">{{ i18n.number(effective(l), 2) }} {{ unit(l.itemId) }}</td>
+                <td class="num">{{ unitCost(l.itemId) | kwd }}</td>
+                <td class="num"><b>{{ cost(l) | kwd }}</b></td>
+                <td><button class="icon-btn" type="button" (click)="removeLine($index)" [attr.aria-label]="'common.delete' | t"><app-icon name="close" [size]="16" /></button></td>
+              </tr>
+            }
+          </tbody>
+        </table></div>
+      }
+    </section>
+
+    <div class="stack">
+      <section class="page">
+        <h2>{{ 'bom.cost.title' | t }}</h2>
+        <dl class="kv">
+          <dt>{{ 'bom.cost.bom' | t }}</dt><dd class="num"><b>{{ material() | kwd }}</b></dd>
+          @if (profileCost() !== undefined) {
+            <dt>{{ 'bom.cost.profile' | t }}</dt><dd class="num">{{ profileCost()! | kwd }}</dd>
+            <dt>{{ 'bom.cost.diff' | t }}</dt><dd class="num">{{ diff() | kwd }}</dd>
+          }
+        </dl>
+        @if (profileCost() === undefined) { <p class="alert">{{ 'bom.cost.noProfile' | t }}</p> }
+        @else if (close()) { <p class="alert ok">{{ 'bom.cost.match' | t }}</p> }
+        @else { <p class="alert">{{ 'bom.cost.mismatch' | t }}</p> }
+      </section>
+      <section class="page">
+        <h2>{{ 'bom.process.title' | t }}</h2>
+        <div class="grid2">
+          @for (st of stages; track st) {
+            <label class="field">{{ 'bom.stage.' + st | t }}
+              <input type="number" min="0" step="1" [value]="bom().processMinutes[st]" (change)="setMinutes(st, num($event))" />
+            </label>
+          }
+        </div>
+        <p class="muted total">{{ 'bom.process.total' | t }}: <b>{{ minutes() }}</b> {{ 'bom.process.minutes' | t }}</p>
+      </section>
+    </div>
+  </div>
+</div>
+
+@if (view3d(); as r) {
+  <app-door-3d-modal [spec]="r.spec" [heading]="r.heading" [subtitle]="r.subtitle ?? ''" [colors]="r.colors ?? null" (closed)="view3d.set(null)" />
+}

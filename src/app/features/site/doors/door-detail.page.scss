@@ -1,0 +1,37 @@
+:host { display: block; }
+.detail { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 2rem; align-items: start; }
+.show { overflow: hidden; padding: 0; }
+.info { display: grid; gap: 1rem; align-content: start; }
+.info h1 { font-size: clamp(1.6rem, 3.5vw, 2.4rem); }
+.info h3 { margin-block-start: .4rem; }
+.swatches { display: flex; gap: .7rem; flex-wrap: wrap; }
+.sw { inline-size: 44px; block-size: 44px; border-radius: 50%; background: var(--c); border: 2px solid var(--line); padding: 0; box-shadow: inset 0 0 0 3px var(--card); outline: 2px solid transparent; outline-offset: 2px; transition: transform var(--d-base) var(--ease-out), border-color var(--d-fast) var(--ease-out), outline-color var(--d-fast) var(--ease-out); }
+.sw:hover { border-color: var(--brass); }
+.sw:active { transform: scale(.92); }
+.sw.on { border-color: var(--brass); outline-color: var(--brass); transform: scale(1.1); }
+.swap { animation: m-fade var(--d-fast) var(--ease-out) both; }
+.spec { border: 1px solid var(--line); border-radius: var(--r); overflow: hidden; background: var(--card); }
+.spec th { inline-size: 9rem; background: var(--th); font-size: .85rem; }
+.spec td { white-space: normal; }
+.eta-wrap { margin-block-start: 2rem; max-inline-size: 760px; }
+.detail-sec .show { border-radius: var(--r-night); }
+.detail { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: clamp(1.5rem, 4vw, 5rem); }
+.info h1 { font-size: clamp(2rem, 1.2rem + 2.4vw, 4rem); }
+.info .pill { background: none; border: 0; padding: 0; color: var(--brass); font-size: .75rem; font-weight: 700; border-radius: 0; }
+.spec { border-radius: 0; border-inline: 0; background: transparent; }
+.eta-wrap { max-inline-size: 960px; }
+/* must come after the two-column override above, or it never applies */
+@media (max-width: 860px) {
+  .detail { grid-template-columns: 1fr; gap: 1.4rem; }
+  .show app-door-viewer { block-size: clamp(300px, 52svh, 460px) !important; }
+}
+@media (max-width: 640px) {
+  .info { gap: .8rem; }
+  .info h1 { font-size: 1.9rem; }
+  .info h3 { font-size: 1.15rem; }
+  .spec { table-layout: fixed; inline-size: 100%; }
+  .spec th { inline-size: 7rem; padding-inline: .6rem; }
+  .spec td { white-space: normal; overflow-wrap: anywhere; }
+  .info > .btn.lg { justify-content: center; }
+  .eta-wrap { margin-block-start: 1.4rem; }
+}

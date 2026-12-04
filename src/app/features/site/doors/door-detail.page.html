@@ -1,0 +1,59 @@
+<section class="sec linen detail-sec">
+  <div class="container">
+    <a class="back-link" routerLink="/doors">‹ {{ 'site.doors.back' | t }}</a>
+
+    @if (product(); as p) {
+      <div class="detail">
+        <div class="show card-s night" appReveal="scale">
+          @if (spec(); as sp) { <app-door-viewer [spec]="sp" [installButton]="false" [dimensions]="true" [height]="'min(72vh, 580px)'" [label]="i18n.pick(p.name, p.nameEn)" /> }
+        </div>
+
+        <div class="info" appReveal="up" [revealDelay]="120">
+          <div class="row"><span class="pill info">{{ 'type.' + p.type | t }}</span><span class="pill">{{ 'family.' + p.family | t }}</span></div>
+          <h1>{{ i18n.pick(p.name, p.nameEn) }}</h1>
+          <p class="muted">{{ p.description ?? ('site.doors.desc.default' | t) }}</p>
+
+          <h3>{{ 'site.doors.colorSel' | t }}: {{ 'color.' + selected() | t }}</h3>
+          <div class="swatches" role="radiogroup" [attr.aria-label]="'site.doors.colors' | t">
+            @for (c of p.colors; track c) {
+              <button type="button" class="sw" role="radio" [attr.aria-checked]="selected() === c" [class.on]="selected() === c" [style.--c]="hex(c)" [title]="'color.' + c | t" (click)="picked.set(c)">
+                <span class="sr-only">{{ 'color.' + c | t }}</span>
+              </button>
+            }
+          </div>
+
+          <h3>{{ 'site.doors.specs' | t }}</h3>
+          <table class="spec">
+            <tbody>
+              <tr><th scope="row">{{ 'site.doors.material' | t }}</th><td class="wrap">{{ 'site.doors.mat.' + p.type | t }}</td></tr>
+              <tr><th scope="row">{{ 'site.doors.family.label' | t }}</th><td>{{ 'family.' + p.family | t }}</td></tr>
+              <tr><th scope="row">{{ 'site.doors.size' | t }}</th><td dir="ltr" class="start">{{ p.width }} × {{ p.height }} cm</td></tr>
+              <tr><th scope="row">{{ 'site.doors.from' | t }}</th><td><span class="price">{{ p.price | kwd }}</span></td></tr>
+              <tr>
+                <th scope="row">{{ 'site.doors.avail' | t }}</th>
+                <td>
+                  @if (result(); as r) {
+                    <!-- keyed on the outcome: the badge + date re-create (and fade in) whenever availability or date changes -->
+                    @for (k of [r.available + '|' + r.deliveryDate]; track k) {
+                      <span class="swap">
+                        @if (r.available) { <span class="pill ok">{{ 'site.avail.ok' | t }}</span> }
+                        @else { <span class="pill bad">{{ 'site.avail.delay' | t }}</span> }
+                        <span class="muted"> {{ 'site.avail.in' | t: { date: (r.deliveryDate | fdate) } }}</span>
+                      </span>
+                    }
+                  }
+                </td>
+              </tr>
+            </tbody>
+          </table>
+
+          <a class="btn brass lg" routerLink="/configurator" [queryParams]="{ model: p.id, color: selected() }">{{ 'site.cta.configure' | t }}<app-sicon name="arrow" [size]="18" [flip]="true" /></a>
+        </div>
+      </div>
+
+      <div class="eta-wrap" appReveal="up"><app-eta-panel [request]="request()" [options]="options()" (pick)="apply($event)" /></div>
+    } @else if (loaded()) {
+      <div class="empty"><p>{{ 'site.doors.notfound' | t }}</p><a class="btn" routerLink="/doors">{{ 'site.doors.back' | t }}</a></div>
+    }
+  </div>
+</section>

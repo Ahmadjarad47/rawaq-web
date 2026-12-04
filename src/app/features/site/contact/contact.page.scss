@@ -1,0 +1,31 @@
+:host { display: block; }
+.grid { display: grid; grid-template-columns: 1fr 1.3fr; gap: clamp(2rem, 6vw, 7rem); align-items: start; }
+.methods { display: grid; gap: 0; border-block-start: 1px solid var(--line); }
+.m { display: flex; align-items: center; gap: 1.2rem; padding: 1.4rem 0; border-block-end: 1px solid var(--line); text-decoration: none; transition: padding var(--d-base) var(--ease-out), color var(--d-base) var(--ease-out); }
+a.m:focus-visible { color: var(--brass); }
+@media (hover: hover) and (pointer: fine) { a.m:hover { padding-inline-start: .8rem; color: var(--brass); } }
+.m span:last-child { display: grid; }
+.ic { inline-size: 48px; block-size: 48px; border-radius: 50%; border: 1px solid var(--brass); color: var(--brass); display: grid; place-items: center; flex: none; }
+.form { padding: 0; border: 0; background: none; display: grid; gap: 1.2rem; overflow: visible; }
+.form h2 { margin: 0; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 1.2rem; }
+.field { font-size: .85rem; color: var(--mut); display: grid; gap: .2rem; }
+:host input, :host textarea { background: transparent; border: 0; border-block-end: 1px solid var(--line); border-radius: 0; padding: .6rem 0; color: var(--ink); font-size: 1.05rem; }
+:host input:focus, :host textarea:focus { outline: 0; border-color: var(--brass); box-shadow: 0 1px 0 var(--brass); }
+textarea { min-block-size: 110px; resize: vertical; }
+.err { color: var(--bad); font-weight: 500; display: block; animation: m-rise var(--d-base) var(--ease-out) both; }
+[aria-invalid='true'] { border-color: var(--bad); }
+label.field { transition: color var(--d-fast) var(--ease-out); }
+label.field:focus-within { color: var(--brass); }
+.done-msg { display: flex; align-items: center; gap: .6rem; animation: m-pop var(--d-slow) var(--ease-out) both; }
+.okmark { inline-size: 26px; block-size: 26px; flex: none; }
+.ring.draw-path { animation-duration: var(--d-slow); }
+.form .btn[type='submit'] { justify-self: start; transition: transform var(--d-fast) var(--ease-out), filter var(--d-fast) var(--ease-out); }
+.form .btn[type='submit']:active:not([disabled]) { transform: scale(.97); }
+@media (max-width: 860px) { .grid { grid-template-columns: 1fr; } }
+@media (max-width: 520px) { .two { grid-template-columns: 1fr; } }
+@media (max-width: 640px) {
+  .m { padding: 1rem 0; gap: .9rem; }
+  .ic { inline-size: 42px; block-size: 42px; }
+  .form .btn[type='submit'] { justify-self: stretch; justify-content: center; }
+}

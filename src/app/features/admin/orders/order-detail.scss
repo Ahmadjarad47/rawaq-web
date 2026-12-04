@@ -1,0 +1,18 @@
+app-order-detail .sec { margin-block-end: .6rem; }
+app-order-detail .step { cursor: pointer; }
+app-order-detail .step:disabled { opacity: .55; cursor: not-allowed; }
+app-order-detail .pay-row { display: flex; justify-content: space-between; align-items: center; gap: .6rem; }
+app-order-detail .pay-form { display: grid; gap: .8rem; margin-block-start: 1rem; }
+app-order-detail .totals { grid-template-columns: 1fr max-content; }
+app-order-detail .print-sheet { display: none; }
+
+@media print {
+  body * { visibility: hidden; }
+  app-order-detail .print-sheet, app-order-detail .print-sheet * { visibility: visible; }
+  app-order-detail app-modal, app-order-detail .modal-body { position: static; background: none; padding: 0; overflow: visible; display: block; max-block-size: none; }
+  app-order-detail .modal { box-shadow: none; padding: 0; inline-size: 100%; }
+  app-order-detail .print-sheet { display: block; position: absolute; inset-block-start: 0; inset-inline: 0; color: CanvasText; background: Canvas; padding: 1rem; }
+  app-order-detail .print-sheet table { inline-size: 100%; border-collapse: collapse; margin-block: 1rem; }
+  app-order-detail .print-sheet th, app-order-detail .print-sheet td { border: 1px solid GrayText; padding: .4rem .6rem; }
+}
+app-order-detail .btn.d3 { white-space: nowrap; }

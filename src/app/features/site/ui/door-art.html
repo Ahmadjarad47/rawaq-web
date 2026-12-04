@@ -1,0 +1,91 @@
+<svg #svg class="door" [class.dark]="dark()" [class.fx]="animate()" [class.sliding]="family() === 'sliding'" [attr.viewBox]="'0 0 ' + g().vw + ' 220'" preserveAspectRatio="xMidYMax meet" role="img" [attr.aria-label]="label()">
+  <defs>
+    <linearGradient id="gl-sheen" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="white" stop-opacity=".75" />
+      <stop offset=".45" stop-color="white" stop-opacity=".12" />
+      <stop offset="1" stop-color="white" stop-opacity=".4" />
+    </linearGradient>
+  </defs>
+  @if (family() === 'sliding') {
+    <rect class="rail" x="0" y="0" [attr.width]="g().vw" height="7" rx="2" />
+    <rect class="wallpanel" [attr.x]="g().vw / 2" y="9" [attr.width]="g().vw / 2" height="211" />
+  } @else {
+    <rect class="frame" [class.hidden]="family() === 'concealed' && !frame()" x="0" y="0" [attr.width]="g().vw" height="220" rx="3" />
+    @if (frame()) { <rect class="arch acc-in" x="0" y="0" [attr.width]="g().vw" height="220" rx="3" /> }
+    <rect class="gap" [attr.x]="g().lx" [attr.y]="g().ly" [attr.width]="g().lw" [attr.height]="g().lh" />
+  }
+
+  <g class="swing">
+  @if (family() === 'sliding') {
+    <rect class="leaf" [attr.x]="3" y="9" [attr.width]="g().vw * 0.68" height="211" [style.fill]="hex()" />
+  } @else {
+    <rect class="leaf" [attr.x]="g().lx" [attr.y]="g().ly" [attr.width]="g().lw" [attr.height]="g().lh" [style.fill]="hex()" />
+  }
+
+  @switch (family()) {
+    @case ('plain') {
+      <rect class="line" [attr.x]="g().lx + 9" [attr.y]="g().ly + 9" [attr.width]="g().lw - 18" [attr.height]="g().lh - 18" />
+    }
+    @case ('engraved') {
+      <rect class="line" [attr.x]="g().lx + 10" [attr.y]="g().ly + 10" [attr.width]="g().lw - 20" [attr.height]="g().lh * 0.42" rx="2" />
+      <rect class="hi" [attr.x]="g().lx + 14" [attr.y]="g().ly + 14" [attr.width]="g().lw - 28" [attr.height]="g().lh * 0.42 - 8" rx="1" />
+      <rect class="line" [attr.x]="g().lx + 10" [attr.y]="g().ly + g().lh * 0.5" [attr.width]="g().lw - 20" [attr.height]="g().lh * 0.42" rx="2" />
+      <rect class="hi" [attr.x]="g().lx + 14" [attr.y]="g().ly + g().lh * 0.5 + 4" [attr.width]="g().lw - 28" [attr.height]="g().lh * 0.42 - 8" rx="1" />
+    }
+    @case ('modern') {
+      <rect class="groove" [attr.x]="g().lx + g().lw * 0.3" [attr.y]="g().ly" width="2.2" [attr.height]="g().lh" />
+      <rect class="groove" [attr.x]="g().lx" [attr.y]="g().ly + g().lh * 0.28" [attr.width]="g().lw" height="2.2" />
+      <rect class="groove" [attr.x]="g().lx" [attr.y]="g().ly + g().lh * 0.31" [attr.width]="g().lw" height="1.4" />
+    }
+    @case ('decorative') {
+      <path class="line" [attr.d]="'M' + (g().lx + 12) + ' ' + (g().ly + g().lh * 0.44) + 'V' + (g().ly + 40) + 'Q' + g().cx + ' ' + (g().ly - 2) + ' ' + (g().lx + g().lw - 12) + ' ' + (g().ly + 40) + 'V' + (g().ly + g().lh * 0.44) + 'Z'" />
+      <circle class="line" [attr.cx]="g().cx" [attr.cy]="g().ly + g().lh * 0.27" r="9" />
+      <circle class="hi" [attr.cx]="g().cx" [attr.cy]="g().ly + g().lh * 0.27" r="4" />
+      <rect class="line" [attr.x]="g().lx + 12" [attr.y]="g().ly + g().lh * 0.52" [attr.width]="g().lw - 24" [attr.height]="g().lh * 0.4" rx="3" />
+      <path class="line" [attr.d]="'M' + (g().lx + 12) + ' ' + (g().ly + g().lh * 0.72) + 'H' + (g().lx + g().lw - 12)" />
+    }
+    @case ('concealed') {
+      <rect class="seam" [attr.x]="g().lx" [attr.y]="g().ly" [attr.width]="g().lw" [attr.height]="g().lh" />
+    }
+    @case ('sliding') {
+      <rect class="groove" [attr.x]="g().vw * 0.45" y="9" width="2.2" height="211" />
+      <circle class="wheel" [attr.cx]="g().vw * 0.12" cy="12" r="3" />
+      <circle class="wheel" [attr.cx]="g().vw * 0.56" cy="12" r="3" />
+    }
+    @case ('luxury') {
+      @for (r of [0, 1, 2]; track r) {
+        @for (c of [0, 1]; track c) {
+          <rect class="trim" [attr.x]="g().lx + 9 + c * ((g().lw - 18) / 2)" [attr.y]="g().ly + 9 + r * ((g().lh - 18) / 3)" [attr.width]="(g().lw - 18) / 2 - 3" [attr.height]="(g().lh - 18) / 3 - 3" rx="2" />
+          <rect class="hi" [attr.x]="g().lx + 13 + c * ((g().lw - 18) / 2)" [attr.y]="g().ly + 13 + r * ((g().lh - 18) / 3)" [attr.width]="(g().lw - 18) / 2 - 11" [attr.height]="(g().lh - 18) / 3 - 11" rx="1" />
+        }
+      }
+    }
+    @case ('glass') {
+      <rect class="glass" [attr.x]="g().lx + 10" [attr.y]="g().ly + 10" [attr.width]="g().lw - 20" [attr.height]="g().lh * 0.5" rx="2" />
+      <rect class="sheen" [attr.x]="g().lx + 10" [attr.y]="g().ly + 10" [attr.width]="g().lw - 20" [attr.height]="g().lh * 0.5" rx="2" />
+      <rect class="line" [attr.x]="g().lx + 10" [attr.y]="g().ly + g().lh * 0.6" [attr.width]="g().lw - 20" [attr.height]="g().lh * 0.32" rx="2" />
+    }
+  }
+
+  @if (glassPanel() && family() !== 'glass') {
+    <g class="acc-in">
+    <rect class="glass" [attr.x]="g().cx - g().lw * 0.2" [attr.y]="g().ly + 22" [attr.width]="g().lw * 0.4" [attr.height]="g().lh * 0.28" rx="2" />
+    <rect class="sheen" [attr.x]="g().cx - g().lw * 0.2" [attr.y]="g().ly + 22" [attr.width]="g().lw * 0.4" [attr.height]="g().lh * 0.28" rx="2" />
+    </g>
+  }
+
+  @if (handle()) {
+    <g class="acc-in">
+    @if (family() === 'sliding') {
+      <rect class="hdl" [attr.x]="g().vw * 0.4" [attr.y]="g().hy - 14" width="3.5" height="28" rx="1.7" />
+    } @else if (family() === 'concealed') {
+      <circle class="hdl" [attr.cx]="g().hx" [attr.cy]="g().hy" r="1.8" />
+    } @else {
+      <circle class="hdl-base" [attr.cx]="g().hx" [attr.cy]="g().hy" r="4.2" />
+      <rect class="hdl" [attr.x]="g().hx - 15" [attr.y]="g().hy - 1.8" width="17" height="3.6" rx="1.8" />
+    }
+    </g>
+  }
+  </g>
+  <rect class="floor" x="0" y="219" [attr.width]="g().vw" height="1" />
+</svg>

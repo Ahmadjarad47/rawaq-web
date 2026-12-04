@@ -1,0 +1,110 @@
+<div class="stack no-print">
+  <app-page-head [title]="'orders.title' | t" [sub]="'orders.sub' | t">
+    <button class="btn" type="button" (click)="exportCsv()" [disabled]="!rows().length">{{ 'orders.export' | t }}</button>
+    <button class="btn primary" type="button" (click)="creating.set(true)"><app-icon name="plus" [size]="18" />{{ 'orders.new' | t }}</button>
+  </app-page-head>
+
+  <div class="tabs" role="tablist">
+    @for (t of tabs; track t) {
+      <button class="tab" type="button" role="tab" [class.on]="tab() === t" [attr.aria-selected]="tab() === t" (click)="tab.set(t)">
+        {{ (t === 'all' ? 'common.all' : 'status.' + t) | t }}<b>{{ counts()[t] }}</b>
+      </button>
+    }
+  </div>
+
+  <div class="toolbar">
+    <input type="search" [value]="q()" (input)="setQ($event)" [placeholder]="'orders.search' | t" [attr.aria-label]="'common.search' | t" />
+    <select [value]="pay()" (change)="setPay($event)" [attr.aria-label]="'orders.col.pay' | t">
+      <option value="all">{{ 'orders.payAll' | t }}</option>
+      <option value="unpaid">{{ 'pay.unpaid' | t }}</option>
+      <option value="partial">{{ 'pay.partial' | t }}</option>
+      <option value="paid">{{ 'pay.paid' | t }}</option>
+    </select>
+    <select [value]="sort()" (change)="setSort($event)" [attr.aria-label]="'orders.sortBy' | t">
+      <option value="newest">{{ 'orders.sort.newest' | t }}</option>
+      <option value="due">{{ 'orders.sort.due' | t }}</option>
+      <option value="amount">{{ 'orders.sort.amount' | t }}</option>
+    </select>
+    <span class="grow"></span>
+    <span class="muted">{{ 'orders.count' | t: { n: rows().length } }}</span>
+    <div class="seg" role="group">
+      <button type="button" [class.on]="mode() === 'list'" (click)="mode.set('list')">{{ 'orders.view.list' | t }}</button>
+      <button type="button" [class.on]="mode() === 'board'" (click)="mode.set('board')">{{ 'orders.view.board' | t }}</button>
+    </div>
+  </div>
+
+  @if (!facade.loaded()) {
+    <div class="page"><p class="muted" role="status">{{ 'orders.loading' | t }}</p></div>
+  } @else if (!facade.items().length) {
+    <div class="page">
+      <app-empty icon="orders" [title]="'orders.empty.title' | t" [text]="'orders.empty.text' | t">
+        <button class="btn primary" type="button" (click)="creating.set(true)">{{ 'orders.new' | t }}</button>
+      </app-empty>
+    </div>
+  } @else if (!rows().length) {
+    <div class="page"><app-empty icon="search" [title]="'orders.noMatch.title' | t" [text]="'orders.noMatch.text' | t" /></div>
+  } @else if (mode() === 'list') {
+    <div class="page flush">
+      <div class="tbl">
+        <table>
+          <thead>
+            <tr>
+              <th>{{ 'orders.col.id' | t }}</th><th>{{ 'orders.col.customer' | t }}</th><th>{{ 'orders.col.site' | t }}</th>
+              <th>{{ 'orders.col.due' | t }}</th><th>{{ 'orders.col.stage' | t }}</th><th>{{ 'common.status' | t }}</th><th>{{ 'orders.col.pay' | t }}</th>
+              <th class="num">{{ 'orders.col.total' | t }}</th><th class="num">{{ 'orders.col.remaining' | t }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (o of rows(); track o.id) {
+              <tr class="click" tabindex="0" (click)="openOrder(o.id)" (keydown.enter)="openOrder(o.id)">
+                <td class="mono"><b>{{ o.id }}</b></td>
+                <td>{{ lookup.orderCustomer(o) }}</td>
+                <td>{{ o.site }}</td>
+                <td>
+                  {{ o.dueDate | fdate }}
+                  @if (lateDays(o); as d) { <small class="late">{{ 'orders.late' | t: { d } }}</small> }
+                </td>
+                <td>{{ 'stage.' + stages[o.stage] | t }}</td>
+                <td><app-pill [kind]="statusKind[keyOf(o)]">{{ 'status.' + keyOf(o) | t }}</app-pill></td>
+                <td><app-pill [kind]="payKind[payOf(o)]">{{ 'pay.' + payOf(o) | t }}</app-pill></td>
+                <td class="num">{{ total(o) | kwd }}</td>
+                <td class="num">{{ due(o) | kwd }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  } @else {
+    <p class="muted">{{ 'orders.board.hint' | t }}</p>
+    <div class="board-wrap">
+      <div class="board">
+        @for (c of columns(); track c.key) {
+          <div class="bcol">
+            <div class="bh"><span>{{ 'stage.' + c.key | t }}</span><span>{{ c.list.length }}</span></div>
+            @for (o of c.list; track o.id) {
+              <button class="bc" type="button" (click)="openOrder(o.id)">
+                <b class="mono">{{ o.id }}</b>
+                <span>{{ lookup.orderCustomer(o) }}</span>
+                <small class="muted">{{ o.site }} · {{ o.dueDate | fdate }}</small>
+                <span class="row"><app-pill [kind]="statusKind[keyOf(o)]">{{ 'status.' + keyOf(o) | t }}</app-pill><small class="mono">{{ total(o) | kwd }}</small></span>
+              </button>
+            } @empty {
+              <small class="muted center">{{ 'orders.board.empty' | t }}</small>
+            }
+          </div>
+        }
+      </div>
+    </div>
+  }
+</div>
+
+@if (creating()) {
+  <app-order-form (closed)="creating.set(false)" (saved)="creating.set(false); openOrder($event)" />
+}
+@if (editing(); as e) {
+  <app-order-form [order]="e" (closed)="editing.set(null)" (saved)="editing.set(null); openOrder($event)" />
+}
+@if (current(); as o) {
+  <app-order-detail [order]="o" (closed)="closeOrder()" (edit)="startEdit(o)" />
+}

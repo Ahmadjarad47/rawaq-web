@@ -1,0 +1,32 @@
+<section class="page-head night glow">
+  <div class="container" appReveal="up">
+    <span class="eyebrow">{{ 'site.nav.projects' | t }}</span>
+    <h1>{{ 'site.proj.page.title' | t }}</h1>
+    <p class="muted">{{ 'site.proj.page.sub' | t }}</p>
+  </div>
+</section>
+
+<section class="sec linen">
+  <div class="container">
+    <div class="chip-row filter" role="group">
+      <button class="chip" type="button" [class.on]="sel() === 'all'" (click)="sel.set('all')">{{ 'site.proj.all' | t }}</button>
+      @for (s of sectors; track s.id) {
+        <button class="chip" type="button" [class.on]="sel() === s.id" (click)="sel.set(s.id)">{{ 'site.sector.' + s.id | t }}</button>
+      }
+    </div>
+    <p class="muted" aria-live="polite">{{ list().length }} · {{ 'site.proj.doors' | t: { n: totalDoors() } }}</p>
+    <div class="cards" appRevealGroup="wipe">
+      @for (p of list(); track p.id) {
+        <article class="card-s">
+          <div class="cover"><app-media [key]="'project-' + p.id" /><span class="tag"><app-sicon [name]="icon(p.sector)" [size]="14" /> {{ 'site.sector.' + p.sector | t }}</span></div>
+          <div class="body">
+            <h3>{{ i18n.pick(p.ar, p.en) }}</h3>
+            <p class="muted"><app-sicon name="pin" [size]="14" /> {{ i18n.pick(p.cityAr, p.cityEn) }} · {{ p.year }}</p>
+            <p><b>{{ 'site.proj.doors' | t: { n: p.doors } }}</b></p>
+          </div>
+        </article>
+      }
+    </div>
+    <p class="more" appReveal="fade"><a class="btn brass lg" routerLink="/configurator">{{ 'site.cta.configure' | t }}</a></p>
+  </div>
+</section>

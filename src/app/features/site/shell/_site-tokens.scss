@@ -1,0 +1,42 @@
+/* Night & Linen: two section materials on one brass thread.
+   Each material re-maps the shared variables (--bg/--card/--ink/...), so every
+   component placed inside a .night or .linen section adapts without changes. */
+.site {
+  --n0: #0a0b09; --n1: #11130f; --n2: #181a15;
+  --l0: #f4ede1; --l1: #ede4d4;
+  --gold: #d8b36e; --gold-l: #edcb8d; --brass-d: #a67c3d;
+  --metal: linear-gradient(135deg, #edcb8d, #d2a75e 55%, #a67c3d);
+  --glow: radial-gradient(circle at 80% 15%, rgba(166, 124, 61, .22), transparent 38%),
+          radial-gradient(circle at 8% 92%, rgba(78, 60, 21, .22), transparent 34%);
+  --fd: 'Cormorant Garamond', 'Noto Naskh Arabic', 'Noto Kufi Arabic', Georgia, serif;
+  --gutter: clamp(20px, 5vw, 96px);
+  --wrap: 1680px;
+  --head-h: 72px;
+  --r-night: 22px;
+}
+
+.site .night, .site-head, .site-foot {
+  --bg: var(--n1); --card: var(--n2); --th: var(--n2);
+  --ink: #f4ede1; --ink2: rgba(244, 237, 225, .84); --mut: rgba(244, 237, 225, .68);
+  --line: rgba(244, 237, 225, .12); --line-soft: rgba(244, 237, 225, .06);
+  --brass: var(--gold); --brass-s: rgba(216, 179, 110, .14); --brass-ink: var(--gold-l);
+  --dark: var(--gold); --sh: 0 28px 55px rgba(0, 0, 0, .28);
+  background: var(--bg); color: var(--ink);
+}
+
+.site .linen {
+  --bg: var(--l0); --card: #fbf7ef; --th: var(--l1);
+  --ink: #241d15; --ink2: #463d32; --mut: #6b6257;
+  --line: rgba(36, 29, 21, .16); --line-soft: rgba(36, 29, 21, .08);
+  --brass: var(--brass-d); --brass-s: rgba(166, 124, 61, .12); --brass-ink: #6e5220;
+  --dark: #241d15; --sh: none;
+  background: var(--bg); color: var(--ink);
+}
+
+:root[data-theme='dark'] .site .linen {
+  --bg: #1e1a15; --card: #26211a; --th: #2c261e;
+  --ink: #f1ece4; --ink2: rgba(241, 236, 228, .84); --mut: rgba(241, 236, 228, .66);
+  --line: rgba(241, 236, 228, .14); --line-soft: rgba(241, 236, 228, .07);
+  --brass: var(--gold); --brass-s: rgba(216, 179, 110, .14); --brass-ink: var(--gold-l);
+  --dark: var(--gold);
+}

@@ -1,0 +1,35 @@
+<app-modal [wide]="true" [heading]="heading()" (closed)="closed.emit()">
+  <p sub class="muted d3-sub">{{ subtitle() }}</p>
+
+  <div class="d3">
+    <app-door-viewer [spec]="live()" [(mode)]="mode" height="min(70vh, 560px)" [autoRotate]="true" [installButton]="allowInstall()" [label]="viewerLabel()" />
+
+    @if (swatches().length > 1) {
+      <div class="d3-sw" role="radiogroup" [attr.aria-label]="'door3d.colors' | t">
+        @for (c of swatches(); track c.id) {
+          <button type="button" role="radio" class="sw" [attr.aria-checked]="color() === c.id" [class.on]="color() === c.id" (click)="color.set(c.id)">
+            <i [style.background]="c.hex" aria-hidden="true"></i>{{ 'color.' + c.id | t }}
+          </button>
+        }
+      </div>
+    }
+
+    <dl class="kv d3-kv" [attr.aria-label]="'door3d.specs' | t">
+      <dt>{{ 'door3d.size' | t }}</dt><dd class="mono" dir="ltr">{{ num(live().widthCm) }} × {{ num(live().heightCm) }} {{ 'door3d.cm' | t }}</dd>
+      <dt>{{ 'door3d.thickness' | t }}</dt><dd class="mono" dir="ltr">{{ num(live().thicknessCm) }} {{ 'door3d.cm' | t }}</dd>
+      <dt>{{ 'door3d.family' | t }}</dt><dd>{{ 'family.' + live().family | t }}</dd>
+      <dt>{{ 'door3d.material' | t }}</dt><dd>{{ 'type.' + live().type | t }}</dd>
+      <dt>{{ 'door3d.color' | t }}</dt><dd>{{ 'color.' + live().colorId | t }}</dd>
+    </dl>
+  </div>
+
+  <ng-container foot>
+    @if (allowInstall()) {
+      <button class="btn" type="button" [attr.aria-pressed]="installing()" (click)="toggleInstall()">
+        <app-icon name="cube" [size]="16" /> {{ (installing() ? 'door3d.exitInstall' : 'door3d.install') | t }}
+      </button>
+    }
+    <span class="grow"></span>
+    <button class="btn primary" type="button" (click)="closed.emit()">{{ 'door3d.close' | t }}</button>
+  </ng-container>
+</app-modal>

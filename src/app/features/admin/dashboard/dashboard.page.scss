@@ -1,0 +1,12 @@
+.pad { padding: 1.2rem 1.4rem 0; }
+.note { margin-block-start: .8rem; font-size: .85rem; }
+a.count { text-decoration: none; color: inherit; cursor: pointer; }
+a.count:hover, a.step:hover { border-color: var(--brass); }
+a.step { text-decoration: none; color: inherit; cursor: pointer; }
+a.step.link { background: var(--bg); }
+.alert-row { display: flex; justify-content: space-between; align-items: center; gap: .6rem; }
+.more { margin-block-start: .8rem; }
+h2 small { font-weight: 400; margin-inline-start: .5rem; }
+
+.next3d app-door-viewer { margin-block: .8rem; }
+.n3-kv { grid-template-columns: max-content 1fr; gap: .5rem 1.2rem; font-size: .9rem; }

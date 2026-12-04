@@ -1,0 +1,49 @@
+/* fixed stage behind every home section; sections scroll over it */
+:host { position: fixed; inset: 0; z-index: 0; pointer-events: none; transition: opacity .6s var(--ease-out); }
+:host(.away) { opacity: 0; }
+.world { position: absolute; inset: 0; background: #0a0b09; overflow: hidden; }
+canvas { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; display: block; opacity: 0; transition: opacity 1s var(--ease-out); }
+:host(.live) canvas { opacity: 1; }
+.poster { position: absolute; inset: 0; block-size: 100%; aspect-ratio: auto !important; transition: opacity .8s; }
+:host(.live) .poster { opacity: 0; }
+.grain {
+  position: absolute; inset: 0; opacity: .14; mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+.world::after { content: ''; position: absolute; inset: 0; background: radial-gradient(120% 90% at 50% 45%, transparent 55%, rgba(0, 0, 0, .55)); }
+.rail { position: absolute; inset-block: 22% 22%; inset-inline-end: clamp(14px, 2.4vw, 36px); inline-size: 2px; background: rgba(244, 237, 225, .14); z-index: 2; }
+.rail i { position: absolute; inset: 0; background: var(--gold); transform-origin: 50% 0; transition: transform .2s linear; }
+
+/* hero dimension annotations (physical px from the engine's projection) */
+.dims { position: absolute; inset: 0; opacity: 0; transition: opacity .3s linear; color: var(--gold); --dx: 0px; --dy: 0px; --dw: 0px; --dh: 0px; z-index: 1; }
+.dim { position: absolute; display: block; }
+.dim i { position: absolute; background: currentColor; opacity: .7; }
+.dim i::before, .dim i::after { content: ''; position: absolute; background: currentColor; }
+.dim b { position: absolute; font: 600 .78rem/1 var(--fb); letter-spacing: .06em; color: #f4ede1; background: rgba(10, 11, 9, .7); padding: .3rem .55rem; border: 1px solid rgba(216, 179, 110, .35); white-space: nowrap; }
+.dim.w { left: var(--dx); top: calc(var(--dy) + var(--dh) + 22px); width: var(--dw); height: 1px; }
+.dim.w i { inset: 0; }
+.dim.w i::before, .dim.w i::after { width: 1px; height: 11px; top: -5px; }
+.dim.w i::before { left: 0; } .dim.w i::after { right: 0; }
+.dim.w b { left: 50%; top: 50%; translate: -50% -50%; }
+.dim.h { left: calc(var(--dx) + var(--dw) + 26px); top: var(--dy); width: 1px; height: var(--dh); }
+.dim.h i { inset: 0; }
+.dim.h i::before, .dim.h i::after { height: 1px; width: 11px; left: -5px; }
+.dim.h i::before { top: 0; } .dim.h i::after { bottom: 0; }
+.dim.h b { left: 50%; top: 50%; translate: -50% -50%; }
+.arc { position: absolute; left: calc(var(--dx) - var(--dw) * .55); top: calc(var(--dy) + var(--dh) - var(--dw) * .1); width: calc(var(--dw) * .62); height: calc(var(--dw) * .32); overflow: visible; }
+.arc path { fill: none; stroke: currentColor; stroke-width: 1.2; stroke-dasharray: .015 .012; vector-effect: non-scaling-stroke; opacity: .55; }
+.pin { position: absolute; width: 7px; height: 7px; border-radius: 50%; background: var(--metal); box-shadow: 0 0 0 3px rgba(216, 179, 110, .15); translate: -50% -50%; }
+.p1 { left: var(--dx); top: var(--dy); } .p2 { left: calc(var(--dx) + var(--dw)); top: var(--dy); } .p3 { left: var(--dx); top: calc(var(--dy) + var(--dh)); }
+:host(.live) .dims .dim i, :host(.live) .arc path { animation: draw 1.4s var(--ease-out) .4s both; }
+@keyframes draw { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
+
+/* CSS2D measuring labels for the "understand" beat (created by three.js, outside view encapsulation) */
+:host ::ng-deep .dim-layer { z-index: 1; }
+:host ::ng-deep .dim3d {
+  font: 700 .74rem/1 var(--fb, sans-serif); color: #fff; background: rgba(20, 17, 12, .82); border: 1px solid rgba(200, 162, 94, .7);
+  padding: .3rem .5rem; border-radius: 6px; white-space: nowrap; font-variant-numeric: tabular-nums;
+}
+:host ::ng-deep .dim3d.w, :host ::ng-deep .dim3d.h { font-size: .82rem; background: #c8a25e; color: #1a130a; border-color: transparent; }
+:host ::ng-deep .dim3d.p { display: none; }
+@media (max-width: 760px) { .dim.h, .arc { display: none; } }
+@media (prefers-reduced-motion: reduce) { :host(.live) .dims .dim i, :host(.live) .arc path { animation: none; } }

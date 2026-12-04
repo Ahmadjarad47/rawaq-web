@@ -1,0 +1,46 @@
+<div class="stack">
+  <div class="toolbar">
+    <div class="seg" role="group">
+      @for (p of periods; track p) {
+        <button type="button" [class.on]="period() === p" (click)="period.set(p)">{{ 'accounting.period.' + p | t }}</button>
+      }
+    </div>
+  </div>
+
+  @if (stats().ordersCosted === 0) {
+    <div class="page"><app-empty icon="accounting" [title]="'accounting.empty.pnl' | t" [text]="'accounting.empty.pnlText' | t" /></div>
+  } @else {
+    <div class="kpis four">
+      <div class="kpi main"><small>{{ 'accounting.kpi.revenue' | t }}</small><strong>{{ stats().revenue | kwd }}</strong><span>{{ 'accounting.kpi.orders' | t: { n: stats().ordersCosted } }}</span></div>
+      <div class="kpi"><small>{{ 'accounting.kpi.cost' | t }}</small><strong>{{ stats().cost | kwd }}</strong></div>
+      <div class="kpi accent"><small>{{ 'accounting.kpi.profit' | t }}</small><strong [class.neg]="stats().profit < 0">{{ stats().profit | kwd }}</strong></div>
+      <div class="kpi"><small>{{ 'accounting.kpi.margin' | t }}</small><strong>{{ pct(stats().marginPct) }}</strong></div>
+    </div>
+    @if (stats().ordersMissingCost > 0) { <p class="alert">{{ 'accounting.missingCost' | t: { n: stats().ordersMissingCost } }}</p> }
+
+    <div class="cols even">
+      <section class="page flush">
+        <h2 class="pad">{{ 'accounting.byType' | t }}</h2>
+        <div class="tbl"><table>
+          <thead><tr><th>{{ 'accounting.col.group' | t }}</th><th class="num">{{ 'accounting.col.qty' | t }}</th><th class="num">{{ 'accounting.col.revenue' | t }}</th><th class="num">{{ 'accounting.col.cost' | t }}</th><th class="num">{{ 'accounting.col.profit' | t }}</th><th>{{ 'accounting.col.margin' | t }}</th></tr></thead>
+          <tbody>
+            @for (r of byType(); track r.key) {
+              <tr><td><b>{{ 'type.' + r.key | t }}</b></td><td class="num">{{ r.qty }}</td><td class="num">{{ r.revenue | kwd }}</td><td class="num">{{ r.cost | kwd }}</td><td class="num">{{ r.profit | kwd }}</td><td><app-pill [kind]="marginKind(r.marginPct)">{{ pct(r.marginPct) }}</app-pill></td></tr>
+            }
+          </tbody>
+        </table></div>
+      </section>
+      <section class="page flush">
+        <h2 class="pad">{{ 'accounting.byCustomer' | t }}</h2>
+        <div class="tbl"><table>
+          <thead><tr><th>{{ 'accounting.col.customer' | t }}</th><th class="num">{{ 'accounting.col.revenue' | t }}</th><th class="num">{{ 'accounting.col.profit' | t }}</th><th>{{ 'accounting.col.margin' | t }}</th></tr></thead>
+          <tbody>
+            @for (r of byCustomer(); track r.key) {
+              <tr><td>{{ customerName(r.key) }}</td><td class="num">{{ r.revenue | kwd }}</td><td class="num">{{ r.profit | kwd }}</td><td><app-pill [kind]="marginKind(r.marginPct)">{{ pct(r.marginPct) }}</app-pill></td></tr>
+            }
+          </tbody>
+        </table></div>
+      </section>
+    </div>
+  }
+</div>

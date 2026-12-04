@@ -1,0 +1,30 @@
+:host { display: block; inline-size: 100%; block-size: 100%; }
+.door { display: block; inline-size: 100%; block-size: 100%; overflow: visible; filter: drop-shadow(0 10px 14px rgba(0, 0, 0, .18)); }
+.frame { fill: var(--ink2); }
+.frame.hidden { fill: var(--line); }
+.arch { fill: none; stroke: var(--brass); stroke-width: 2; }
+.leaf { stroke: rgba(0, 0, 0, .28); stroke-width: .8; }
+.line { fill: none; stroke: rgba(0, 0, 0, .22); stroke-width: 1.4; }
+.hi { fill: none; stroke: rgba(255, 255, 255, .45); stroke-width: 1.1; }
+.dark .line { stroke: rgba(0, 0, 0, .5); }
+.dark .hi { stroke: rgba(255, 255, 255, .22); }
+.groove { fill: rgba(0, 0, 0, .28); }
+.seam { fill: none; stroke: rgba(0, 0, 0, .3); stroke-width: .9; stroke-dasharray: 3 2; }
+.trim { fill: none; stroke: var(--brass); stroke-width: 1.4; }
+.glass { fill: rgba(150, 200, 225, .55); stroke: rgba(0, 0, 0, .3); stroke-width: 1.2; }
+.sheen { fill: url(#gl-sheen); }
+.rail { fill: var(--ink2); }
+.wheel { fill: var(--brass); }
+.wallpanel { fill: var(--line-soft); stroke: var(--line); stroke-width: 1; }
+.hdl { fill: var(--brass); stroke: rgba(0, 0, 0, .3); stroke-width: .5; }
+.hdl-base { fill: var(--brass-ink); }
+.floor { fill: rgba(0, 0, 0, .25); }
+
+/* colour crossfade (inline fill changes transition) */
+.leaf { transition: fill var(--d-base) var(--ease-out); }
+.door { transform-origin: 50% 100%; }
+.gap { fill: color-mix(in srgb, var(--warn) 30%, #1b1718); opacity: var(--ajar-k, 0); transition: opacity var(--d-base) var(--ease-out); }
+/* "ajar" — parents set --ajar (deg, negative = free edge toward the viewer, hinge on the left where the art has no handle) */
+.swing { transform-box: fill-box; transform-origin: 0 50%; transform: perspective(520px) rotateY(var(--ajar, 0deg)); transition: transform var(--d-base) var(--ease-out); }
+.sliding .swing { transform-origin: 50% 50%; transform: translateX(calc(var(--ajar-k, 0) * 12px)); }
+.fx .acc-in { transform-box: fill-box; transform-origin: 50% 50%; animation: m-scale-in var(--d-base) var(--ease-out) both; }

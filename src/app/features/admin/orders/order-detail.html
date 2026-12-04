@@ -1,0 +1,151 @@
+<app-modal [heading]="order().id" [wide]="true" (closed)="closeDetail()">
+  <div sub class="row">
+    <app-pill [kind]="statusKind[key()]">{{ 'status.' + key() | t }}</app-pill>
+    <app-pill [kind]="payKind[pay()]">{{ 'pay.' + pay() | t }}</app-pill>
+  </div>
+
+  <section class="stack no-print">
+    <div>
+      <h3 class="sec">{{ 'orders.detail.stage' | t }}</h3>
+      <div class="steps">
+        @for (s of stages; track s; let i = $index) {
+          <button class="step" type="button" [class.done]="i <= order().stage" [class.cur]="i === order().stage" [disabled]="cancelled()"
+                  [attr.aria-current]="i === order().stage ? 'step' : null" (click)="setStage(i)">
+            <b>{{ i + 1 }}</b>{{ 'stage.' + s | t }}
+          </button>
+        }
+      </div>
+    </div>
+
+    <dl class="kv">
+      <dt>{{ 'orders.detail.customer' | t }}</dt><dd>{{ lookup.customerName(order().customerId) }}</dd>
+      <dt>{{ 'orders.detail.site' | t }}</dt><dd>{{ order().site }}</dd>
+      <dt>{{ 'orders.detail.created' | t }}</dt><dd>{{ order().createdAt | fdate }}</dd>
+      <dt>{{ 'orders.detail.due' | t }}</dt><dd>{{ order().dueDate | fdate }}</dd>
+      @if (order().notes) { <dt>{{ 'common.notes' | t }}</dt><dd>{{ order().notes }}</dd> }
+    </dl>
+
+    <div>
+      <h3 class="sec">{{ 'orders.detail.items' | t }}</h3>
+      <div class="tbl">
+        <table>
+          <thead><tr>
+            <th>{{ 'orders.form.product' | t }}</th><th>{{ 'orders.form.color' | t }}</th><th class="num">{{ 'common.qty' | t }}</th>
+            <th class="num">{{ 'orders.form.unit' | t }}</th><th class="num">{{ 'orders.form.line' | t }}</th><th class="no-print"><span class="sr-only">{{ 'door3d.view' | t }}</span></th>
+          </tr></thead>
+          <tbody>
+            @for (it of order().items; track $index) {
+              <tr>
+                <td>{{ lookup.productName(it.productId) }}</td>
+                <td>{{ it.color ? ('color.' + it.color | t) : '—' }}</td>
+                <td class="num">{{ it.qty }}</td>
+                <td class="num">{{ it.unitPrice | kwd }}</td>
+                <td class="num">{{ it.qty * it.unitPrice | kwd }}</td>
+                <td class="no-print">
+                  @if (hasProduct(it)) {
+                    <button class="btn sm ghost d3" type="button" [attr.aria-label]="('door3d.view' | t) + ': ' + lookup.productName(it.productId)" [title]="'door3d.view' | t" (click)="show3d(it)"><app-icon name="cube" [size]="16" /> {{ 'door3d.btn' | t }}</button>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="cols even">
+      <div>
+        <h3 class="sec">{{ 'orders.detail.payments' | t }}</h3>
+        @if (!order().payments.length) {
+          <p class="muted">{{ 'orders.detail.noPayments' | t }}</p>
+        } @else {
+          <ul class="acts">
+            @for (p of order().payments; track $index) {
+              <li class="pay-row">
+                <span><b>{{ p.amount | kwd }}</b> <small>{{ p.method ? ('method.' + p.method | t) : '' }} · {{ p.date | fdate }}</small></span>
+                <button class="btn sm ghost danger" type="button" (click)="dropPayment($index)">{{ 'orders.detail.removePayment' | t }}</button>
+              </li>
+            }
+          </ul>
+        }
+        @if (cancelled()) {
+          <p class="alert">{{ 'orders.pay.cancelled' | t }}</p>
+        } @else if (remaining() <= 0.0005) {
+          <p class="alert ok">{{ 'orders.pay.fullNote' | t }}</p>
+        } @else {
+          <form class="pay-form" (submit)="$event.preventDefault(); submitPayment()">
+            <h3 class="sec">{{ 'orders.detail.addPayment' | t }}</h3>
+            <div class="grid2">
+              <label class="field">{{ 'orders.detail.amount' | t }}
+                <input type="number" min="0" step="0.001" [value]="amount()" (input)="amount.set(val($event)); error.set(null)" />
+              </label>
+              <label class="field">{{ 'orders.detail.method' | t }}
+                <select [value]="method()" (change)="method.set($any($event.target).value)">
+                  @for (m of methods; track m) { <option [value]="m">{{ 'method.' + m | t }}</option> }
+                </select>
+              </label>
+              <label class="field">{{ 'orders.detail.paidOn' | t }}
+                <input type="date" [value]="paidOn()" (input)="paidOn.set(val($event))" />
+              </label>
+            </div>
+            @if (error(); as e) { <p class="alert bad" role="alert">{{ e }}</p> }
+            <div class="row">
+              <button class="btn primary sm" type="submit">{{ 'common.add' | t }}</button>
+              <button class="btn sm" type="button" (click)="fillRest()">{{ 'orders.pay.payRest' | t }}</button>
+            </div>
+          </form>
+        }
+      </div>
+      <div>
+        <h3 class="sec">{{ 'common.total' | t }}</h3>
+        <dl class="kv totals">
+          <dt>{{ 'orders.detail.total' | t }}</dt><dd class="num">{{ total() | kwd }}</dd>
+          <dt>{{ 'orders.detail.paid' | t }}</dt><dd class="num">{{ paid() | kwd }}</dd>
+          <dt><b>{{ 'orders.detail.remaining' | t }}</b></dt><dd class="num"><b>{{ remaining() | kwd }}</b></dd>
+        </dl>
+      </div>
+    </div>
+  </section>
+
+  <!-- print-only sheet -->
+  <section class="print-sheet">
+    <h1>{{ 'brand.name' | t }}</h1>
+    <p>{{ 'orders.print.title' | t }} — {{ order().id }} — {{ printedAt | fdate }}</p>
+    <dl class="kv">
+      <dt>{{ 'orders.detail.customer' | t }}</dt><dd>{{ lookup.customerName(order().customerId) }}</dd>
+      <dt>{{ 'orders.detail.site' | t }}</dt><dd>{{ order().site }}</dd>
+      <dt>{{ 'orders.detail.due' | t }}</dt><dd>{{ order().dueDate | fdate }}</dd>
+      <dt>{{ 'common.status' | t }}</dt><dd>{{ 'status.' + key() | t }} / {{ 'stage.' + stages[order().stage] | t }}</dd>
+    </dl>
+    <table>
+      <thead><tr><th>{{ 'orders.form.product' | t }}</th><th>{{ 'orders.form.color' | t }}</th><th>{{ 'common.qty' | t }}</th><th>{{ 'orders.form.unit' | t }}</th><th>{{ 'orders.form.line' | t }}</th></tr></thead>
+      <tbody>
+        @for (it of order().items; track $index) {
+          <tr>
+            <td>{{ lookup.productName(it.productId) }}</td><td>{{ it.color ? ('color.' + it.color | t) : '—' }}</td>
+            <td>{{ it.qty }}</td><td>{{ it.unitPrice | kwd }}</td><td>{{ it.qty * it.unitPrice | kwd }}</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+    <dl class="kv totals">
+      <dt>{{ 'orders.detail.total' | t }}</dt><dd>{{ total() | kwd }}</dd>
+      <dt>{{ 'orders.detail.paid' | t }}</dt><dd>{{ paid() | kwd }}</dd>
+      <dt>{{ 'orders.detail.remaining' | t }}</dt><dd>{{ remaining() | kwd }}</dd>
+    </dl>
+    <p>{{ 'orders.print.thanks' | t }}</p>
+  </section>
+
+  <ng-container foot>
+    <button class="btn danger no-print" type="button" (click)="remove()">{{ 'common.delete' | t }}</button>
+    <button class="btn no-print" type="button" (click)="toggleCancel()">{{ (cancelled() ? 'orders.detail.reopen' : 'orders.detail.cancel') | t }}</button>
+    <span class="grow no-print"></span>
+    <button class="btn no-print" type="button" (click)="print()">{{ 'common.print' | t }}</button>
+    <button class="btn no-print" type="button" (click)="edit.emit()">{{ 'common.edit' | t }}</button>
+    <button class="btn primary no-print" type="button" (click)="closed.emit()">{{ 'common.close' | t }}</button>
+  </ng-container>
+</app-modal>
+
+@if (view3d(); as r) {
+  <app-door-3d-modal [spec]="r.spec" [heading]="r.heading" [subtitle]="r.subtitle ?? ''" [colors]="r.colors ?? null" (closed)="view3d.set(null)" />
+}

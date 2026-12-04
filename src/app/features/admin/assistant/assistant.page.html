@@ -1,0 +1,53 @@
+<div class="dash">
+  <app-page-head [title]="'assistant.title' | t" [sub]="'assistant.sub' | t">
+    <span class="pill info">{{ 'assistant.badge' | t }}</span>
+    <button class="btn sm" type="button" (click)="clear()">{{ 'assistant.clear' | t }}</button>
+  </app-page-head>
+
+  <div class="page chat">
+    <div class="log" role="log" aria-live="polite">
+      @for (m of messages(); track m.id) {
+        <div class="msg" [class.user]="m.role === 'user'" [class.bot]="m.role === 'bot'">
+          <span class="who">{{ (m.role === 'user' ? 'assistant.you' : 'assistant.bot') | t }}</span>
+          <div class="bubble">
+            @if (m.pending) {
+              <span class="muted">{{ 'assistant.thinking' | t }}</span>
+            } @else if (m.error) {
+              <span class="alert bad">{{ 'assistant.error' | t }}</span>
+            } @else if (m.answer; as a) {
+              <h3>{{ pick(a.title) }}</h3>
+              <p>{{ pick(a.summary) }}</p>
+              @if (a.table; as tbl) {
+                <div class="tbl mini">
+                  <table>
+                    <thead><tr>@for (h of tbl.head; track $index) { <th>{{ pick(h) }}</th> }</tr></thead>
+                    <tbody>
+                      @for (r of tbl.rows; track $index) {
+                        <tr>@for (c of r; track $index) { <td class="wrap">{{ cell(c) }}</td> }</tr>
+                      }
+                    </tbody>
+                  </table>
+                </div>
+              }
+              <p class="how"><app-icon name="ai" [size]="14" /><span><b>{{ 'assistant.how' | t }}:</b> {{ pick(a.how) }}</span></p>
+            } @else if (m.text) {
+              <p>{{ m.role === 'bot' ? (m.text | t) : m.text }}</p>
+            }
+          </div>
+        </div>
+      }
+      <div #end></div>
+    </div>
+
+    <div class="quick" role="group" [attr.aria-label]="'assistant.quick' | t">
+      @for (k of quick; track k) {
+        <button class="tab" type="button" [disabled]="busy()" (click)="ask(qtext(k))">{{ qtext(k) }}</button>
+      }
+    </div>
+
+    <form class="composer" (submit)="onSubmit($event)">
+      <input type="text" [value]="draft()" (input)="onInput($event)" [placeholder]="'assistant.placeholder' | t" [attr.aria-label]="'assistant.placeholder' | t" autocomplete="off" />
+      <button class="btn primary" type="submit" [disabled]="busy() || !draft().trim()">{{ 'assistant.send' | t }}</button>
+    </form>
+  </div>
+</div>

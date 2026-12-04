@@ -1,0 +1,5 @@
+.head-row { display: flex; justify-content: space-between; align-items: center; padding: 1.2rem 1.4rem 0; gap: .6rem; }
+.head-row h2 { margin: 0 0 1rem; }
+.cell { inline-size: 6.5rem; min-block-size: 36px; text-align: end; }
+.item { min-inline-size: 15rem; min-block-size: 36px; }
+.total { margin-block-start: .8rem; }

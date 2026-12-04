@@ -1,0 +1,34 @@
+<div class="stack">
+  @if (rows().length === 0) {
+    <div class="page"><app-empty icon="accounting" [title]="'accounting.aging.empty' | t" [text]="'accounting.aging.emptyText' | t" /></div>
+  } @else {
+    <div class="kpis four">
+      <div class="kpi main"><small>{{ 'accounting.aging.outstanding' | t }}</small><strong>{{ totals().total | kwd }}</strong><span>{{ 'accounting.aging.customers' | t: { n: rows().length } }}</span></div>
+      <div class="kpi"><small>{{ 'accounting.aging.b30' | t }}</small><strong>{{ totals().b30 | kwd }}</strong></div>
+      <div class="kpi"><small>{{ 'accounting.aging.b60' | t }}</small><strong>{{ totals().b60 | kwd }}</strong></div>
+      <div class="kpi accent"><small>{{ 'accounting.aging.b90' | t }}</small><strong [class.neg]="totals().b90 > 0">{{ totals().b90 | kwd }}</strong></div>
+    </div>
+    <section class="page flush">
+      <div class="tbl"><table>
+        <thead><tr>
+          <th>{{ 'accounting.aging.customer' | t }}</th><th class="num">{{ 'accounting.aging.b30' | t }}</th><th class="num">{{ 'accounting.aging.b60' | t }}</th>
+          <th class="num">{{ 'accounting.aging.b90' | t }}</th><th class="num">{{ 'accounting.aging.total' | t }}</th>
+        </tr></thead>
+        <tbody>
+          @for (r of rows(); track r.customerId) {
+            <tr>
+              <td><b>{{ name(r.customerId) }}</b></td>
+              <td class="num">{{ r.b30 | kwd }}</td><td class="num">{{ r.b60 | kwd }}</td>
+              <td class="num" [class.neg]="r.b90 > 0">{{ r.b90 | kwd }}</td><td class="num"><b>{{ r.total | kwd }}</b></td>
+            </tr>
+          }
+          <tr>
+            <td><b>{{ 'accounting.aging.total' | t }}</b></td>
+            <td class="num"><b>{{ totals().b30 | kwd }}</b></td><td class="num"><b>{{ totals().b60 | kwd }}</b></td>
+            <td class="num"><b>{{ totals().b90 | kwd }}</b></td><td class="num"><b>{{ totals().total | kwd }}</b></td>
+          </tr>
+        </tbody>
+      </table></div>
+    </section>
+  }
+</div>
