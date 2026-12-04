@@ -15,7 +15,7 @@ import { provideQualityMock } from './data/mock/quality.providers';
 import { provideDeliveryMock } from './data/mock/delivery.providers';
 import { provideQuotesMock } from './data/mock/quotes.providers';
 import { provideUsersMock } from './data/mock/users.providers';
-import { provideClientHydration, withEventReplay } from '@angular/platform-browser';
+import { provideClientHydration, withEventReplay, withIncrementalHydration } from '@angular/platform-browser';
 
 /** the static share build (hosted inside a sandboxed page) routes on the hash: it opts in with <meta name="rawaq-hash-routing"> */
 const hashRouting =
@@ -50,6 +50,6 @@ export const appConfig: ApplicationConfig = {
     provideDeliveryMock(),
     provideQuotesMock(),
     provideUsersMock(),
-    provideClientHydration(withEventReplay()),
+    provideClientHydration(withEventReplay(), withIncrementalHydration()),
   ],
 };

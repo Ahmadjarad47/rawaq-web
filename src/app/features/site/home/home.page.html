@@ -24,6 +24,7 @@
 
   <!-- 01 · STATEMENT — macro of the handle -->
   <section class="beat" data-beat>
+    @defer (on immediate; hydrate on viewport) {
     <div class="container">
       <div class="panel wide">
         <p class="display statement">{{ 'home.statement' | t }}</p>
@@ -34,10 +35,12 @@
         </div>
       </div>
     </div>
+    }
   </section>
 
   <!-- 02 · ANATOMY — exploded door -->
   <section class="beat" data-beat aria-labelledby="anatomy-title">
+    @defer (on immediate; hydrate on viewport) {
     <div class="container">
       <div class="panel">
         <span class="eyebrow">{{ 'story.anatomy.eyebrow' | t }}</span>
@@ -48,10 +51,12 @@
         </dl>
       </div>
     </div>
+    }
   </section>
 
   <!-- 03 · EIGHT FAMILIES — the door morphs; hover a family to preview it -->
   <section class="beat tall" data-beat aria-labelledby="fam-title">
+    @defer (on immediate; hydrate on viewport) {
     <div class="container">
       <div class="panel">
         <span class="eyebrow">{{ 'home.fam.eyebrow' | t }}</span>
@@ -69,12 +74,14 @@
         </ul>
       </div>
     </div>
+    }
   </section>
 
   <!-- 04 · CONCEALED — three beats on the live door -->
   <section class="concealed" aria-labelledby="con-title">
     @for (n of [1, 2, 3]; track n) {
       <div class="beat" data-beat>
+        @defer (on immediate; hydrate on viewport) {
         <div class="container">
           <div class="panel">
             @if (n === 1) {
@@ -90,12 +97,14 @@
             }
           </div>
         </div>
+        }
       </div>
     }
   </section>
 
   <!-- 05 · SECTORS — one beat: the room cycles through the four sectors; hover a sector to preview it -->
   <section class="beat tall" data-beat aria-labelledby="sec-title">
+    @defer (on immediate; hydrate on viewport) {
     <div class="container">
       <div class="panel">
         <span class="eyebrow">{{ 'home.sec.eyebrow' | t }}</span>
@@ -116,10 +125,12 @@
         </ul>
       </div>
     </div>
+    }
   </section>
 
   <!-- 06 · CLIMATE — rain -->
   <section class="beat" data-beat aria-labelledby="cl-title">
+    @defer (on immediate; hydrate on viewport) {
     <div class="container">
       <div class="panel">
         <span class="eyebrow">{{ 'home.climate.eyebrow' | t }}</span>
@@ -132,12 +143,14 @@
         </div>
       </div>
     </div>
+    }
   </section>
 
   <!-- 07 · CHOOSE THE FEELING — three moods -->
   <section class="feeling" aria-labelledby="feel-title">
     @for (m of moods; track m.key; let i = $index) {
       <div class="beat" data-beat>
+        @defer (on immediate; hydrate on viewport) {
         <div class="container">
           <div class="panel">
             @if (i === 0) {
@@ -153,6 +166,7 @@
             }
           </div>
         </div>
+        }
       </div>
     }
   </section>
@@ -161,6 +175,7 @@
   <section class="path" aria-labelledby="path-title">
     @for (n of [1, 2, 3]; track n) {
       <div class="beat" data-beat>
+        @defer (on immediate; hydrate on viewport) {
         <div class="container">
           <div class="panel">
             @if (n === 1) {
@@ -171,12 +186,14 @@
             <div class="pbar" aria-hidden="true">@for (k of [1, 2, 3]; track k) { <i [class.on]="k <= n"></i> }</div>
           </div>
         </div>
+        }
       </div>
     }
   </section>
 
   <!-- 09 · PROJECTS — the door becomes each project's door -->
   <section class="beat tall" data-beat aria-labelledby="proj-title">
+    @defer (on immediate; hydrate on viewport) {
     <div class="container">
       <div class="panel">
         <span class="eyebrow">{{ 'home.proj.eyebrow' | t }}</span>
@@ -193,10 +210,12 @@
         <a class="more" routerLink="/projects">{{ 'site.cta.all' | t }} ↗</a>
       </div>
     </div>
+    }
   </section>
 
   <!-- 10 · FAQ — the room goes quiet -->
   <section class="beat" data-beat aria-labelledby="faq-title">
+    @defer (on immediate; hydrate on viewport) {
     <div class="container">
       <div class="panel wide faq">
         <div>
@@ -211,10 +230,12 @@
         </div>
       </div>
     </div>
+    }
   </section>
 
   <!-- 11 · FINAL CALL — the door opens onto the warm room -->
   <section class="beat final" data-beat aria-labelledby="fin-title">
+    @defer (on immediate; hydrate on viewport) {
     <div class="container">
       <div class="panel">
         <span class="eyebrow">{{ 'home.final.eyebrow' | t }}</span>
@@ -226,5 +247,6 @@
         </div>
       </div>
     </div>
+    }
   </section>
 </div>
