@@ -1,49 +1,60 @@
 import { ChangeDetectionStrategy, Component, computed, inject, output, signal } from '@angular/core';
+import { PageEvent } from '@angular/material/paginator';
 import { I18n } from '../../../core/i18n/i18n.service';
 import { Toast } from '../../../core/toast.service';
 import { User, UserSortKey, UserStatus, USER_STATUSES, departmentsOf, filterUsers, initialsOf, sortUsers, usersCsv } from '../../../domain/users/user';
-import { Confirm, Empty, Icon, Pill, PillKind, TPipe } from '../../../shared/ui';
+import { Confirm, Empty, MATERIAL_UI, Pill, PillKind, TPipe, tableSource } from '../../../shared/ui';
 import { downloadCsv } from './users.util';
 import { UsersFacade } from './users.facade';
 
-const PAGE_SIZE = 10;
 export const STATUS_KIND: Record<UserStatus, PillKind> = { active: 'ok', invited: 'info', suspended: 'warn', locked: 'bad' };
 
 @Component({
   selector: 'app-users-tab',
-  imports: [Empty, Icon, Pill, TPipe],
+  imports: [Empty, Pill, TPipe, ...MATERIAL_UI],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './users.shared.scss',
   template: `
     <div class="stack">
       <div class="kpis four">
-        <div class="kpi main"><small>{{ 'users.kpi.total' | t }}</small><strong>{{ f.users().length }}</strong><span>{{ 'users.kpi.roles' | t: { n: f.roles().length } }}</span></div>
-        <div class="kpi"><small>{{ 'users.status.active' | t }}</small><strong>{{ count('active') }}</strong></div>
-        <div class="kpi"><small>{{ 'users.status.invited' | t }}</small><strong>{{ count('invited') }}</strong></div>
-        <div class="kpi accent"><small>{{ 'users.kpi.blocked' | t }}</small><strong>{{ count('suspended') + count('locked') }}</strong></div>
+        <mat-card appearance="outlined" class="kpi main"><small>{{ 'users.kpi.total' | t }}</small><strong>{{ f.users().length }}</strong><span>{{ 'users.kpi.roles' | t: { n: f.roles().length } }}</span></mat-card>
+        <mat-card appearance="outlined" class="kpi"><small>{{ 'users.status.active' | t }}</small><strong>{{ count('active') }}</strong></mat-card>
+        <mat-card appearance="outlined" class="kpi"><small>{{ 'users.status.invited' | t }}</small><strong>{{ count('invited') }}</strong></mat-card>
+        <mat-card appearance="outlined" class="kpi accent"><small>{{ 'users.kpi.blocked' | t }}</small><strong>{{ count('suspended') + count('locked') }}</strong></mat-card>
       </div>
 
       <div class="toolbar">
-        <input type="search" [value]="q()" (input)="q.set($any($event.target).value); page.set(1)" [placeholder]="'users.searchPh' | t" [attr.aria-label]="'common.search' | t" />
-        <select [value]="roleId()" (change)="roleId.set($any($event.target).value); page.set(1)" [attr.aria-label]="'users.col.role' | t">
-          <option value="">{{ 'users.allRoles' | t }}</option>
-          @for (r of f.roles(); track r.id) { <option [value]="r.id">{{ i18n.pick(r.name, r.nameEn) }}</option> }
-        </select>
-        <select [value]="status()" (change)="status.set($any($event.target).value); page.set(1)" [attr.aria-label]="'common.status' | t">
-          <option value="">{{ 'users.allStatuses' | t }}</option>
-          @for (s of statuses; track s) { <option [value]="s">{{ 'users.status.' + s | t }}</option> }
-        </select>
-        <select [value]="dept()" (change)="dept.set($any($event.target).value); page.set(1)" [attr.aria-label]="'users.col.dept' | t">
-          <option value="">{{ 'users.allDepts' | t }}</option>
-          @for (d of depts(); track d) { <option [value]="d">{{ d }}</option> }
-        </select>
-        <select [value]="sortKey()" (change)="sortKey.set($any($event.target).value)" [attr.aria-label]="'users.sort' | t">
-          @for (k of sortKeys; track k) { <option [value]="k">{{ 'users.sort.' + k | t }}</option> }
-        </select>
-        <button class="btn" type="button" (click)="toggleDir()" [attr.aria-label]="'users.sort' | t">{{ sortDir() === 'asc' ? '↑' : '↓' }}</button>
+        <mat-form-field class="search" subscriptSizing="dynamic">
+          <mat-icon matPrefix svgIcon="search" />
+          <input matInput type="search" [value]="q()" (input)="q.set(val($event)); pageIndex.set(0)" [placeholder]="'users.searchPh' | t" [attr.aria-label]="'common.search' | t" />
+        </mat-form-field>
+        <mat-form-field subscriptSizing="dynamic">
+          <mat-select [value]="roleId()" (selectionChange)="roleId.set($event.value); pageIndex.set(0)" [aria-label]="'users.col.role' | t">
+            <mat-option value="">{{ 'users.allRoles' | t }}</mat-option>
+            @for (r of f.roles(); track r.id) { <mat-option [value]="r.id">{{ i18n.pick(r.name, r.nameEn) }}</mat-option> }
+          </mat-select>
+        </mat-form-field>
+        <mat-form-field subscriptSizing="dynamic">
+          <mat-select [value]="status()" (selectionChange)="status.set($event.value); pageIndex.set(0)" [aria-label]="'common.status' | t">
+            <mat-option value="">{{ 'users.allStatuses' | t }}</mat-option>
+            @for (s of statuses; track s) { <mat-option [value]="s">{{ 'users.status.' + s | t }}</mat-option> }
+          </mat-select>
+        </mat-form-field>
+        <mat-form-field subscriptSizing="dynamic">
+          <mat-select [value]="dept()" (selectionChange)="dept.set($event.value); pageIndex.set(0)" [aria-label]="'users.col.dept' | t">
+            <mat-option value="">{{ 'users.allDepts' | t }}</mat-option>
+            @for (d of depts(); track d) { <mat-option [value]="d">{{ d }}</mat-option> }
+          </mat-select>
+        </mat-form-field>
+        <mat-form-field subscriptSizing="dynamic">
+          <mat-select [value]="sortKey()" (selectionChange)="sortKey.set($event.value)" [aria-label]="'users.sort' | t">
+            @for (k of sortKeys; track k) { <mat-option [value]="k">{{ 'users.sort.' + k | t }}</mat-option> }
+          </mat-select>
+        </mat-form-field>
+        <button matIconButton type="button" (click)="toggleDir()" [attr.aria-label]="'users.sort' | t" [matTooltip]="'users.sort' | t">{{ sortDir() === 'asc' ? '↑' : '↓' }}</button>
         <span class="grow"></span>
-        @if (f.canExport()) { <button class="btn" type="button" (click)="exportCsv()" [disabled]="!list().length"><app-icon name="download" [size]="16" /> {{ 'users.exportCsv' | t }}</button> }
-        @if (f.canCreate()) { <button class="btn primary" type="button" (click)="create.emit()"><app-icon name="plus" [size]="18" /> {{ 'users.invite' | t }}</button> }
+        @if (f.canExport()) { <button matButton="outlined" type="button" (click)="exportCsv()" [disabled]="!list().length"><mat-icon svgIcon="download" /> {{ 'users.exportCsv' | t }}</button> }
+        @if (f.canCreate()) { <button matButton="filled" type="button" (click)="create.emit()"><mat-icon svgIcon="plus" /> {{ 'users.invite' | t }}</button> }
       </div>
 
       @if (!f.users().length) {
@@ -55,51 +66,61 @@ export const STATUS_KIND: Record<UserStatus, PillKind> = { active: 'ok', invited
           @if (selected().size && f.canEdit()) {
             <div class="bulk" role="region" [attr.aria-label]="'users.bulk' | t">
               <b>{{ 'users.selected' | t: { n: selected().size } }}</b>
-              <button class="btn sm" type="button" (click)="bulkStatus('active')">{{ 'users.activate' | t }}</button>
-              <button class="btn sm" type="button" (click)="bulkStatus('suspended')">{{ 'users.suspend' | t }}</button>
-              <select [value]="bulkRole()" (change)="bulkRole.set($any($event.target).value)" [attr.aria-label]="'users.col.role' | t">
-                <option value="">{{ 'users.changeRole' | t }}…</option>
-                @for (r of f.roles(); track r.id) { <option [value]="r.id">{{ i18n.pick(r.name, r.nameEn) }}</option> }
-              </select>
-              <button class="btn sm" type="button" [disabled]="!bulkRole()" (click)="applyBulkRole()">{{ 'users.apply' | t }}</button>
-              @if (f.canDelete()) { <button class="btn sm danger" type="button" (click)="bulkDelete()">{{ 'common.delete' | t }}</button> }
-              <button class="btn sm ghost right" type="button" (click)="selected.set(emptySet)">{{ 'users.clearSel' | t }}</button>
+              <button matButton="outlined" type="button" (click)="bulkStatus('active')">{{ 'users.activate' | t }}</button>
+              <button matButton="outlined" type="button" (click)="bulkStatus('suspended')">{{ 'users.suspend' | t }}</button>
+              <mat-form-field subscriptSizing="dynamic">
+                <mat-select [value]="bulkRole()" (selectionChange)="bulkRole.set($event.value)" [aria-label]="'users.col.role' | t">
+                  <mat-option value="">{{ 'users.changeRole' | t }}…</mat-option>
+                  @for (r of f.roles(); track r.id) { <mat-option [value]="r.id">{{ i18n.pick(r.name, r.nameEn) }}</mat-option> }
+                </mat-select>
+              </mat-form-field>
+              <button matButton="outlined" type="button" [disabled]="!bulkRole()" (click)="applyBulkRole()">{{ 'users.apply' | t }}</button>
+              @if (f.canDelete()) { <button matButton="outlined" class="danger" type="button" (click)="bulkDelete()">{{ 'common.delete' | t }}</button> }
+              <button matButton="text" class="right" type="button" (click)="selected.set(emptySet)">{{ 'users.clearSel' | t }}</button>
             </div>
           }
           <div class="tbl">
-            <table>
-              <thead><tr>
-                @if (f.canEdit()) { <th class="chk"><input type="checkbox" [checked]="allOnPage()" (change)="togglePage($any($event.target).checked)" [attr.aria-label]="'users.selectPage' | t" /></th> }
-                <th>{{ 'users.col.user' | t }}</th><th>{{ 'users.col.role' | t }}</th><th>{{ 'common.status' | t }}</th>
-                <th>{{ 'users.col.dept' | t }}</th><th>{{ 'users.col.lastLogin' | t }}</th><th>{{ 'users.col.mfa' | t }}</th><th></th>
-              </tr></thead>
-              <tbody>
-                @for (u of pageItems(); track u.id) {
-                  <tr class="click" (click)="open.emit(u.id)">
-                    @if (f.canEdit()) { <td class="chk" (click)="$event.stopPropagation()"><input type="checkbox" [checked]="selected().has(u.id)" (change)="toggle(u.id, $any($event.target).checked)" [attr.aria-label]="u.name" /></td> }
-                    <td><div class="who"><span class="av" [style.background]="u.avatarColor" aria-hidden="true">{{ initials(u.name) }}</span>
-                      <span><b>{{ i18n.pick(u.name, u.nameEn) }}</b><small dir="ltr">{{ u.email }}</small></span></div></td>
-                    <td><span class="rolechip"><i class="dot" [style.background]="f.roleById(u.roleId)?.color"></i>{{ f.roleName(u.roleId) }}</span></td>
-                    <td><app-pill [kind]="kind(u.status)">{{ 'users.status.' + u.status | t }}</app-pill></td>
-                    <td>{{ u.department }}</td>
-                    <td class="mono">{{ f.dt(u.lastLoginAt) }}</td>
-                    <td>@if (u.mfaEnabled) { <span class="mfa-on">● {{ 'users.mfa.on' | t }}</span> } @else { <span class="mfa-off">○ {{ 'users.mfa.off' | t }}</span> }</td>
-                    <td (click)="$event.stopPropagation()">
-                      @if (f.canEdit()) { <button class="btn sm ghost" type="button" (click)="edit.emit(u.id)">{{ 'common.edit' | t }}</button> }
-                    </td>
-                  </tr>
-                }
-              </tbody>
+            <table mat-table [dataSource]="ds">
+              <ng-container matColumnDef="chk">
+                <th mat-header-cell *matHeaderCellDef class="chk"><mat-checkbox [checked]="allOnPage()" [indeterminate]="somePage()" (change)="togglePage($event.checked)" [aria-label]="'users.selectPage' | t" /></th>
+                <td mat-cell *matCellDef="let u" class="chk" (click)="$event.stopPropagation()"><mat-checkbox [checked]="selected().has(u.id)" (change)="toggle(u.id, $event.checked)" [aria-label]="u.name" /></td>
+              </ng-container>
+              <ng-container matColumnDef="user">
+                <th mat-header-cell *matHeaderCellDef>{{ 'users.col.user' | t }}</th>
+                <td mat-cell *matCellDef="let u"><div class="who"><span class="av" [style.background]="u.avatarColor" aria-hidden="true">{{ initials(u.name) }}</span>
+                  <span><b>{{ i18n.pick(u.name, u.nameEn) }}</b><small dir="ltr">{{ u.email }}</small></span></div></td>
+              </ng-container>
+              <ng-container matColumnDef="role">
+                <th mat-header-cell *matHeaderCellDef>{{ 'users.col.role' | t }}</th>
+                <td mat-cell *matCellDef="let u"><span class="rolechip"><i class="dot" [style.background]="f.roleById(u.roleId)?.color"></i>{{ f.roleName(u.roleId) }}</span></td>
+              </ng-container>
+              <ng-container matColumnDef="status">
+                <th mat-header-cell *matHeaderCellDef>{{ 'common.status' | t }}</th>
+                <td mat-cell *matCellDef="let u"><app-pill [kind]="kind(u.status)">{{ 'users.status.' + u.status | t }}</app-pill></td>
+              </ng-container>
+              <ng-container matColumnDef="dept">
+                <th mat-header-cell *matHeaderCellDef>{{ 'users.col.dept' | t }}</th>
+                <td mat-cell *matCellDef="let u">{{ u.department }}</td>
+              </ng-container>
+              <ng-container matColumnDef="lastLogin">
+                <th mat-header-cell *matHeaderCellDef>{{ 'users.col.lastLogin' | t }}</th>
+                <td mat-cell *matCellDef="let u" class="mono">{{ f.dt(u.lastLoginAt) }}</td>
+              </ng-container>
+              <ng-container matColumnDef="mfa">
+                <th mat-header-cell *matHeaderCellDef>{{ 'users.col.mfa' | t }}</th>
+                <td mat-cell *matCellDef="let u">@if (u.mfaEnabled) { <span class="mfa-on">● {{ 'users.mfa.on' | t }}</span> } @else { <span class="mfa-off">○ {{ 'users.mfa.off' | t }}</span> }</td>
+              </ng-container>
+              <ng-container matColumnDef="act">
+                <th mat-header-cell *matHeaderCellDef></th>
+                <td mat-cell *matCellDef="let u" (click)="$event.stopPropagation()">
+                  @if (f.canEdit()) { <button matButton="text" type="button" (click)="edit.emit(u.id)">{{ 'common.edit' | t }}</button> }
+                </td>
+              </ng-container>
+              <tr mat-header-row *matHeaderRowDef="cols()"></tr>
+              <tr mat-row class="click" tabindex="0" *matRowDef="let u; columns: cols()" (click)="open.emit(u.id)" (keydown.enter)="open.emit(u.id)"></tr>
             </table>
           </div>
-          <div class="pager">
-            <span class="muted">{{ 'users.range' | t: { from: from(), to: to(), n: list().length } }}</span>
-            <span class="row">
-              <button class="btn sm" type="button" [disabled]="curPage() <= 1" (click)="page.set(curPage() - 1)">{{ 'users.prev' | t }}</button>
-              <span class="mono">{{ curPage() }} / {{ pages() }}</span>
-              <button class="btn sm" type="button" [disabled]="curPage() >= pages()" (click)="page.set(curPage() + 1)">{{ 'users.next' | t }}</button>
-            </span>
-          </div>
+          <mat-paginator [length]="list().length" [pageIndex]="curPage()" [pageSize]="pageSize()" [pageSizeOptions]="[10, 25, 50]" showFirstLastButtons (page)="onPage($event)" />
         </div>
       }
     </div>`,
@@ -123,20 +144,23 @@ export class UsersTab {
   protected readonly dept = signal('');
   protected readonly sortKey = signal<UserSortKey>('name');
   protected readonly sortDir = signal<'asc' | 'desc'>('asc');
-  protected readonly page = signal(1);
+  protected readonly pageIndex = signal(0);
+  protected readonly pageSize = signal(10);
   protected readonly selected = signal<Set<string>>(new Set());
   protected readonly bulkRole = signal('');
 
   protected readonly depts = computed(() => departmentsOf(this.f.users()));
   protected readonly list = computed(() =>
     sortUsers(filterUsers(this.f.users(), { q: this.q(), roleId: this.roleId(), status: this.status(), department: this.dept() }), this.sortKey(), this.sortDir(), this.f.roles(), this.i18n.lang()));
-  protected readonly pages = computed(() => Math.max(1, Math.ceil(this.list().length / PAGE_SIZE)));
-  protected readonly curPage = computed(() => Math.min(this.page(), this.pages()));
-  protected readonly pageItems = computed(() => this.list().slice((this.curPage() - 1) * PAGE_SIZE, this.curPage() * PAGE_SIZE));
-  protected readonly from = computed(() => (this.list().length ? (this.curPage() - 1) * PAGE_SIZE + 1 : 0));
-  protected readonly to = computed(() => Math.min(this.curPage() * PAGE_SIZE, this.list().length));
+  protected readonly curPage = computed(() => Math.min(this.pageIndex(), Math.max(0, Math.ceil(this.list().length / this.pageSize()) - 1)));
+  protected readonly pageItems = computed(() => this.list().slice(this.curPage() * this.pageSize(), (this.curPage() + 1) * this.pageSize()));
+  protected readonly ds = tableSource(this.pageItems);
+  protected readonly cols = computed(() => [...(this.f.canEdit() ? ['chk'] : []), 'user', 'role', 'status', 'dept', 'lastLogin', 'mfa', 'act']);
   protected readonly allOnPage = computed(() => !!this.pageItems().length && this.pageItems().every((u) => this.selected().has(u.id)));
+  protected readonly somePage = computed(() => !this.allOnPage() && this.pageItems().some((u) => this.selected().has(u.id)));
 
+  protected val(e: Event): string { return (e.target as HTMLInputElement).value; }
+  protected onPage(e: PageEvent): void { this.pageSize.set(e.pageSize); this.pageIndex.set(e.pageIndex); }
   protected count(s: UserStatus): number { return this.f.users().filter((u) => u.status === s).length; }
   protected kind(s: UserStatus): PillKind { return STATUS_KIND[s]; }
   protected toggleDir(): void { this.sortDir.update((d) => (d === 'asc' ? 'desc' : 'asc')); }

@@ -33,3 +33,7 @@ export function msg(lang: 'ar' | 'en', key: string, params: Record<string, strin
   for (const [k, v] of Object.entries(params)) s = s.replaceAll(`{${k}}`, String(v));
   return s;
 }
+
+/** ISO 'YYYY-MM-DD' <-> Date by local components (no timezone shift), for the Material datepicker */
+export const dateOf = (iso: string): Date | null => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso); return m ? new Date(+m[1], +m[2] - 1, +m[3]) : null; };
+export const isoOfDate = (d: Date | null): string => (d ? `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` : '');

@@ -1,71 +1,97 @@
 <div class="stack">
   <app-page-head [title]="'nav.stock' | t" [sub]="'stock.sub' | t">
-    <button class="btn primary" type="button" (click)="openNew()"><app-icon name="plus" [size]="18" /> {{ 'stock.new' | t }}</button>
+    <button matButton="filled" type="button" (click)="openNew()"><mat-icon svgIcon="plus" /> {{ 'stock.new' | t }}</button>
   </app-page-head>
 
   <div class="kpis four">
-    <div class="kpi"><small>{{ 'stock.kpi.items' | t }}</small><strong>{{ stats().all }}</strong></div>
-    <div class="kpi"><small>{{ 'stock.kpi.low' | t }}</small><strong [class.neg]="stats().low">{{ stats().low }}</strong></div>
-    <div class="kpi"><small>{{ 'stock.kpi.out' | t }}</small><strong [class.neg]="stats().out">{{ stats().out }}</strong></div>
-    <div class="kpi accent"><small>{{ 'stock.kpi.value' | t }}</small><strong>{{ facade.value() | kwd }}</strong></div>
+    <mat-card appearance="outlined" class="kpi"><small>{{ 'stock.kpi.items' | t }}</small><strong>{{ stats().all }}</strong></mat-card>
+    <mat-card appearance="outlined" class="kpi"><small>{{ 'stock.kpi.low' | t }}</small><strong [class.neg]="stats().low">{{ stats().low }}</strong></mat-card>
+    <mat-card appearance="outlined" class="kpi"><small>{{ 'stock.kpi.out' | t }}</small><strong [class.neg]="stats().out">{{ stats().out }}</strong></mat-card>
+    <mat-card appearance="outlined" class="kpi accent"><small>{{ 'stock.kpi.value' | t }}</small><strong>{{ facade.value() | kwd }}</strong></mat-card>
   </div>
 
   @if (stats().low + stats().out) {
-    <p class="alert" role="status">{{ 'stock.alertHint' | t: { n: stats().low + stats().out } }}</p>
+    <app-alert kind="warn">{{ 'stock.alertHint' | t: { n: stats().low + stats().out } }}</app-alert>
   }
 
   <div class="toolbar">
-    <div class="tabs" role="tablist">
+    <mat-button-toggle-group [value]="tab()" (change)="tab.set($event.value)" hideSingleSelectionIndicator [aria-label]="'stock.tab.all' | t">
       @for (t of tabs; track t) {
-        <button class="tab" role="tab" type="button" [class.on]="tab() === t" [attr.aria-selected]="tab() === t" (click)="tab.set(t)">
-          {{ 'stock.tab.' + t | t }}<b>{{ stats()[t] }}</b>
-        </button>
+        <mat-button-toggle [value]="t">{{ 'stock.tab.' + t | t }} <b class="cnt">{{ stats()[t] }}</b></mat-button-toggle>
       }
-    </div>
-    <select [value]="cat()" (change)="cat.set($any($event.target).value)" [attr.aria-label]="'stock.category' | t">
-      <option value="" [selected]="!cat()">{{ 'stock.allCats' | t }}</option>
-      @for (c of cats; track c) { <option [value]="c" [selected]="cat() === c">{{ 'stock.cat.' + c | t }}</option> }
-    </select>
-    <input type="search" [value]="q()" (input)="q.set($any($event.target).value)" [placeholder]="'stock.searchPh' | t" [attr.aria-label]="'common.search' | t" />
+    </mat-button-toggle-group>
+    <mat-form-field class="sm-field" subscriptSizing="dynamic">
+      <mat-label>{{ 'stock.category' | t }}</mat-label>
+      <mat-select [value]="cat()" (selectionChange)="cat.set($event.value)">
+        <mat-option value="">{{ 'stock.allCats' | t }}</mat-option>
+        @for (c of cats; track c) { <mat-option [value]="c">{{ 'stock.cat.' + c | t }}</mat-option> }
+      </mat-select>
+    </mat-form-field>
+    <mat-form-field class="sm-field search" subscriptSizing="dynamic">
+      <mat-label>{{ 'common.search' | t }}</mat-label>
+      <input matInput type="search" [value]="q()" (input)="q.set($any($event.target).value)" [placeholder]="'stock.searchPh' | t" />
+      <mat-icon matIconSuffix svgIcon="search" />
+    </mat-form-field>
   </div>
 
   @if (!all().length) {
     <div class="page"><app-empty icon="stock" [title]="'stock.emptyTitle' | t" [text]="'stock.emptyText' | t">
-      <button class="btn primary" type="button" (click)="openNew()">{{ 'stock.new' | t }}</button>
+      <button matButton="filled" type="button" (click)="openNew()">{{ 'stock.new' | t }}</button>
     </app-empty></div>
   } @else if (!list().length) {
     <div class="page"><app-empty icon="search" [title]="'stock.noMatchTitle' | t" [text]="'stock.noMatchText' | t" /></div>
   } @else {
     <div class="page flush tbl">
-      <table>
-        <thead><tr>
-          <th>{{ 'stock.item' | t }}</th><th>{{ 'stock.category' | t }}</th><th class="num">{{ 'common.qty' | t }}</th>
-          <th class="num">{{ 'stock.min' | t }}</th><th>{{ 'stock.level' | t }}</th><th class="num">{{ 'stock.suggest' | t }}</th>
-          <th class="num">{{ 'stock.value' | t }}</th><th>{{ 'common.actions' | t }}</th>
-        </tr></thead>
-        <tbody>
-          @for (k of list(); track k.id) {
-            <tr [class.off]="!k.active">
-              <td><b>{{ k.name }}</b>@if (k.supplier) {<br><small class="muted">{{ k.supplier }}</small>}</td>
-              <td>{{ 'stock.cat.' + k.category | t }}</td>
-              <td class="num mono">
-                <b>{{ i18n.number(k.qty) }}</b> <small class="muted">{{ k.unit }}</small>
-                <div class="bar"><i [class]="level(k)" [style.inline-size.%]="pct(k)"></i></div>
-              </td>
-              <td class="num mono">{{ i18n.number(k.min) }}</td>
-              <td><app-pill [kind]="kind(k)">{{ 'level.' + level(k) | t }}</app-pill></td>
-              <td class="num mono">@if (suggest(k)) { <b>{{ i18n.number(suggest(k)) }}</b> <small class="muted">{{ k.unit }}</small> } @else { — }</td>
-              <td class="num mono">{{ k.qty * k.cost | kwd }}</td>
-              <td><div class="row">
-                <button class="btn sm" type="button" (click)="moving.set(k)">{{ 'stock.move' | t }}</button>
-                <button class="btn sm ghost" type="button" (click)="history.set(k)">{{ 'stock.history' | t }}</button>
-                <button class="btn sm ghost" type="button" (click)="openEdit(k)">{{ 'common.edit' | t }}</button>
-              </div></td>
-            </tr>
-          }
-        </tbody>
+      <table mat-table [dataSource]="ds" matSort>
+        <ng-container matColumnDef="item">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header>{{ 'stock.item' | t }}</th>
+          <td mat-cell *matCellDef="let k"><b>{{ k.name }}</b>@if (k.supplier) {<br><small class="muted">{{ k.supplier }}</small>}</td>
+        </ng-container>
+        <ng-container matColumnDef="category">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header>{{ 'stock.category' | t }}</th>
+          <td mat-cell *matCellDef="let k">{{ 'stock.cat.' + k.category | t }}</td>
+        </ng-container>
+        <ng-container matColumnDef="qty">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header class="num">{{ 'common.qty' | t }}</th>
+          <td mat-cell *matCellDef="let k" class="num mono">
+            <b>{{ i18n.number(k.qty) }}</b> <small class="muted">{{ k.unit }}</small>
+            <mat-progress-bar class="bar" [class]="'bar ' + level(k)" mode="determinate" [value]="pct(k)" />
+          </td>
+        </ng-container>
+        <ng-container matColumnDef="min">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header class="num">{{ 'stock.min' | t }}</th>
+          <td mat-cell *matCellDef="let k" class="num mono">{{ i18n.number(k.min) }}</td>
+        </ng-container>
+        <ng-container matColumnDef="level">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header>{{ 'stock.level' | t }}</th>
+          <td mat-cell *matCellDef="let k"><app-pill [kind]="kind(k)">{{ 'level.' + level(k) | t }}</app-pill></td>
+        </ng-container>
+        <ng-container matColumnDef="suggest">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header class="num">{{ 'stock.suggest' | t }}</th>
+          <td mat-cell *matCellDef="let k" class="num mono">@if (suggest(k)) { <b>{{ i18n.number(suggest(k)) }}</b> <small class="muted">{{ k.unit }}</small> } @else { — }</td>
+        </ng-container>
+        <ng-container matColumnDef="value">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header class="num">{{ 'stock.value' | t }}</th>
+          <td mat-cell *matCellDef="let k" class="num mono">{{ k.qty * k.cost | kwd }}</td>
+        </ng-container>
+        <ng-container matColumnDef="actions">
+          <th mat-header-cell *matHeaderCellDef>{{ 'common.actions' | t }}</th>
+          <td mat-cell *matCellDef="let k"><div class="row">
+            <button matButton="outlined" type="button" (click)="moving.set(k)">{{ 'stock.move' | t }}</button>
+            <button matIconButton type="button" [matMenuTriggerFor]="rowMenu" [matMenuTriggerData]="{ k: k }" [attr.aria-label]="'common.actions' | t"><mat-icon svgIcon="menu" /></button>
+          </div></td>
+        </ng-container>
+        <tr mat-header-row *matHeaderRowDef="cols"></tr>
+        <tr mat-row *matRowDef="let row; columns: cols" [class.off]="!row.active"></tr>
       </table>
+      <mat-paginator [pageSizeOptions]="[10, 25, 50]" showFirstLastButtons />
     </div>
+    <mat-menu #rowMenu="matMenu">
+      <ng-template matMenuContent let-k="k">
+        <button mat-menu-item type="button" (click)="history.set(k)">{{ 'stock.history' | t }}</button>
+        <button mat-menu-item type="button" (click)="openEdit(k)">{{ 'common.edit' | t }}</button>
+      </ng-template>
+    </mat-menu>
   }
 </div>
 

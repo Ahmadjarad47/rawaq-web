@@ -1,6 +1,6 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { newId } from '../../domain/shared/dates';
-import { DEMO_PASSWORD, MAX_FAILED_LOGINS, PermKey, Session, User, effectivePermissions } from '../../domain/users/user';
+import { ALL_PERMS, DEMO_PASSWORD, MAX_FAILED_LOGINS, PermKey, Session, User, effectivePermissions } from '../../domain/users/user';
 import { I18n } from '../i18n/i18n.service';
 import { MESSAGES } from './auth.i18n';
 import { AuditStore, RolesStore, SessionsStore, UsersStore } from './users.stores';
@@ -33,7 +33,8 @@ export class AuthService {
   readonly currentUser = computed(() => this.usersStore.byId(this.userId() ?? undefined));
   readonly currentRole = computed(() => this.rolesStore.byId(this.currentUser()?.roleId));
   readonly isLoggedIn = computed(() => !!this.currentUser());
-  readonly permissions = computed(() => effectivePermissions(this.currentUser(), this.currentRole()));
+  /** system roles (Owner) always hold every permission, including modules added after they were stored */
+  readonly permissions = computed(() => { const r = this.currentRole(); return effectivePermissions(this.currentUser(), r?.system ? { permissions: ALL_PERMS } : r); });
 
   constructor() { this.i18n.add(MESSAGES); }
 

@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, input, output, signal } from '@angular/core';
-import { Icon, Modal, TPipe } from '../../../shared/ui';
+import { TextFieldModule } from '@angular/cdk/text-field';
+import { Alert, MATERIAL_UI, Modal, TPipe } from '../../../shared/ui';
 import { I18n } from '../../../core/i18n/i18n.service';
 import { JOB_STATUSES, Job, JobKind, JobStatus, JobWindow, Team, completionStage } from '../../../domain/delivery/delivery';
 import { STAGES } from '../../../domain/orders/order';
@@ -8,55 +9,56 @@ export interface OrderOption { id: string; label: string; site: string; kind: Jo
 
 @Component({
   selector: 'app-job-modal',
-  imports: [Modal, TPipe, Icon],
+  imports: [...MATERIAL_UI, TextFieldModule, Alert, Modal, TPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-modal [heading]="(isNew() ? 'delivery.newJob' : 'delivery.editJob') | t" (closed)="closed.emit()">
-      @if (options().length === 0) { <p class="alert">{{ 'delivery.noOrders' | t }}</p> }
+      @if (options().length === 0) { <app-alert kind="info">{{ 'delivery.noOrders' | t }}</app-alert> }
       <div class="grid2">
-        <label class="field span2">{{ 'delivery.order' | t }}
-          <select [value]="orderId()" (change)="pickOrder($any($event.target).value)">
-            <option value="" [selected]="!orderId()">{{ 'delivery.pickOrder' | t }}</option>
-            @for (o of options(); track o.id) { <option [value]="o.id" [selected]="o.id === orderId()">{{ o.label }}</option> }
-          </select></label>
-        <label class="field">{{ 'delivery.jobKind' | t }}
-          <select [value]="kind()" (change)="setKind($any($event.target).value)">
-            <option value="delivery" [selected]="kind() === 'delivery'">{{ 'delivery.kind.delivery' | t }}</option>
-            <option value="installation" [selected]="kind() === 'installation'">{{ 'delivery.kind.installation' | t }}</option>
-          </select></label>
-        <label class="field">{{ 'delivery.team' | t }}
-          <select [value]="teamId()" (change)="teamId.set($any($event.target).value)">
-            @for (t of kindTeams(); track t.id) { <option [value]="t.id" [selected]="t.id === teamId()">{{ teamName(t) }}</option> }
-          </select></label>
-        <label class="field">{{ 'delivery.date' | t }}
-          <input type="date" [value]="date()" (input)="date.set($any($event.target).value)" /></label>
-        <label class="field">{{ 'delivery.window' | t }}
-          <select [value]="window()" (change)="window.set($any($event.target).value)">
-            <option value="am" [selected]="window() === 'am'">{{ 'delivery.window.am' | t }}</option>
-            <option value="pm" [selected]="window() === 'pm'">{{ 'delivery.window.pm' | t }}</option>
-          </select></label>
-        <label class="field span2">{{ 'delivery.address' | t }}
-          <input [value]="address()" (input)="address.set($any($event.target).value)" /></label>
-        <label class="field span2">{{ 'delivery.notes' | t }}
-          <textarea rows="2" [value]="notes()" (input)="notes.set($any($event.target).value)"></textarea></label>
+        <mat-form-field class="span2"><mat-label>{{ 'delivery.order' | t }}</mat-label>
+          <mat-select [value]="orderId()" (selectionChange)="pickOrder($event.value)">
+            <mat-option value="">{{ 'delivery.pickOrder' | t }}</mat-option>
+            @for (o of options(); track o.id) { <mat-option [value]="o.id">{{ o.label }}</mat-option> }
+          </mat-select></mat-form-field>
+        <mat-form-field><mat-label>{{ 'delivery.jobKind' | t }}</mat-label>
+          <mat-select [value]="kind()" (selectionChange)="setKind($event.value)">
+            <mat-option value="delivery">{{ 'delivery.kind.delivery' | t }}</mat-option>
+            <mat-option value="installation">{{ 'delivery.kind.installation' | t }}</mat-option>
+          </mat-select></mat-form-field>
+        <mat-form-field><mat-label>{{ 'delivery.team' | t }}</mat-label>
+          <mat-select [value]="teamId()" (selectionChange)="teamId.set($event.value)">
+            @for (t of kindTeams(); track t.id) { <mat-option [value]="t.id">{{ teamName(t) }}</mat-option> }
+          </mat-select></mat-form-field>
+        <mat-form-field><mat-label>{{ 'delivery.date' | t }}</mat-label>
+          <input matInput [matDatepicker]="dp" [value]="dateObj()" (dateChange)="setDate($event.value)" />
+          <mat-datepicker-toggle matIconSuffix [for]="dp" /><mat-datepicker #dp /></mat-form-field>
+        <mat-form-field><mat-label>{{ 'delivery.window' | t }}</mat-label>
+          <mat-select [value]="window()" (selectionChange)="window.set($event.value)">
+            <mat-option value="am">{{ 'delivery.window.am' | t }}</mat-option>
+            <mat-option value="pm">{{ 'delivery.window.pm' | t }}</mat-option>
+          </mat-select></mat-form-field>
+        <mat-form-field class="span2"><mat-label>{{ 'delivery.address' | t }}</mat-label>
+          <input matInput [value]="address()" (input)="address.set($any($event.target).value)" /></mat-form-field>
+        <mat-form-field class="span2"><mat-label>{{ 'delivery.notes' | t }}</mat-label>
+          <textarea matInput cdkTextareaAutosize cdkAutosizeMinRows="2" [value]="notes()" (input)="notes.set($any($event.target).value)"></textarea></mat-form-field>
         @if (!isNew()) {
           <div class="field span2">{{ 'delivery.status' | t }}
-            <div class="seg">
-              @for (s of statuses; track s) { <button type="button" [class.on]="status() === s" (click)="status.set(s)">{{ 'delivery.status.' + s | t }}</button> }
-            </div>
+            <mat-button-toggle-group [value]="status()" (change)="status.set($event.value)" hideSingleSelectionIndicator [attr.aria-label]="'delivery.status' | t">
+              @for (s of statuses; track s) { <mat-button-toggle [value]="s">{{ 'delivery.status.' + s | t }}</mat-button-toggle> }
+            </mat-button-toggle-group>
             @if (status() === 'done') { <small class="muted">{{ 'delivery.completeHint' | t: { stage: doneStage() } }}</small> }
           </div>
         }
       </div>
-      @if (error()) { <p class="alert bad">{{ error() | t }}</p> }
+      @if (error()) { <app-alert kind="bad">{{ error() | t }}</app-alert> }
       <ng-container foot>
-        @if (!isNew()) { <button class="btn danger" type="button" (click)="removed.emit()">{{ 'common.delete' | t }}</button> }
+        @if (!isNew()) { <button matButton="outlined" class="danger" type="button" (click)="removed.emit()">{{ 'common.delete' | t }}</button> }
         <span class="grow"></span>
         @if (orderId()) {
-          <button class="btn" type="button" (click)="preview.emit(orderId())"><app-icon name="cube" [size]="16" /> {{ 'door3d.previewInstall' | t }}</button>
+          <button matButton="outlined" type="button" (click)="preview.emit(orderId())"><mat-icon svgIcon="cube" /> {{ 'door3d.previewInstall' | t }}</button>
         }
-        <button class="btn ghost" type="button" (click)="closed.emit()">{{ 'common.cancel' | t }}</button>
-        <button class="btn primary" type="button" (click)="submit()">{{ 'common.save' | t }}</button>
+        <button matButton="text" type="button" (click)="closed.emit()">{{ 'common.cancel' | t }}</button>
+        <button matButton="filled" type="button" (click)="submit()">{{ 'common.save' | t }}</button>
       </ng-container>
     </app-modal>`,
 })
@@ -89,6 +91,10 @@ export class JobModal implements OnInit {
     this.orderId.set(j.orderId); this.kind.set(j.kind); this.teamId.set(j.teamId); this.date.set(j.date);
     this.window.set(j.window); this.address.set(j.address); this.notes.set(j.notes ?? ''); this.status.set(j.status);
     this.ensureTeam();
+  }
+  protected readonly dateObj = computed(() => { const [y, m, d] = this.date().split('-').map(Number); return y && m && d ? new Date(y, m - 1, d) : null; });
+  protected setDate(d: Date | null): void {
+    this.date.set(d ? `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` : '');
   }
   protected teamName(t: Team): string { return this.i18n.pick(t.name, t.nameEn); }
   private ensureTeam(): void {

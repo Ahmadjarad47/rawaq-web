@@ -2,13 +2,13 @@ import { ChangeDetectionStrategy, Component, ViewEncapsulation, computed, inject
 import { I18n } from '../../../core/i18n/i18n.service';
 import { Voucher } from '../../../domain/vouchers/voucher';
 import { voucherQty } from '../../../domain/vouchers/voucher-rules';
-import { FDatePipe, Modal, TPipe } from '../../../shared/ui';
+import { FDatePipe, MATERIAL_UI, Modal, TPipe } from '../../../shared/ui';
 import { OrdersFacade } from '../orders/orders.facade';
 import { StockFacade } from '../stock/stock.facade';
 
 @Component({
   selector: 'app-voucher-sheet',
-  imports: [Modal, TPipe, FDatePipe],
+  imports: [...MATERIAL_UI, Modal, TPipe, FDatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   encapsulation: ViewEncapsulation.None,
   styles: `
@@ -20,7 +20,10 @@ import { StockFacade } from '../stock/stock.facade';
       body * { visibility: hidden !important; }
       .vsheet, .vsheet * { visibility: visible !important; }
       .vsheet { position: absolute; inset-block-start: 0; inset-inline: 0; padding: 1rem; background: #fff; color: #000; }
-      :host ::ng-deep app-modal, :host ::ng-deep .modal-body { position: static !important; overflow: visible !important; max-block-size: none !important; }
+      .cdk-overlay-container, .cdk-global-overlay-wrapper, .cdk-overlay-pane, .mat-mdc-dialog-container, .mat-mdc-dialog-surface, .mat-mdc-dialog-content, .rq-dialog {
+        position: static !important; overflow: visible !important; max-block-size: none !important; max-inline-size: none !important; transform: none !important; display: block !important; block-size: auto !important; inline-size: auto !important;
+      }
+      .cdk-overlay-backdrop, .no-print { display: none !important; }
     }`,
   template: `
     <app-modal [wide]="true" [heading]="'vouchers.sheet' | t" (closed)="closed.emit()">
@@ -47,8 +50,8 @@ import { StockFacade } from '../stock/stock.facade';
         <div class="sign"><span>{{ 'vouchers.storekeeper' | t }}</span><span>{{ 'vouchers.receiver' | t }}</span><span>{{ 'vouchers.signature' | t }}</span></div>
       </div>
       <ng-container foot>
-        <button class="btn ghost no-print" type="button" (click)="closed.emit()">{{ 'common.close' | t }}</button>
-        <button class="btn primary no-print" type="button" (click)="print()">{{ 'common.print' | t }}</button>
+        <button matButton="text" class="no-print" type="button" (click)="closed.emit()">{{ 'common.close' | t }}</button>
+        <button matButton="filled" class="no-print" type="button" (click)="print()">{{ 'common.print' | t }}</button>
       </ng-container>
     </app-modal>`,
 })

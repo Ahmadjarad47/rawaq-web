@@ -15,9 +15,8 @@
 .chip.on_the_way { border-inline-start-color: var(--info); background: var(--info-s); }
 .chip.done { border-inline-start-color: var(--ok); background: var(--ok-s); }
 .chip.failed { border-inline-start-color: var(--bad); background: var(--bad-s); }
-.add { inline-size: 100%; border: 1px dashed var(--line); background: transparent; color: var(--mut); border-radius: 8px; min-block-size: 26px; opacity: 0; }
+.add { opacity: 0; color: var(--mut); }
 .slot:hover .add, .add:focus-visible { opacity: 1; }
-.add:hover { border-color: var(--brass); color: var(--ink); }
 /* touch screens never hover: keep the "add job here" button visible */
 @media (hover: none) { .add { opacity: 1; } }
 /* phones: one card per team, one line per day (the global stacked-table layout) */

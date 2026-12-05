@@ -1,5 +1,7 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { Empty, FDatePipe, PageHead, Pill, PillKind, TPipe } from '../../../shared/ui';
+import { ChangeDetectionStrategy, Component, computed, inject, signal, viewChild } from '@angular/core';
+import { MatPaginator } from '@angular/material/paginator';
+import { MatSort } from '@angular/material/sort';
+import { Empty, FDatePipe, MATERIAL_UI, PageHead, Pill, PillKind, TPipe, tableSource } from '../../../shared/ui';
 import { I18n } from '../../../core/i18n/i18n.service';
 import { Toast } from '../../../core/toast.service';
 import { ActivityFacade } from '../../../core/activity.facade';
@@ -16,7 +18,7 @@ import { Door3dRequest, mainItem, orderItemSpec } from '../shared/door-3d.helper
 
 @Component({
   selector: 'app-quality-page',
-  imports: [PageHead, TPipe, Empty, Pill, FDatePipe, InspectModal],
+  imports: [...MATERIAL_UI, PageHead, TPipe, Empty, Pill, FDatePipe, InspectModal],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './quality.page.html',
   styleUrl: './quality.page.scss',
@@ -47,6 +49,21 @@ export default class Page {
     return { spec: orderItemSpec(m.item, m.product), heading: this.i18n.pick(m.product.name, m.product.nameEn), subtitle: `${o.id} · ${this.customer(o)}`, colors: m.product.colors };
   });
   protected readonly topDefects = computed(() => this.q.defects().slice(0, 7));
+
+  protected readonly waitCols = ['order', 'customer', 'doors', 'due', 'rejects', 'actions'];
+  protected readonly histCols = ['date', 'order', 'inspector', 'defects', 'result'];
+  private readonly wSort = viewChild('wSort', { read: MatSort });
+  private readonly wPager = viewChild('wPager', { read: MatPaginator });
+  private readonly hSort = viewChild('hSort', { read: MatSort });
+  private readonly hPager = viewChild('hPager', { read: MatPaginator });
+  protected readonly waitDs = tableSource(this.waiting, {
+    sort: this.wSort, paginator: this.wPager,
+    accessors: { order: (o) => o.id, customer: (o) => this.customer(o), doors: (o) => this.doors(o), due: (o) => o.dueDate, rejects: (o) => this.rejects(o.id) },
+  });
+  protected readonly histDs = tableSource(this.q.history, {
+    sort: this.hSort, paginator: this.hPager,
+    accessors: { order: (i) => i.orderId, defects: (i) => i.defectsCount, result: (i) => i.outcome },
+  });
 
   constructor() {
     inject(I18n).add(MESSAGES);

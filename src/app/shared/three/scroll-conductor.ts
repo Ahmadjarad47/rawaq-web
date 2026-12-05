@@ -102,6 +102,9 @@ export class ScrollConductor {
     if (this.smooth !== this.exact) this.raf = requestAnimationFrame(this.tick); else this.last = 0;
   };
 
+  /** re-measure and re-emit the current state now (e.g. when a late subscriber like the 3D engine appears) */
+  refresh(): void { this.measure(); this.read(); }
+
   start(): void {
     if (this.running) return;
     this.running = true;

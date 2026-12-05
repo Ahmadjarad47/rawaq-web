@@ -1,8 +1,12 @@
 import { Routes } from '@angular/router';
 import { AdminShell } from './shell/admin-shell';
-import { NAV } from './nav';
+import { NAV, permOf } from './nav';
 import { authGuard, permGuard } from '../../core/auth/auth.guard';
-import { PermModule } from '../../domain/users/user';
+import { SETUP_ROUTES } from './setup/setup.config';
+import { materialStylesGuard } from '../../core/ui/material-styles';
+import { provideAdminMaterial } from '../../core/ui/material-providers';
+import { Toast } from '../../core/toast.service';
+import { Confirm } from '../../shared/ui/confirm';
 
 /** Each module is a lazy default-exported page component at features/admin/<path>/<path>.page.ts */
 const pages: Record<string, () => Promise<unknown>> = {
@@ -24,7 +28,15 @@ const pages: Record<string, () => Promise<unknown>> = {
   users: () => import('./users/users.page'),
 };
 
-export const ADMIN_ROUTES: Routes = [
+const setupPages: Record<string, () => Promise<unknown>> = {
+  lookup: () => import('./setup/lookup.page'),
+  sizes: () => import('./setup/sizes.page'),
+  projects: () => import('./setup/projects.page'),
+  contact: () => import('./setup/contact.page'),
+};
+
+/** Material services (Overlay, MatDialog, snack bar, Directionality, date adapter) live in this route injector, so the public site never loads them */
+const ADMIN_ROOT: Routes = [
   { path: 'login', loadComponent: () => import('./login/login.page') as never },
   {
     path: '',
@@ -32,7 +44,14 @@ export const ADMIN_ROUTES: Routes = [
     canActivateChild: [authGuard],
     children: [
       { path: '', pathMatch: 'full', redirectTo: 'dashboard' },
-      ...NAV.map((n) => ({ path: n.path, canActivate: [permGuard(n.path as PermModule)], loadComponent: pages[n.path] as never })),
+      ...NAV.filter((n) => !n.path.startsWith('setup/')).map((n) => ({ path: n.path, canActivate: [permGuard(permOf(n))], loadComponent: pages[n.path] as never })),
+      // master data & site content: setup/<slug> (see setup/setup.config.ts)
+      { path: 'setup', pathMatch: 'full', redirectTo: 'setup/door-types' },
+      ...SETUP_ROUTES.map((r) => ({ path: 'setup/' + r.slug, canActivate: [permGuard('setup')], loadComponent: setupPages[r.page] as never, data: { slug: r.slug } })),
     ],
   },
+];
+
+export const ADMIN_ROUTES: Routes = [
+  { path: '', providers: [provideAdminMaterial(), Toast, Confirm], canActivate: [materialStylesGuard], children: ADMIN_ROOT },
 ];

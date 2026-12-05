@@ -1,6 +1,8 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal, viewChild } from '@angular/core';
+import { MatPaginator } from '@angular/material/paginator';
+import { MatSort } from '@angular/material/sort';
 import { I18n } from '../../../core/i18n/i18n.service';
-import { Empty, KwdPipe, Pill, TPipe } from '../../../shared/ui';
+import { Alert, Empty, KwdPipe, MATERIAL_UI, Pill, TPipe, tableSource } from '../../../shared/ui';
 import { Quote, isLowMargin, quote, unitCost } from '../../../domain/accounting/accounting';
 import { newId } from '../../../domain/shared/dates';
 import { ProductsFacade } from '../catalog/products.facade';
@@ -11,7 +13,7 @@ interface Scenario { id: string; product: string; qty: number; discountPct: numb
 
 @Component({
   selector: 'app-calc-tab',
-  imports: [Empty, KwdPipe, Pill, TPipe],
+  imports: [...MATERIAL_UI, Alert, Empty, KwdPipe, Pill, TPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './calc.tab.html',
   styles: `.pad { padding: 1.2rem 1.4rem 0; }`,
@@ -37,7 +39,10 @@ export class CalcTab {
     unitCost: this.profile() ? unitCost(this.profile()!) : 0,
   }));
 
-  protected pick(e: Event): string { return (e.target as HTMLSelectElement).value; }
+  protected readonly cols = ['product', 'qty', 'discount', 'vat', 'total', 'margin', 'actions'];
+  protected readonly sort = viewChild(MatSort);
+  protected readonly pager = viewChild(MatPaginator);
+  protected readonly ds = tableSource(this.scenarios, { sort: this.sort, paginator: this.pager, accessors: { discount: (s) => s.discountPct, vat: (s) => s.vatPct, total: (s) => s.q.total, margin: (s) => (s.hasCost ? s.q.marginPct : -1) } });
   protected name(id: string): string { const p = this.products.byId(id); return p ? this.i18n.pick(p.name, p.nameEn) : id; }
   protected num(e: Event): number { return +(e.target as HTMLInputElement).value || 0; }
   protected pct(n: number): string { return this.i18n.number(n, 1) + '%'; }

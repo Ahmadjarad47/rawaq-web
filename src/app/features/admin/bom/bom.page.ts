@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { I18n } from '../../../core/i18n/i18n.service';
-import { PageHead, TPipe } from '../../../shared/ui';
+import { MATERIAL_UI, PageHead, TPipe } from '../../../shared/ui';
 import { ProductsFacade } from '../catalog/products.facade';
 import { StockFacade } from '../stock/stock.facade';
 import { OrdersFacade } from '../orders/orders.facade';
@@ -14,9 +14,10 @@ type Tab = 'editor' | 'calc';
 
 @Component({
   selector: 'app-bom-page',
-  imports: [PageHead, TPipe, BomEditor, BomCalc],
+  imports: [...MATERIAL_UI, PageHead, TPipe, BomEditor, BomCalc],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './bom.page.html',
+  styles: `.tab-body { padding-block-start: 1.25rem; }`,
 })
 export default class Page {
   protected readonly tabs: Tab[] = ['editor', 'calc'];

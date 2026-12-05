@@ -1,8 +1,9 @@
 .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 1rem; }
-.card { background: var(--card); border: 1px solid var(--line); border-radius: var(--r); box-shadow: var(--sh); padding: 1.1rem 1.2rem; display: grid; gap: .45rem; align-content: start; }
+.card { padding: 1.1rem 1.2rem; display: grid; gap: .45rem; align-content: start; }
 .who { display: flex; align-items: center; gap: .8rem; }
 .av { inline-size: 42px; block-size: 42px; border-radius: 50%; background: var(--brass-s); color: var(--brass-ink); display: grid; place-items: center; font: 700 1.05rem var(--fh); flex: none; }
 .note { font-size: .86rem; }
 .btns { margin-block-start: .4rem; padding-block-start: .6rem; border-block-start: 1px solid var(--line-soft); }
 .wa { color: var(--ok); }
-.wa:hover { border-color: var(--ok); background: var(--ok-s); }
+.danger { color: var(--bad); }
+.search { inline-size: 320px; max-inline-size: 100%; }

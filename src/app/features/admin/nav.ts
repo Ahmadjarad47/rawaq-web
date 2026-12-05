@@ -1,4 +1,8 @@
-export interface NavItem { path: string; key: string; icon: string; group: 'main' | 'sales' | 'factory' | 'finance' | 'admin'; }
+import type { PermModule } from '../../domain/users/user';
+
+export type NavGroup = 'main' | 'sales' | 'factory' | 'finance' | 'setup' | 'site' | 'admin';
+export interface NavItem { path: string; key: string; icon: string; group: NavGroup; /** permission module when it differs from the path */ perm?: PermModule; }
+const setup = (slug: string, icon: string, group: NavGroup = 'setup'): NavItem => ({ path: `setup/${slug}`, key: `setup.nav.${slug}`, icon, group, perm: 'setup' });
 export const NAV: NavItem[] = [
   { path: 'dashboard', key: 'nav.dashboard', icon: 'dashboard', group: 'main' },
   { path: 'quotes', key: 'nav.quotes', icon: 'catalog', group: 'sales' },
@@ -15,5 +19,13 @@ export const NAV: NavItem[] = [
   { path: 'delivery', key: 'nav.delivery', icon: 'delivery', group: 'factory' },
   { path: 'accounting', key: 'nav.accounting', icon: 'accounting', group: 'finance' },
   { path: 'assistant', key: 'nav.assistant', icon: 'ai', group: 'finance' },
+  // Master data — "البيانات الأساسية"
+  setup('door-types', 'catalog'), setup('door-families', 'catalog'), setup('colors', 'catalog'), setup('accessories', 'bom'),
+  setup('sizes', 'catalog'), setup('stock-categories', 'stock'), setup('customer-types', 'customers'),
+  setup('defect-categories', 'quality'), setup('check-items', 'quality'),
+  // Public website content — "محتوى الموقع"
+  setup('sectors', 'site', 'site'), setup('projects', 'site', 'site'), setup('contact', 'contacts', 'site'),
   { path: 'users', key: 'nav.users', icon: 'users', group: 'admin' },
 ];
+/** the permission module a nav item is guarded by */
+export const permOf = (n: NavItem): PermModule => n.perm ?? (n.path as PermModule);

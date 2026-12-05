@@ -1,8 +1,9 @@
 import { ChangeDetectionStrategy, Component, OnInit, computed, effect, inject, input, output, signal } from '@angular/core';
+import { TextFieldModule } from '@angular/cdk/text-field';
 import { I18n } from '../../../core/i18n/i18n.service';
-import { DOOR_COLORS, DOOR_FAMILIES, DoorColorId, DoorFamily, DoorType, Product } from '../../../domain/catalog/product';
+import { COLOR_IDS, DOOR_COLORS, DOOR_TYPES, DoorColorId, DoorType, FAMILY_IDS, FamilyId, Product } from '../../../domain/catalog/product';
 import { newId } from '../../../domain/shared/dates';
-import { Modal, TPipe } from '../../../shared/ui';
+import { Alert, MATERIAL_UI, Modal, TPipe } from '../../../shared/ui';
 import { DoorViewer } from '../../../shared/three/door-viewer';
 import { DOOR_LIMITS } from '../../../shared/three/door-spec';
 import { draftClamped, draftSpec } from '../shared/door-3d.helpers';
@@ -10,12 +11,10 @@ import { registerDoor3dI18n } from '../shared/door-3d.i18n';
 
 @Component({
   selector: 'app-product-form',
-  imports: [Modal, TPipe, DoorViewer],
+  imports: [...MATERIAL_UI, TextFieldModule, Alert, Modal, TPipe, DoorViewer],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
-    .sw { display: flex; flex-wrap: wrap; gap: .5rem; }
-    .sw button { display: inline-flex; align-items: center; gap: .45rem; border: 1px solid var(--line); background: var(--card); border-radius: 99px; padding: .3rem .8rem .3rem .5rem; font-size: .88rem; }
-    .sw button[aria-pressed=true] { border-color: var(--brass); background: var(--brass-s); }
+    .sw { display: block; }
     .sw i { inline-size: 18px; block-size: 18px; border-radius: 50%; box-shadow: inset 0 0 0 1px color-mix(in srgb, black 25%, transparent); }
     .pf { display: grid; grid-template-columns: minmax(0, 1fr) minmax(280px, 380px); gap: 1.4rem; align-items: start; }
     .pf-prev { position: sticky; inset-block-start: 0; display: grid; gap: .6rem; }
@@ -23,55 +22,71 @@ import { registerDoor3dI18n } from '../shared/door-3d.i18n';
     .pf-prev .hint { margin: 0; font-size: .8rem; color: var(--mut); }
     .pf-empty { display: grid; place-items: center; text-align: center; block-size: 380px; border: 1px dashed var(--line); border-radius: 12px; color: var(--mut); padding: 1rem; background: var(--bg); }
     .pf-sw { display: flex; flex-wrap: wrap; gap: .4rem; }
-    .pf-sw button { inline-size: 30px; block-size: 30px; border-radius: 50%; border: 2px solid var(--line); padding: 0; cursor: pointer; box-shadow: inset 0 0 0 1px color-mix(in srgb, black 25%, transparent); }
-    .pf-sw button[aria-checked=true] { border-color: var(--brass); outline: 2px solid var(--brass-s); }
-    .pf-sw button:focus-visible { outline: 2px solid var(--brass); outline-offset: 2px; }
+    .pf-sw i { display: block; inline-size: 20px; block-size: 20px; border-radius: 50%; box-shadow: inset 0 0 0 1px color-mix(in srgb, black 25%, transparent); }
+    .pf-sw { flex-wrap: wrap; }
+    mat-form-field { inline-size: 100%; }
+    .grid2 { align-items: start; }
     @media (max-width: 900px) { .pf { grid-template-columns: 1fr; } .pf-prev { position: static; order: -1; } }
-    .chk { display: flex; align-items: center; gap: .6rem; font-weight: 500; }`,
+    .chk { display: flex; align-items: center; }`,
   template: `
     <app-modal size="xl" [heading]="(product() ? 'catalog.edit' : 'catalog.new') | t" (closed)="cancel.emit()">
       <div class="pf">
       <form class="grid2" id="product-form" (submit)="$event.preventDefault(); submit()">
-        <label class="field">{{ 'common.type' | t }}
-          <select [value]="type()" (change)="type.set($any($event.target).value)">
-            <option value="PVC">{{ 'type.PVC' | t }}</option><option value="WPVC">{{ 'type.WPVC' | t }}</option>
-          </select></label>
-        <label class="field">{{ 'catalog.family' | t }}
-          <select [value]="family()" (change)="family.set($any($event.target).value)">
-            @for (f of families; track f) { <option [value]="f" [selected]="f === family()">{{ 'family.' + f | t }}</option> }
-          </select></label>
-        <label class="field">{{ 'catalog.nameAr' | t }}
-          <input [value]="name()" (input)="name.set($any($event.target).value)" required /></label>
-        <label class="field">{{ 'catalog.nameEn' | t }}
-          <input dir="ltr" [value]="nameEn()" (input)="nameEn.set($any($event.target).value)" required /></label>
-        <label class="field">{{ 'catalog.width' | t }}
-          <input type="number" min="1" [value]="width()" (input)="width.set(+$any($event.target).value)" /></label>
-        <label class="field">{{ 'catalog.height' | t }}
-          <input type="number" min="1" [value]="height()" (input)="height.set(+$any($event.target).value)" /></label>
-        <label class="field">{{ 'catalog.price' | t }}
-          <input type="number" min="0" step="0.001" [value]="price()" (input)="price.set(+$any($event.target).value)" /></label>
-        <div class="field"><span>{{ 'common.status' | t }}</span>
-          <label class="chk"><input type="checkbox" [checked]="active()" (change)="active.set($any($event.target).checked)" /> {{ 'common.active' | t }}</label></div>
+        <mat-form-field>
+          <mat-label>{{ 'common.type' | t }}</mat-label>
+          <mat-select [value]="type()" (selectionChange)="type.set($event.value)">
+            @for (ty of types(); track ty) { <mat-option [value]="ty">{{ 'type.' + ty | t }}</mat-option> }
+          </mat-select>
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label>{{ 'catalog.family' | t }}</mat-label>
+          <mat-select [value]="family()" (selectionChange)="family.set($event.value)">
+            @for (f of families(); track f) { <mat-option [value]="f">{{ 'family.' + f | t }}</mat-option> }
+          </mat-select>
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label>{{ 'catalog.nameAr' | t }}</mat-label>
+          <input matInput [value]="name()" (input)="name.set($any($event.target).value)" required />
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label>{{ 'catalog.nameEn' | t }}</mat-label>
+          <input matInput dir="ltr" [value]="nameEn()" (input)="nameEn.set($any($event.target).value)" required />
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label>{{ 'catalog.width' | t }}</mat-label>
+          <input matInput type="number" min="1" [value]="width()" (input)="width.set(+$any($event.target).value)" />
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label>{{ 'catalog.height' | t }}</mat-label>
+          <input matInput type="number" min="1" [value]="height()" (input)="height.set(+$any($event.target).value)" />
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label>{{ 'catalog.price' | t }}</mat-label>
+          <input matInput type="number" min="0" step="0.001" [value]="price()" (input)="price.set(+$any($event.target).value)" />
+        </mat-form-field>
+        <div class="chk"><mat-checkbox [checked]="active()" (change)="active.set($event.checked)">{{ 'common.active' | t }}</mat-checkbox></div>
         <div class="field span2"><span>{{ 'catalog.colors' | t }}</span>
-          <div class="sw">
-            @for (c of colorOpts; track c.id) {
-              <button type="button" [attr.aria-pressed]="colors().includes(c.id)" (click)="toggle(c.id)"><i [style.background]="c.hex"></i>{{ 'color.' + c.id | t }}</button>
+          <mat-chip-listbox multiple class="sw" [aria-label]="'catalog.colors' | t">
+            @for (c of colorOpts(); track c.id) {
+              <mat-chip-option [selected]="colors().includes(c.id)" (selectionChange)="$event.isUserInput && toggle(c.id)"><i [style.background]="c.hex"></i>{{ 'color.' + c.id | t }}</mat-chip-option>
             }
-          </div></div>
-        <label class="field span2">{{ 'catalog.desc' | t }}
-          <textarea rows="2" [value]="description()" (input)="description.set($any($event.target).value)"></textarea></label>
-        @if (error()) { <p class="alert bad span2" role="alert">{{ error() }}</p> }
+          </mat-chip-listbox></div>
+        <mat-form-field class="span2">
+          <mat-label>{{ 'catalog.desc' | t }}</mat-label>
+          <textarea matInput cdkTextareaAutosize cdkAutosizeMinRows="2" [value]="description()" (input)="description.set($any($event.target).value)"></textarea>
+        </mat-form-field>
+        @if (error()) { <app-alert kind="bad" class="span2">{{ error() }}</app-alert> }
       </form>
       <aside class="pf-prev" [attr.aria-label]="'door3d.live' | t">
         <h3>{{ 'door3d.live' | t }}</h3>
         @if (colors().length) {
           <app-door-viewer [spec]="preview()" height="380" [autoRotate]="true" [installButton]="false" [label]="'door3d.live' | t" />
           @if (colors().length > 1) {
-            <div class="pf-sw" role="radiogroup" [attr.aria-label]="'door3d.colors' | t">
+            <mat-button-toggle-group class="pf-sw" hideSingleSelectionIndicator [value]="preview().colorId" (change)="previewColor.set($event.value)" [aria-label]="'door3d.colors' | t">
               @for (c of colors(); track c) {
-                <button type="button" role="radio" [attr.aria-checked]="preview().colorId === c" [style.background]="hex(c)" [title]="'color.' + c | t" [attr.aria-label]="'color.' + c | t" (click)="previewColor.set(c)"></button>
+                <mat-button-toggle [value]="c" [matTooltip]="'color.' + c | t" [aria-label]="'color.' + c | t"><i [style.background]="hex(c)"></i></mat-button-toggle>
               }
-            </div>
+            </mat-button-toggle-group>
           }
         } @else {
           <p class="pf-empty">{{ 'door3d.noColors' | t }}</p>
@@ -81,8 +96,8 @@ import { registerDoor3dI18n } from '../shared/door-3d.i18n';
       </aside>
       </div>
       <ng-container foot>
-        <button class="btn ghost" type="button" (click)="cancel.emit()">{{ 'common.cancel' | t }}</button>
-        <button class="btn primary" type="submit" form="product-form">{{ 'common.save' | t }}</button>
+        <button matButton="text" type="button" (click)="cancel.emit()">{{ 'common.cancel' | t }}</button>
+        <button matButton="filled" type="submit" form="product-form">{{ 'common.save' | t }}</button>
       </ng-container>
     </app-modal>`,
 })
@@ -91,11 +106,13 @@ export class ProductForm implements OnInit {
   readonly product = input<Product | null>(null);
   readonly saved = output<Product>();
   readonly cancel = output<void>();
-  protected readonly families = DOOR_FAMILIES;
-  protected readonly colorOpts = DOOR_COLORS;
+  /** active master-data values, plus whatever the edited product already uses (even if since deactivated) */
+  protected readonly families = computed(() => [...new Set([...FAMILY_IDS, this.family()])]);
+  protected readonly types = computed(() => [...new Set([...DOOR_TYPES, this.type()])]);
+  protected readonly colorOpts = computed(() => DOOR_COLORS.filter((c) => COLOR_IDS.includes(c.id) || this.colors().includes(c.id)));
 
   protected readonly type = signal<DoorType>('PVC');
-  protected readonly family = signal<DoorFamily>('plain');
+  protected readonly family = signal<FamilyId>('plain');
   protected readonly name = signal('');
   protected readonly nameEn = signal('');
   protected readonly width = signal(90);

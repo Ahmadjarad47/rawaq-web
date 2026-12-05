@@ -1,30 +1,30 @@
 import { ChangeDetectionStrategy, Component, OnInit, input, output, signal } from '@angular/core';
-import { Modal, TPipe } from '../../../shared/ui';
+import { Alert, MATERIAL_UI, Modal, TPipe } from '../../../shared/ui';
 import { STATION_KINDS, Station } from '../../../domain/production/production';
 
 @Component({
   selector: 'app-station-editor',
-  imports: [Modal, TPipe],
+  imports: [...MATERIAL_UI, Alert, Modal, TPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-modal [heading]="'production.editStation' | t" (closed)="closed.emit()">
       <form class="grid2" (submit)="$event.preventDefault(); submit()">
-        <label class="field">{{ 'production.stationName' | t }}
-          <input [value]="name()" (input)="name.set($any($event.target).value)" /></label>
-        <label class="field">{{ 'production.stationNameEn' | t }}
-          <input [value]="nameEn()" (input)="nameEn.set($any($event.target).value)" /></label>
-        <label class="field">{{ 'production.kind' | t }}
-          <select [value]="kind()" (change)="kind.set($any($event.target).value)">
-            @for (k of kinds; track k) { <option [value]="k" [selected]="k === kind()">{{ 'production.kind.' + k | t }}</option> }
-          </select></label>
-        <label class="field">{{ 'production.capacity' | t }}
-          <input type="number" min="1" [value]="cap()" (input)="cap.set(+$any($event.target).value)" /></label>
-        <label class="row span2"><input type="checkbox" [checked]="active()" (change)="active.set($any($event.target).checked)" /> {{ 'production.stationActive' | t }}</label>
-        @if (error()) { <p class="alert bad span2">{{ error() | t }}</p> }
+        <mat-form-field><mat-label>{{ 'production.stationName' | t }}</mat-label>
+          <input matInput [value]="name()" (input)="name.set($any($event.target).value)" /></mat-form-field>
+        <mat-form-field><mat-label>{{ 'production.stationNameEn' | t }}</mat-label>
+          <input matInput [value]="nameEn()" (input)="nameEn.set($any($event.target).value)" /></mat-form-field>
+        <mat-form-field><mat-label>{{ 'production.kind' | t }}</mat-label>
+          <mat-select [value]="kind()" (selectionChange)="kind.set($event.value)">
+            @for (k of kinds; track k) { <mat-option [value]="k">{{ 'production.kind.' + k | t }}</mat-option> }
+          </mat-select></mat-form-field>
+        <mat-form-field><mat-label>{{ 'production.capacity' | t }}</mat-label>
+          <input matInput type="number" min="1" [value]="cap()" (input)="cap.set(+$any($event.target).value)" /></mat-form-field>
+        <mat-slide-toggle class="span2" [checked]="active()" (change)="active.set($event.checked)">{{ 'production.stationActive' | t }}</mat-slide-toggle>
+        @if (error()) { <app-alert kind="bad" class="span2">{{ error() | t }}</app-alert> }
       </form>
       <ng-container foot>
-        <button class="btn ghost" type="button" (click)="closed.emit()">{{ 'common.cancel' | t }}</button>
-        <button class="btn primary" type="button" (click)="submit()">{{ 'common.save' | t }}</button>
+        <button matButton="text" type="button" (click)="closed.emit()">{{ 'common.cancel' | t }}</button>
+        <button matButton="filled" type="button" (click)="submit()">{{ 'common.save' | t }}</button>
       </ng-container>
     </app-modal>`,
 })

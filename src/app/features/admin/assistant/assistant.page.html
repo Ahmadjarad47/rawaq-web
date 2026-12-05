@@ -1,7 +1,7 @@
 <div class="dash">
   <app-page-head [title]="'assistant.title' | t" [sub]="'assistant.sub' | t">
-    <span class="pill info">{{ 'assistant.badge' | t }}</span>
-    <button class="btn sm" type="button" (click)="clear()">{{ 'assistant.clear' | t }}</button>
+    <app-pill kind="info">{{ 'assistant.badge' | t }}</app-pill>
+    <button matButton="outlined" type="button" (click)="clear()">{{ 'assistant.clear' | t }}</button>
   </app-page-head>
 
   <div class="page chat">
@@ -13,23 +13,25 @@
             @if (m.pending) {
               <span class="muted">{{ 'assistant.thinking' | t }}</span>
             } @else if (m.error) {
-              <span class="alert bad">{{ 'assistant.error' | t }}</span>
+              <app-alert kind="bad">{{ 'assistant.error' | t }}</app-alert>
             } @else if (m.answer; as a) {
               <h3>{{ pick(a.title) }}</h3>
               <p>{{ pick(a.summary) }}</p>
               @if (a.table; as tbl) {
                 <div class="tbl mini">
-                  <table>
-                    <thead><tr>@for (h of tbl.head; track $index) { <th>{{ pick(h) }}</th> }</tr></thead>
-                    <tbody>
-                      @for (r of tbl.rows; track $index) {
-                        <tr>@for (c of r; track $index) { <td class="wrap">{{ cell(c) }}</td> }</tr>
-                      }
-                    </tbody>
+                  <table mat-table [dataSource]="tbl.rows">
+                    @for (h of tbl.head; track $index; let i = $index) {
+                      <ng-container [matColumnDef]="'c' + i">
+                        <th mat-header-cell *matHeaderCellDef>{{ pick(h) }}</th>
+                        <td mat-cell class="wrap" *matCellDef="let r">{{ cell(r[i]) }}</td>
+                      </ng-container>
+                    }
+                    <tr mat-header-row *matHeaderRowDef="cols(tbl.head.length)"></tr>
+                    <tr mat-row *matRowDef="let r; columns: cols(tbl.head.length)"></tr>
                   </table>
                 </div>
               }
-              <p class="how"><app-icon name="ai" [size]="14" /><span><b>{{ 'assistant.how' | t }}:</b> {{ pick(a.how) }}</span></p>
+              <p class="how"><mat-icon svgIcon="ai" /><span><b>{{ 'assistant.how' | t }}:</b> {{ pick(a.how) }}</span></p>
             } @else if (m.text) {
               <p>{{ m.role === 'bot' ? (m.text | t) : m.text }}</p>
             }
@@ -41,13 +43,15 @@
 
     <div class="quick" role="group" [attr.aria-label]="'assistant.quick' | t">
       @for (k of quick; track k) {
-        <button class="tab" type="button" [disabled]="busy()" (click)="ask(qtext(k))">{{ qtext(k) }}</button>
+        <button matButton="outlined" type="button" [disabled]="busy()" (click)="ask(qtext(k))">{{ qtext(k) }}</button>
       }
     </div>
 
     <form class="composer" (submit)="onSubmit($event)">
-      <input type="text" [value]="draft()" (input)="onInput($event)" [placeholder]="'assistant.placeholder' | t" [attr.aria-label]="'assistant.placeholder' | t" autocomplete="off" />
-      <button class="btn primary" type="submit" [disabled]="busy() || !draft().trim()">{{ 'assistant.send' | t }}</button>
+      <mat-form-field subscriptSizing="dynamic">
+        <input matInput type="text" [value]="draft()" (input)="onInput($event)" [placeholder]="'assistant.placeholder' | t" [attr.aria-label]="'assistant.placeholder' | t" autocomplete="off" />
+      </mat-form-field>
+      <button matIconButton type="submit" [disabled]="busy() || !draft().trim()" [attr.aria-label]="'assistant.send' | t" [matTooltip]="'assistant.send' | t"><mat-icon svgIcon="chevron-down" class="send" /></button>
     </form>
   </div>
 </div>

@@ -3,7 +3,7 @@ import { I18n } from '../../../core/i18n/i18n.service';
 import { DoorSpec } from '../../../shared/three/door-spec';
 import { DoorViewer } from '../../../shared/three/door-viewer';
 import type { ViewerMode } from '../../../shared/three/door-engine';
-import { Icon, Modal, TPipe } from '../../../shared/ui';
+import { MATERIAL_UI, Modal, TPipe } from '../../../shared/ui';
 import { colorChoices } from './door-3d.helpers';
 import { DOOR3D_MESSAGES } from './door-3d.i18n';
 
@@ -14,7 +14,7 @@ import { DOOR3D_MESSAGES } from './door-3d.i18n';
  */
 @Component({
   selector: 'app-door-3d-modal',
-  imports: [Modal, DoorViewer, Icon, TPipe],
+  imports: [Modal, DoorViewer, TPipe, ...MATERIAL_UI],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './door-3d-modal.html',
   styleUrl: './door-3d-modal.scss',

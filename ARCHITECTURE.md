@@ -24,3 +24,34 @@ Angular 22, standalone, zoneless, OnPush, signals. Two areas: public site `/` (p
 
 ## Behaviour reference
 The original single-file prototype (`نظام رواق الكويت (12) (2).html`, stripped copy at the scratchpad `rawaq.html`) is the functional reference for existing screens; improve it, don't copy its code.
+
+## Angular Material (admin only)
+
+The **admin** area uses Angular Material (M3) for every control. The public site never imports Material.
+
+- Theme: `src/styles/admin-material.scss` (palette `_theme-colors.scss`, brass/charcoal mapped onto the `--brass/--card/--ink…` tokens). It is a separate CSS bundle (`admin-material.css`, `inject:false`) that `core/ui/material-styles.ts` links when the admin route is first entered.
+- Providers: `core/ui/material-providers.ts` (`provideAdminMaterial()`) sits on the admin route in `admin.routes.ts`: route-scoped `Overlay/MatDialog/MatSnackBar`, a `Directionality` that follows the language signal (`core/i18n/i18n-directionality.ts`, so RTL/LTR flips live in dialogs/menus/selects), the date adapter (locale follows the language), the icon registry (every `ICON_PATHS` entry is a `mat-icon svgIcon="name"`), and form-field/tooltip/snackbar/dialog defaults. `Toast` and `Confirm` are provided there too (not root).
+- Imports: `import { MATERIAL_UI } from '../../../shared/ui/material'` then `imports: [...MATERIAL_UI, ...]`.
+- Shared wrappers (same API as before): `<app-modal>` = MatDialog, `confirm.ask()` = MatDialog, `toast.show()` = MatSnackBar, `<app-pill>` = mat-chip, `<app-alert kind>` replaces `<p class="alert x">`, `<app-empty>`, `<app-page-head>`.
+- Mapping from the old hand-made markup:
+
+| old | Material |
+|---|---|
+| `<button class="btn primary">` / `.btn` / `.btn ghost` / `.btn danger` | `matButton="filled"` / `matButton="outlined"` / `matButton="text"` / `matButton="outlined" class="danger"` |
+| `.icon-btn` | `matIconButton` with `<mat-icon svgIcon="…">` |
+| `<app-icon name="x" [size]="18">` inside buttons | `<mat-icon svgIcon="x" />` |
+| `label.field` + `<input>` | `<mat-form-field><mat-label>…</mat-label><input matInput [value]="v()" (input)="v.set(val($event))"></mat-form-field>` |
+| `<select>` | `<mat-select [value]="v()" (selectionChange)="v.set($event.value)"><mat-option [value]="…">` (toolbar filters too) |
+| checkbox | `<mat-checkbox [checked]="x()" (change)="x.set($event.checked)">`; on/off settings → `mat-slide-toggle` |
+| `type=date` | `<input matInput [matDatepicker]="dp" …><mat-datepicker-toggle matIconSuffix [for]="dp"><mat-datepicker #dp>`; the page keeps its ISO-string signal (convert with `Date`/`toISOString().slice(0,10)`) |
+| `<datalist>` | `matAutocomplete` |
+| `<textarea>` | `<textarea matInput cdkTextareaAutosize>` |
+| tabs (`.tabs/.tab`) with content below | `mat-tab-group`; filter tabs with counters / `.seg` toggles → `mat-button-toggle-group` |
+| `<table class=…>` in `.tbl` | `<table mat-table [dataSource]="ds" matSort>` (+ `<mat-paginator>` for lists that can exceed 10 rows). Keep the `.tbl` wrapper (phone card layout) and the `num` / `mono` classes. Use `tableSource()` from `shared/ui/data-table.ts` |
+| `.kpi` | `<mat-card appearance="outlined" class="kpi">` (keep inner markup) |
+| `.meter` / `.hb` bars | `<mat-progress-bar mode="determinate" [value]="pct">` |
+| `title="…"` | `matTooltip="…"` |
+| `<p class="alert x">` | `<app-alert kind="x">` |
+| >2 row actions | `⋮` `mat-menu` |
+
+Forms stay signal-based (`[value]` + `(input)`/`(selectionChange)`): no FormsModule/ngModel. Keep all existing i18n keys, `kwd`/`t` pipes, `data-label`-able `th`s and behaviour; only the markup changes. Custom visuals stay custom inside `mat-card`: the 3D door viewer, `.hbars` charts, the orders kanban `.board`.

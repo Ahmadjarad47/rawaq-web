@@ -1,12 +1,11 @@
-import { Injectable, signal } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
+import { MatSnackBar } from '@angular/material/snack-bar';
 
-@Injectable({ providedIn: 'root' })
+/** Same API as before (`toast.show(msg)`), now a Material snack bar. Provided by the admin route. */
+@Injectable()
 export class Toast {
-  readonly message = signal<string | null>(null);
-  private timer?: ReturnType<typeof setTimeout>;
+  private readonly snack = inject(MatSnackBar);
   show(msg: string, ms = 2400): void {
-    this.message.set(msg);
-    clearTimeout(this.timer);
-    this.timer = setTimeout(() => this.message.set(null), ms);
+    this.snack.open(msg, undefined, { duration: ms, panelClass: 'rq-toast' });
   }
 }

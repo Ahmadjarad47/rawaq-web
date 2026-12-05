@@ -11,7 +11,7 @@
 /* a beat = one composed frame of the 3D story */
 .beat { min-block-size: 80svh; display: grid; align-items: center; padding-block: clamp(2rem, 6vh, 4rem); }
 /* sub-steps inside one section (concealed, sectors, moods, path) only need a short dwell each */
-:is(.concealed, .feeling, .path) .beat { min-block-size: 62svh; }
+:is(.concealed, .feeling) .beat { min-block-size: 62svh; }
 .beat.tall { min-block-size: 115svh; }
 .panel {
   max-inline-size: min(30rem, 92vw); display: grid; gap: 1rem; padding: clamp(1.3rem, 2.4vw, 2rem);
@@ -83,6 +83,12 @@
 .pbar { display: grid; grid-template-columns: repeat(3, 1fr); gap: .4rem; }
 .pbar i { block-size: 2px; background: rgba(244, 237, 225, .18); }
 .pbar i.on { background: var(--metal); }
+
+/* 08 · path (one beat) */
+.psteps { list-style: none; margin: .2rem 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1px; background: rgba(216, 179, 110, .2); border: 1px solid rgba(216, 179, 110, .2); }
+.psteps li { background: rgba(10, 11, 9, .6); padding: .8rem .9rem; display: grid; gap: .2rem; }
+.psteps b { font-size: clamp(1.6rem, 1.2rem + 1vw, 2.2rem); line-height: 1; color: var(--gold); }
+.psteps span { font-weight: 700; }
 
 /* 05 · sectors */
 .rooms { list-style: none; margin: .2rem 0 0; padding: 0; display: grid; gap: .5rem; }

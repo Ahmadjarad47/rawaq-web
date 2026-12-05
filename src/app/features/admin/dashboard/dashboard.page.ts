@@ -4,7 +4,7 @@ import { I18n } from '../../../core/i18n/i18n.service';
 import { ActivityFacade } from '../../../core/activity.facade';
 import { COST_PROFILES } from '../../../data/ports/tokens';
 import { CostProfile, profitStats } from '../../../domain/accounting/accounting';
-import { DoorType } from '../../../domain/catalog/product';
+import { DOOR_TYPES, DoorType } from '../../../domain/catalog/product';
 import { Order, STAGES, dueWithin, orderDue, overdueOrders, salesBy, stageCounts, statusCounts } from '../../../domain/orders/order';
 import { stockLevel } from '../../../domain/stock/stock';
 import { diffDays, today } from '../../../domain/shared/dates';
@@ -15,6 +15,7 @@ import { StockFacade } from '../stock/stock.facade';
 import { OrdersFacade } from '../orders/orders.facade';
 import { OrderLookup } from '../orders/order-ui';
 import { MESSAGES } from './dashboard.i18n';
+import { MATERIAL_UI } from '../../../shared/ui/material';
 import { DoorViewer } from '../../../shared/three/door-viewer';
 import { nextDelivery, orderItemSpec } from '../shared/door-3d.helpers';
 import { registerDoor3dI18n } from '../shared/door-3d.i18n';
@@ -23,7 +24,7 @@ const COUNT_KEYS = ['pending', 'in_progress', 'completed', 'cancelled', 'overdue
 
 @Component({
   selector: 'app-dashboard-page',
-  imports: [PageHead, TPipe, KwdPipe, FDatePipe, Pill, Empty, RouterLink, DoorViewer],
+  imports: [PageHead, TPipe, KwdPipe, FDatePipe, Pill, Empty, RouterLink, DoorViewer, ...MATERIAL_UI],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './dashboard.page.html',
   styleUrl: './dashboard.page.scss',
@@ -42,6 +43,8 @@ export default class DashboardPage {
 
   protected readonly stages = STAGES;
   protected readonly countKeys = COUNT_KEYS;
+  protected readonly dueCols = ['id', 'customer', 'due', 'stage', 'rem'];
+  protected readonly lateCols = ['id', 'customer', 'due', 'late', 'rem'];
   protected readonly stockLevel = stockLevel;
   protected readonly due = orderDue;
 
@@ -58,8 +61,9 @@ export default class DashboardPage {
   protected readonly bySales = computed(() => {
     const type = (id: string): DoorType | '' => this.products.byId(id)?.type ?? '';
     const m = salesBy(this.orders.items(), (i) => type(i.productId));
-    const total = (m['PVC'] ?? 0) + (m['WPVC'] ?? 0);
-    return (['PVC', 'WPVC'] as DoorType[]).map((t) => ({ type: t, value: m[t] ?? 0, pct: total ? Math.round(((m[t] ?? 0) / total) * 100) : 0 }));
+    const types = [...DOOR_TYPES];
+    const total = types.reduce((s, t) => s + (m[t] ?? 0), 0);
+    return types.map((t) => ({ type: t, value: m[t] ?? 0, pct: total ? Math.round(((m[t] ?? 0) / total) * 100) : 0 }));
   });
   protected readonly hasSales = computed(() => this.bySales().some((b) => b.value > 0));
   /** the active order with the nearest due date + its main door, shown in the (only) 3D viewer of this page */

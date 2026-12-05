@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
 import { Router } from '@angular/router';
-import { FDatePipe, KwdPipe, Modal, Pill, TPipe } from '../../../shared/ui';
+import { FDatePipe, KwdPipe, MATERIAL_UI, Modal, Pill, TPipe } from '../../../shared/ui';
 import { Customer } from '../../../domain/customers/customer';
 import { customerStats, orderDue, orderTotal, paymentState, statusKey } from '../../../domain/orders/order';
 import { OrdersFacade } from '../orders/orders.facade';
@@ -8,7 +8,7 @@ import { PAY_KIND, STATUS_KIND } from '../orders/order-ui';
 
 @Component({
   selector: 'app-customer-detail',
-  imports: [Modal, TPipe, KwdPipe, FDatePipe, Pill],
+  imports: [Modal, TPipe, KwdPipe, FDatePipe, Pill, ...MATERIAL_UI],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-modal [heading]="customer().name" [wide]="true" (closed)="closed.emit()">
@@ -24,10 +24,10 @@ import { PAY_KIND, STATUS_KIND } from '../orders/order-ui';
         @if (customer().notes) { <dt>{{ 'common.notes' | t }}</dt><dd>{{ customer().notes }}</dd> }
       </dl>
       <div class="kpis four">
-        <div class="kpi"><small>{{ 'customers.col.orders' | t }}</small><strong>{{ stats().orders }}</strong></div>
-        <div class="kpi"><small>{{ 'customers.col.total' | t }}</small><strong>{{ stats().total | kwd }}</strong></div>
-        <div class="kpi"><small>{{ 'customers.col.paid' | t }}</small><strong>{{ stats().paid | kwd }}</strong></div>
-        <div class="kpi accent"><small>{{ 'customers.col.outstanding' | t }}</small><strong [class.neg]="stats().outstanding > 0.0005">{{ stats().outstanding | kwd }}</strong></div>
+        <mat-card appearance="outlined" class="kpi"><small>{{ 'customers.col.orders' | t }}</small><strong>{{ stats().orders }}</strong></mat-card>
+        <mat-card appearance="outlined" class="kpi"><small>{{ 'customers.col.total' | t }}</small><strong>{{ stats().total | kwd }}</strong></mat-card>
+        <mat-card appearance="outlined" class="kpi"><small>{{ 'customers.col.paid' | t }}</small><strong>{{ stats().paid | kwd }}</strong></mat-card>
+        <mat-card appearance="outlined" class="kpi accent"><small>{{ 'customers.col.outstanding' | t }}</small><strong [class.neg]="stats().outstanding > 0.0005">{{ stats().outstanding | kwd }}</strong></mat-card>
       </div>
       <div>
         <h2>{{ 'customers.detail.orders' | t }}</h2>
@@ -35,27 +35,25 @@ import { PAY_KIND, STATUS_KIND } from '../orders/order-ui';
           <p class="muted">{{ 'customers.detail.noOrders' | t }}</p>
         } @else {
           <div class="tbl">
-            <table>
-              <thead><tr><th>{{ 'orders.col.id' | t }}</th><th>{{ 'orders.col.site' | t }}</th><th>{{ 'orders.col.due' | t }}</th><th>{{ 'common.status' | t }}</th><th>{{ 'orders.col.pay' | t }}</th><th class="num">{{ 'orders.col.total' | t }}</th><th class="num">{{ 'orders.col.remaining' | t }}</th></tr></thead>
-              <tbody>
-                @for (o of mine(); track o.id) {
-                  <tr class="click" tabindex="0" (click)="open(o.id)" (keydown.enter)="open(o.id)" [attr.aria-label]="'customers.detail.openOrder' | t">
-                    <td class="mono"><b>{{ o.id }}</b></td><td>{{ o.site }}</td><td>{{ o.dueDate | fdate }}</td>
-                    <td><app-pill [kind]="statusKind[key(o)]">{{ 'status.' + key(o) | t }}</app-pill></td>
-                    <td><app-pill [kind]="payKind[pay(o)]">{{ 'pay.' + pay(o) | t }}</app-pill></td>
-                    <td class="num">{{ total(o) | kwd }}</td><td class="num">{{ due(o) | kwd }}</td>
-                  </tr>
-                }
-              </tbody>
+            <table mat-table [dataSource]="mine()">
+              <ng-container matColumnDef="id"><th mat-header-cell *matHeaderCellDef class="mono">{{ 'orders.col.id' | t }}</th><td mat-cell *matCellDef="let o" class="mono"><b>{{ o.id }}</b></td></ng-container>
+              <ng-container matColumnDef="site"><th mat-header-cell *matHeaderCellDef>{{ 'orders.col.site' | t }}</th><td mat-cell *matCellDef="let o">{{ o.site }}</td></ng-container>
+              <ng-container matColumnDef="due"><th mat-header-cell *matHeaderCellDef>{{ 'orders.col.due' | t }}</th><td mat-cell *matCellDef="let o">{{ o.dueDate | fdate }}</td></ng-container>
+              <ng-container matColumnDef="status"><th mat-header-cell *matHeaderCellDef>{{ 'common.status' | t }}</th><td mat-cell *matCellDef="let o"><app-pill [kind]="statusKind[key(o)]">{{ 'status.' + key(o) | t }}</app-pill></td></ng-container>
+              <ng-container matColumnDef="pay"><th mat-header-cell *matHeaderCellDef>{{ 'orders.col.pay' | t }}</th><td mat-cell *matCellDef="let o"><app-pill [kind]="payKind[pay(o)]">{{ 'pay.' + pay(o) | t }}</app-pill></td></ng-container>
+              <ng-container matColumnDef="total"><th mat-header-cell *matHeaderCellDef class="num">{{ 'orders.col.total' | t }}</th><td mat-cell *matCellDef="let o" class="num">{{ total(o) | kwd }}</td></ng-container>
+              <ng-container matColumnDef="rem"><th mat-header-cell *matHeaderCellDef class="num">{{ 'orders.col.remaining' | t }}</th><td mat-cell *matCellDef="let o" class="num">{{ due(o) | kwd }}</td></ng-container>
+              <tr mat-header-row *matHeaderRowDef="cols"></tr>
+              <tr mat-row *matRowDef="let o; columns: cols" class="click" tabindex="0" (click)="open(o.id)" (keydown.enter)="open(o.id)" [attr.aria-label]="'customers.detail.openOrder' | t"></tr>
             </table>
           </div>
         }
       </div>
       <ng-container foot>
-        <button class="btn danger" type="button" (click)="remove.emit()">{{ 'common.delete' | t }}</button>
+        <button matButton="outlined" class="danger" type="button" (click)="remove.emit()">{{ 'common.delete' | t }}</button>
         <span class="grow"></span>
-        <button class="btn" type="button" (click)="edit.emit()">{{ 'common.edit' | t }}</button>
-        <button class="btn primary" type="button" (click)="closed.emit()">{{ 'common.close' | t }}</button>
+        <button matButton="outlined" type="button" (click)="edit.emit()">{{ 'common.edit' | t }}</button>
+        <button matButton="filled" type="button" (click)="closed.emit()">{{ 'common.close' | t }}</button>
       </ng-container>
     </app-modal>`,
 })
@@ -67,6 +65,7 @@ export class CustomerDetail {
 
   private readonly router = inject(Router);
   private readonly orders = inject(OrdersFacade);
+  protected readonly cols = ['id', 'site', 'due', 'status', 'pay', 'total', 'rem'];
   protected readonly statusKind = STATUS_KIND;
   protected readonly payKind = PAY_KIND;
   protected readonly mine = computed(() => this.orders.items().filter((o) => o.customerId === this.customer().id).sort((a, b) => b.createdAt.localeCompare(a.createdAt)));

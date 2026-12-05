@@ -1,9 +1,11 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal, viewChild } from '@angular/core';
+import { MatPaginator } from '@angular/material/paginator';
+import { MatSort } from '@angular/material/sort';
 import { I18n } from '../../../core/i18n/i18n.service';
 import { Toast } from '../../../core/toast.service';
 import { STOCK_CATEGORIES, StockCategory, StockItem, StockLevel, StockMove, stockLevel } from '../../../domain/stock/stock';
 import { suggestedReorderQty } from '../../../domain/stock/stock-rules';
-import { Empty, Icon, KwdPipe, PageHead, Pill, PillKind, TPipe } from '../../../shared/ui';
+import { Alert, Empty, KwdPipe, MATERIAL_UI, PageHead, Pill, PillKind, TPipe, tableSource } from '../../../shared/ui';
 import { ActivityFacade } from '../../../core/activity.facade';
 import { StockHistoryModal } from './history-modal';
 import { StockItemForm } from './item-form';
@@ -15,7 +17,7 @@ type Tab = 'all' | 'low' | 'out';
 
 @Component({
   selector: 'app-stock-page',
-  imports: [PageHead, Empty, Icon, Pill, TPipe, KwdPipe, StockItemForm, StockMoveModal, StockHistoryModal],
+  imports: [...MATERIAL_UI, Alert, PageHead, Empty, Pill, TPipe, KwdPipe, StockItemForm, StockMoveModal, StockHistoryModal],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './stock.page.html',
   styleUrl: './stock.page.scss',
@@ -48,6 +50,17 @@ export default class Page {
     return this.all().filter((k) =>
       (t === 'all' || (k.active && stockLevel(k) === t)) && (!this.cat() || k.category === this.cat()) &&
       (!q || k.name.toLowerCase().includes(q) || (k.supplier ?? '').toLowerCase().includes(q)));
+  });
+
+  protected readonly cols = ['item', 'category', 'qty', 'min', 'level', 'suggest', 'value', 'actions'];
+  private readonly sort = viewChild(MatSort);
+  private readonly pager = viewChild(MatPaginator);
+  protected readonly ds = tableSource(this.list, {
+    sort: this.sort, paginator: this.pager,
+    accessors: {
+      item: (k) => k.name, category: (k) => this.i18n.t('stock.cat.' + k.category), level: (k) => stockLevel(k),
+      suggest: (k) => this.suggest(k), value: (k) => k.qty * k.cost,
+    },
   });
 
   constructor() { inject(I18n).add(MESSAGES); void this.facade.load(); }

@@ -1,7 +1,9 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal, viewChild } from '@angular/core';
+import { MatPaginator } from '@angular/material/paginator';
+import { MatSort } from '@angular/material/sort';
 import { I18n } from '../../../core/i18n/i18n.service';
 import { Toast } from '../../../core/toast.service';
-import { Empty, KwdPipe, Pill, TPipe } from '../../../shared/ui';
+import { Empty, KwdPipe, MATERIAL_UI, Pill, TPipe, tableSource } from '../../../shared/ui';
 import { CostProfile, LOW_MARGIN_PCT, costBreakdown, isLowMargin } from '../../../domain/accounting/accounting';
 import { Product } from '../../../domain/catalog/product';
 import { ProductsFacade } from '../catalog/products.facade';
@@ -12,10 +14,10 @@ type Field = 'materialCost' | 'laborCost' | 'overheadPct';
 
 @Component({
   selector: 'app-costs-tab',
-  imports: [Empty, KwdPipe, Pill, TPipe],
+  imports: [...MATERIAL_UI, Empty, KwdPipe, Pill, TPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './costs.tab.html',
-  styles: `.cell { inline-size: 7.5rem; min-block-size: 36px; text-align: end; }`,
+  styles: `.cell { inline-size: 7.5rem; } .cell input { text-align: end; }`,
 })
 export class CostsTab {
   private readonly products = inject(ProductsFacade);
@@ -35,6 +37,14 @@ export class CostsTab {
   protected readonly rows = computed(() => (this.lowOnly() ? this.all().filter((r) => r.low) : this.all()));
   protected readonly lowCount = computed(() => this.all().filter((r) => r.low).length);
 
+  protected readonly cols = ['product', 'price', 'material', 'labor', 'overhead', 'unit', 'profit', 'margin'];
+  protected readonly sort = viewChild(MatSort);
+  protected readonly pager = viewChild(MatPaginator);
+  protected readonly ds = tableSource(this.rows, {
+    sort: this.sort, paginator: this.pager,
+    accessors: { product: (r) => this.name(r.p), price: (r) => r.p.price, material: (r) => r.cp.materialCost, labor: (r) => r.cp.laborCost, overhead: (r) => r.cp.overheadPct, unit: (r) => r.b.unit, profit: (r) => r.b.profit, margin: (r) => r.b.marginPct },
+  });
+  protected readonly track = (_: number, r: { p: Product }): string => r.p.id;
   protected name(p: Product): string { return this.i18n.pick(p.name, p.nameEn); }
   protected pct(n: number): string { return this.i18n.number(n, 1) + '%'; }
   protected async edit(cp: CostProfile, field: Field, ev: Event): Promise<void> {

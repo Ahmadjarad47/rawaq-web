@@ -1,24 +1,28 @@
 <div class="stack">
   <app-page-head [title]="'nav.contacts' | t" [sub]="'contacts.sub' | t">
-    <button class="btn" type="button" (click)="exportCsv()" [disabled]="!list().length">{{ 'contacts.export' | t }}</button>
-    <button class="btn primary" type="button" (click)="openNew()"><app-icon name="plus" [size]="18" /> {{ 'contacts.new' | t }}</button>
+    <button matButton="outlined" type="button" (click)="exportCsv()" [disabled]="!list().length">{{ 'contacts.export' | t }}</button>
+    <button matButton="filled" type="button" (click)="openNew()"><mat-icon svgIcon="plus" /> {{ 'contacts.new' | t }}</button>
   </app-page-head>
 
   <div class="toolbar">
-    <input type="search" [value]="q()" (input)="q.set($any($event.target).value)" [placeholder]="'contacts.searchPh' | t" [attr.aria-label]="'common.search' | t" />
+    <mat-form-field class="search" subscriptSizing="dynamic">
+      <mat-label>{{ 'common.search' | t }}</mat-label>
+      <input matInput type="search" [value]="q()" (input)="q.set($any($event.target).value)" [placeholder]="'contacts.searchPh' | t" />
+      <mat-icon matIconSuffix svgIcon="search" />
+    </mat-form-field>
     <span class="muted">{{ 'contacts.count' | t: { n: list().length } }}</span>
   </div>
 
   @if (!all().length) {
     <div class="page"><app-empty icon="contacts" [title]="'contacts.emptyTitle' | t" [text]="'contacts.emptyText' | t">
-      <button class="btn primary" type="button" (click)="openNew()">{{ 'contacts.new' | t }}</button>
+      <button matButton="filled" type="button" (click)="openNew()">{{ 'contacts.new' | t }}</button>
     </app-empty></div>
   } @else if (!list().length) {
     <div class="page"><app-empty icon="search" [title]="'contacts.noMatchTitle' | t" [text]="'contacts.noMatchText' | t" /></div>
   } @else {
     <div class="cards">
       @for (c of list(); track c.id) {
-        <article class="card">
+        <mat-card appearance="outlined" class="card">
           <div class="who">
             <span class="av" aria-hidden="true">{{ initials(c.name) }}</span>
             <div class="grow">
@@ -30,13 +34,13 @@
           <p class="mono" dir="ltr">{{ c.phone }}</p>
           @if (c.notes) { <p class="muted note">{{ c.notes }}</p> }
           <div class="row btns">
-            <a class="btn sm" [href]="telHref(c.phone)">{{ 'contacts.call' | t }}</a>
-            <a class="btn sm wa" [href]="waHref(c.phone)" target="_blank" rel="noopener noreferrer">{{ 'contacts.whatsapp' | t }}</a>
+            <a matButton="outlined" [href]="telHref(c.phone)">{{ 'contacts.call' | t }}</a>
+            <a matButton="outlined" class="wa" [href]="waHref(c.phone)" target="_blank" rel="noopener noreferrer">{{ 'contacts.whatsapp' | t }}</a>
             <span class="grow"></span>
-            <button class="btn sm ghost" type="button" (click)="openEdit(c)">{{ 'common.edit' | t }}</button>
-            <button class="btn sm ghost danger" type="button" (click)="remove(c)">{{ 'common.delete' | t }}</button>
+            <button matButton="text" type="button" (click)="openEdit(c)">{{ 'common.edit' | t }}</button>
+            <button matButton="text" class="danger" type="button" (click)="remove(c)">{{ 'common.delete' | t }}</button>
           </div>
-        </article>
+        </mat-card>
       }
     </div>
   }

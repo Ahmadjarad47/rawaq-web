@@ -2,10 +2,10 @@
   <app-page-head [title]="'nav.quality' | t" [sub]="'quality.sub' | t" />
 
   <div class="kpis four">
-    <div class="kpi main"><small>{{ 'quality.kpi.fpy' | t }}</small><strong>{{ q.kpis().firstPassYield }}%</strong><span>{{ 'quality.kpi.fpyHint' | t }}</span></div>
-    <div class="kpi"><small>{{ 'quality.kpi.waiting' | t }}</small><strong>{{ waiting().length }}</strong></div>
-    <div class="kpi" [class.accent]="q.kpis().rejects > 0"><small>{{ 'quality.kpi.rejects' | t }}</small><strong [class.neg]="q.kpis().rejects > 0">{{ q.kpis().rejects }}</strong></div>
-    <div class="kpi"><small>{{ 'quality.kpi.reworks' | t }}</small><strong>{{ q.kpis().reworks }}</strong></div>
+    <mat-card appearance="outlined" class="kpi main"><small>{{ 'quality.kpi.fpy' | t }}</small><strong>{{ q.kpis().firstPassYield }}%</strong><span>{{ 'quality.kpi.fpyHint' | t }}</span></mat-card>
+    <mat-card appearance="outlined" class="kpi"><small>{{ 'quality.kpi.waiting' | t }}</small><strong>{{ waiting().length }}</strong></mat-card>
+    <mat-card appearance="outlined" class="kpi" [class.accent]="q.kpis().rejects > 0"><small>{{ 'quality.kpi.rejects' | t }}</small><strong [class.neg]="q.kpis().rejects > 0">{{ q.kpis().rejects }}</strong></mat-card>
+    <mat-card appearance="outlined" class="kpi"><small>{{ 'quality.kpi.reworks' | t }}</small><strong>{{ q.kpis().reworks }}</strong></mat-card>
   </div>
 
   <div class="cols">
@@ -15,29 +15,40 @@
         <app-empty icon="quality" [title]="'quality.waitingEmpty' | t" [text]="'quality.waitingEmptyText' | t" />
       } @else {
         <div class="tbl">
-          <table>
-            <thead><tr>
-              <th>{{ 'quality.order' | t }}</th><th>{{ 'quality.customer' | t }}</th><th class="num">{{ 'quality.doors' | t }}</th>
-              <th>{{ 'quality.due' | t }}</th><th>{{ 'quality.rejectCount' | t }}</th><th></th>
-            </tr></thead>
-            <tbody>
-              @for (o of waiting(); track o.id) {
-                <tr>
-                  <td class="mono"><b>{{ o.id }}</b></td>
-                  <td>{{ customer(o) }}</td>
-                  <td class="num">{{ doors(o) }}</td>
-                  <td>{{ o.dueDate | fdate }}</td>
-                  <td>@if (rejects(o.id) > 0) { <app-pill kind="bad">{{ rejects(o.id) }}</app-pill> } @else { <span class="muted">0</span> }</td>
-                  <td><button class="btn sm primary" type="button" (click)="inspecting.set(o)">{{ 'quality.inspect' | t }}</button></td>
-                </tr>
-              }
-            </tbody>
+          <table mat-table [dataSource]="waitDs" matSort #wSort="matSort">
+            <ng-container matColumnDef="order">
+              <th mat-header-cell *matHeaderCellDef mat-sort-header>{{ 'quality.order' | t }}</th>
+              <td mat-cell *matCellDef="let o" class="mono"><b>{{ o.id }}</b></td>
+            </ng-container>
+            <ng-container matColumnDef="customer">
+              <th mat-header-cell *matHeaderCellDef mat-sort-header>{{ 'quality.customer' | t }}</th>
+              <td mat-cell *matCellDef="let o">{{ customer(o) }}</td>
+            </ng-container>
+            <ng-container matColumnDef="doors">
+              <th mat-header-cell *matHeaderCellDef mat-sort-header class="num">{{ 'quality.doors' | t }}</th>
+              <td mat-cell *matCellDef="let o" class="num">{{ doors(o) }}</td>
+            </ng-container>
+            <ng-container matColumnDef="due">
+              <th mat-header-cell *matHeaderCellDef mat-sort-header>{{ 'quality.due' | t }}</th>
+              <td mat-cell *matCellDef="let o">{{ o.dueDate | fdate }}</td>
+            </ng-container>
+            <ng-container matColumnDef="rejects">
+              <th mat-header-cell *matHeaderCellDef mat-sort-header>{{ 'quality.rejectCount' | t }}</th>
+              <td mat-cell *matCellDef="let o">@if (rejects(o.id) > 0) { <app-pill kind="bad">{{ rejects(o.id) }}</app-pill> } @else { <span class="muted">0</span> }</td>
+            </ng-container>
+            <ng-container matColumnDef="actions">
+              <th mat-header-cell *matHeaderCellDef></th>
+              <td mat-cell *matCellDef="let o"><button matButton="filled" type="button" (click)="inspecting.set(o)">{{ 'quality.inspect' | t }}</button></td>
+            </ng-container>
+            <tr mat-header-row *matHeaderRowDef="waitCols"></tr>
+            <tr mat-row *matRowDef="let row; columns: waitCols"></tr>
           </table>
+          <mat-paginator #wPager [pageSizeOptions]="[10, 25, 50]" showFirstLastButtons />
         </div>
       }
     </section>
 
-    <section class="page">
+    <mat-card appearance="outlined" class="page">
       <h2>{{ 'quality.defectsByType' | t }}</h2>
       @if (topDefects().length === 0) {
         <app-empty icon="quality" [title]="'quality.noDefects' | t" [text]="'quality.noDefectsText' | t" />
@@ -52,7 +63,7 @@
           }
         </ul>
       }
-    </section>
+    </mat-card>
   </div>
 
   <section class="page flush">
@@ -61,23 +72,31 @@
       <app-empty icon="quality" [title]="'quality.historyEmpty' | t" [text]="'quality.historyEmptyText' | t" />
     } @else {
       <div class="tbl">
-        <table>
-          <thead><tr>
-            <th>{{ 'quality.date' | t }}</th><th>{{ 'quality.order' | t }}</th><th>{{ 'quality.inspector' | t }}</th>
-            <th class="num">{{ 'quality.defects' | t }}</th><th>{{ 'quality.result' | t }}</th>
-          </tr></thead>
-          <tbody>
-            @for (i of q.history(); track i.id) {
-              <tr>
-                <td>{{ i.date | fdate }}</td>
-                <td class="mono"><b>{{ i.orderId }}</b></td>
-                <td>{{ i.inspector }}</td>
-                <td class="num">{{ i.defectsCount }}</td>
-                <td><app-pill [kind]="kind(i.outcome)">{{ 'quality.outcome.' + i.outcome | t }}</app-pill></td>
-              </tr>
-            }
-          </tbody>
+        <table mat-table [dataSource]="histDs" matSort #hSort="matSort">
+          <ng-container matColumnDef="date">
+            <th mat-header-cell *matHeaderCellDef mat-sort-header>{{ 'quality.date' | t }}</th>
+            <td mat-cell *matCellDef="let i">{{ i.date | fdate }}</td>
+          </ng-container>
+          <ng-container matColumnDef="order">
+            <th mat-header-cell *matHeaderCellDef mat-sort-header>{{ 'quality.order' | t }}</th>
+            <td mat-cell *matCellDef="let i" class="mono"><b>{{ i.orderId }}</b></td>
+          </ng-container>
+          <ng-container matColumnDef="inspector">
+            <th mat-header-cell *matHeaderCellDef mat-sort-header>{{ 'quality.inspector' | t }}</th>
+            <td mat-cell *matCellDef="let i">{{ i.inspector }}</td>
+          </ng-container>
+          <ng-container matColumnDef="defects">
+            <th mat-header-cell *matHeaderCellDef mat-sort-header class="num">{{ 'quality.defects' | t }}</th>
+            <td mat-cell *matCellDef="let i" class="num">{{ i.defectsCount }}</td>
+          </ng-container>
+          <ng-container matColumnDef="result">
+            <th mat-header-cell *matHeaderCellDef mat-sort-header>{{ 'quality.result' | t }}</th>
+            <td mat-cell *matCellDef="let i"><app-pill [kind]="kind(i.outcome)">{{ 'quality.outcome.' + i.outcome | t }}</app-pill></td>
+          </ng-container>
+          <tr mat-header-row *matHeaderRowDef="histCols"></tr>
+          <tr mat-row *matRowDef="let row; columns: histCols"></tr>
         </table>
+        <mat-paginator #hPager [pageSizeOptions]="[10, 25, 50]" showFirstLastButtons />
       </div>
     }
   </section>

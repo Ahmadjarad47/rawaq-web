@@ -1,51 +1,82 @@
 <app-modal [heading]="heading()" [wide]="true" (closed)="closed.emit()">
   <div class="body">
-    @if (locked()) { <p class="alert">{{ 'purchasing.editor.readonly' | t }}</p> }
-    @if (error()) { <p class="alert bad" role="alert">{{ error() }}</p> }
+    @if (locked()) { <app-alert kind="info">{{ 'purchasing.editor.readonly' | t }}</app-alert> }
+    @if (error()) { <app-alert kind="bad">{{ error() }}</app-alert> }
     <div class="grid2">
-      <label class="field span2">{{ 'purchasing.editor.supplier' | t }}
-        <input type="text" list="po-suppliers" [value]="draft().supplier" [disabled]="locked()" (input)="patch({ supplier: str($event) })" />
-        <datalist id="po-suppliers">@for (s of suppliers(); track s) { <option [value]="s"></option> }</datalist>
-      </label>
-      <label class="field">{{ 'purchasing.editor.date' | t }}<input type="date" [value]="draft().date" [disabled]="locked()" (input)="patch({ date: str($event) })" /></label>
-      <label class="field">{{ 'purchasing.editor.expected' | t }}<input type="date" [value]="draft().expectedDate" [disabled]="locked()" (input)="patch({ expectedDate: str($event) })" /></label>
+      <mat-form-field class="span2">
+        <mat-label>{{ 'purchasing.editor.supplier' | t }}</mat-label>
+        <input matInput type="text" [matAutocomplete]="auto" [value]="draft().supplier" [disabled]="locked()" (input)="patch({ supplier: str($event) })" />
+        <mat-autocomplete #auto="matAutocomplete" (optionSelected)="patch({ supplier: $event.option.value })">
+          @for (s of supplierOptions(); track s) { <mat-option [value]="s">{{ s }}</mat-option> }
+        </mat-autocomplete>
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label>{{ 'purchasing.editor.date' | t }}</mat-label>
+        <input matInput [matDatepicker]="dp1" [value]="toDate(draft().date)" [disabled]="locked()" (dateChange)="patch({ date: fromDate($event.value) })" />
+        <mat-datepicker-toggle matIconSuffix [for]="dp1" />
+        <mat-datepicker #dp1 />
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label>{{ 'purchasing.editor.expected' | t }}</mat-label>
+        <input matInput [matDatepicker]="dp2" [value]="toDate(draft().expectedDate)" [disabled]="locked()" (dateChange)="patch({ expectedDate: fromDate($event.value) })" />
+        <mat-datepicker-toggle matIconSuffix [for]="dp2" />
+        <mat-datepicker #dp2 />
+      </mat-form-field>
     </div>
 
     <div class="lines-head">
       <h3>{{ 'purchasing.editor.lines' | t }}</h3>
-      @if (!locked()) { <button class="btn sm" type="button" (click)="addLine()"><app-icon name="plus" [size]="16" />{{ 'purchasing.editor.addLine' | t }}</button> }
+      @if (!locked()) { <button matButton="outlined" type="button" (click)="addLine()"><mat-icon svgIcon="plus" />{{ 'purchasing.editor.addLine' | t }}</button> }
     </div>
     @if (draft().lines.length === 0) {
       <p class="muted">{{ 'purchasing.editor.noLines' | t }}</p>
     } @else {
-      <div class="tbl"><table>
-        <thead><tr>
-          <th>{{ 'purchasing.editor.item' | t }}</th><th>{{ 'purchasing.editor.qty' | t }}</th><th>{{ 'purchasing.editor.unitCost' | t }}</th><th class="num">{{ 'purchasing.editor.lineTotal' | t }}</th>@if (!locked()) { <th></th> }
-        </tr></thead>
-        <tbody>
-          @for (l of draft().lines; track $index) {
-            <tr>
-              <td>
-                @if (locked()) { {{ itemName(l.itemId) }} } @else {
-                  <select class="item" [attr.aria-label]="'purchasing.editor.item' | t" (change)="setItem($index, str($event))">
-                    @for (k of stock.items(); track k.id) { <option [value]="k.id" [selected]="k.id === l.itemId">{{ k.name }} ({{ k.unit }})</option> }
-                  </select>
-                }
-              </td>
-              <td><input class="cell" type="number" min="0" step="1" [value]="l.qty" [disabled]="locked()" [attr.aria-label]="'purchasing.editor.qty' | t" (change)="setLine($index, { qty: num($event) })" /> <small class="muted">{{ unit(l.itemId) }}</small></td>
-              <td><input class="cell" type="number" min="0" step="0.001" [value]="l.unitCost" [disabled]="locked()" [attr.aria-label]="'purchasing.editor.unitCost' | t" (change)="setLine($index, { unitCost: num($event) })" /></td>
-              <td class="num"><b>{{ l.qty * l.unitCost | kwd }}</b></td>
-              @if (!locked()) { <td><button class="icon-btn" type="button" (click)="removeLine($index)" [attr.aria-label]="'common.delete' | t"><app-icon name="close" [size]="16" /></button></td> }
-            </tr>
-          }
-        </tbody>
+      <div class="tbl"><table mat-table [dataSource]="draft().lines" [trackBy]="byIndex">
+        <ng-container matColumnDef="item">
+          <th mat-header-cell *matHeaderCellDef>{{ 'purchasing.editor.item' | t }}</th>
+          <td mat-cell *matCellDef="let l; let i = index">
+            @if (locked()) { {{ itemName(l.itemId) }} } @else {
+              <mat-form-field class="item" subscriptSizing="dynamic">
+                <mat-select [value]="l.itemId" [aria-label]="'purchasing.editor.item' | t" (selectionChange)="setItem(i, $event.value)">
+                  @for (k of stock.items(); track k.id) { <mat-option [value]="k.id">{{ k.name }} ({{ k.unit }})</mat-option> }
+                </mat-select>
+              </mat-form-field>
+            }
+          </td>
+        </ng-container>
+        <ng-container matColumnDef="qty">
+          <th mat-header-cell *matHeaderCellDef>{{ 'purchasing.editor.qty' | t }}</th>
+          <td mat-cell *matCellDef="let l; let i = index">
+            <mat-form-field class="cell" subscriptSizing="dynamic"><input matInput type="number" min="0" step="1" [value]="l.qty" [disabled]="locked()" [attr.aria-label]="'purchasing.editor.qty' | t" (change)="setLine(i, { qty: num($event) })" /></mat-form-field>
+            <small class="muted">{{ unit(l.itemId) }}</small>
+          </td>
+        </ng-container>
+        <ng-container matColumnDef="unitCost">
+          <th mat-header-cell *matHeaderCellDef>{{ 'purchasing.editor.unitCost' | t }}</th>
+          <td mat-cell *matCellDef="let l; let i = index">
+            <mat-form-field class="cell" subscriptSizing="dynamic"><input matInput type="number" min="0" step="0.001" [value]="l.unitCost" [disabled]="locked()" [attr.aria-label]="'purchasing.editor.unitCost' | t" (change)="setLine(i, { unitCost: num($event) })" /></mat-form-field>
+          </td>
+        </ng-container>
+        <ng-container matColumnDef="total">
+          <th mat-header-cell *matHeaderCellDef class="num">{{ 'purchasing.editor.lineTotal' | t }}</th>
+          <td mat-cell *matCellDef="let l" class="num"><b>{{ l.qty * l.unitCost | kwd }}</b></td>
+        </ng-container>
+        <ng-container matColumnDef="del">
+          <th mat-header-cell *matHeaderCellDef></th>
+          <td mat-cell *matCellDef="let l; let i = index"><button matIconButton type="button" (click)="removeLine(i)" [attr.aria-label]="'common.delete' | t"><mat-icon svgIcon="close" /></button></td>
+        </ng-container>
+        <tr mat-header-row *matHeaderRowDef="cols()"></tr>
+        <tr mat-row *matRowDef="let row; columns: cols()"></tr>
       </table></div>
     }
-    <label class="field">{{ 'purchasing.editor.notes' | t }}<textarea rows="2" [value]="draft().notes ?? ''" [disabled]="locked()" (input)="patch({ notes: str($event) })"></textarea></label>
+    <mat-form-field>
+      <mat-label>{{ 'purchasing.editor.notes' | t }}</mat-label>
+      <textarea matInput cdkTextareaAutosize cdkAutosizeMinRows="2" [value]="draft().notes ?? ''" [disabled]="locked()" (input)="patch({ notes: str($event) })"></textarea>
+    </mat-form-field>
     <p class="total">{{ 'common.total' | t }}: <b>{{ total() | kwd }}</b></p>
   </div>
   <ng-container foot>
-    <button class="btn" type="button" (click)="closed.emit()">{{ (locked() ? 'common.close' : 'common.cancel') | t }}</button>
-    @if (!locked()) { <button class="btn primary" type="button" (click)="save()">{{ 'common.save' | t }}</button> }
+    <button matButton="outlined" type="button" (click)="closed.emit()">{{ (locked() ? 'common.close' : 'common.cancel') | t }}</button>
+    @if (!locked()) { <button matButton="filled" type="button" (click)="save()">{{ 'common.save' | t }}</button> }
   </ng-container>
 </app-modal>

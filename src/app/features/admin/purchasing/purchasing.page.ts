@@ -1,8 +1,10 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal, viewChild } from '@angular/core';
+import { MatPaginator } from '@angular/material/paginator';
+import { MatSort } from '@angular/material/sort';
 import { I18n } from '../../../core/i18n/i18n.service';
 import { Toast } from '../../../core/toast.service';
 import { ActivityFacade } from '../../../core/activity.facade';
-import { Confirm, Empty, Icon, KwdPipe, FDatePipe, PageHead, Pill, PillKind, TPipe } from '../../../shared/ui';
+import { Confirm, Empty, KwdPipe, FDatePipe, MATERIAL_UI, PageHead, Pill, PillKind, TPipe, tableSource } from '../../../shared/ui';
 import { PO_STATUSES, PoStatus, PurchaseOrder, Shortage, mergeShortages, nextPoId, poTotal, reorderQty, suggestPurchaseOrders, suppliersOf } from '../../../domain/purchasing/purchase-order';
 import { today, addDays } from '../../../domain/shared/dates';
 import { StockFacade } from '../stock/stock.facade';
@@ -17,9 +19,10 @@ const KIND: Record<PoStatus, PillKind> = { draft: 'neutral', sent: 'info', recei
 
 @Component({
   selector: 'app-purchasing-page',
-  imports: [Empty, FDatePipe, Icon, KwdPipe, PageHead, Pill, PoEditor, TPipe],
+  imports: [...MATERIAL_UI, Empty, FDatePipe, KwdPipe, PageHead, Pill, PoEditor, TPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './purchasing.page.html',
+  styleUrl: './purchasing.page.scss',
 })
 export default class Page {
   private readonly pos = inject(PurchasingFacade);
@@ -42,6 +45,14 @@ export default class Page {
   protected readonly draftCount = computed(() => this.pos.items().filter((p) => p.status === 'draft').length);
   protected readonly openValue = this.pos.openValue;
   protected readonly supplierCount = computed(() => suppliersOf(this.stock.items()).length);
+
+  protected readonly cols = ['id', 'supplier', 'date', 'expected', 'lines', 'total', 'status', 'actions'];
+  private readonly sort = viewChild(MatSort);
+  private readonly pager = viewChild(MatPaginator);
+  protected readonly ds = tableSource(this.list, {
+    sort: this.sort, paginator: this.pager,
+    accessors: { supplier: (p) => this.supplier(p), expected: (p) => p.expectedDate, lines: (p) => p.lines.length, total: (p) => poTotal(p) },
+  });
 
   constructor() {
     inject(I18n).add(MESSAGES);

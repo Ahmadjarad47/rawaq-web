@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal } from '@angular/core';
 import { Router } from '@angular/router';
-import { Icon, PageHead, TPipe } from '../../../shared/ui';
+import { MATERIAL_UI, PageHead, TPipe } from '../../../shared/ui';
 import { AuditTab } from './audit-tab';
 import { RolesTab } from './roles-tab';
 import { SessionsTab } from './sessions-tab';
@@ -13,26 +13,30 @@ type PageTab = 'users' | 'roles' | 'audit' | 'sessions';
 
 @Component({
   selector: 'app-users-page',
-  imports: [PageHead, TPipe, Icon, UsersTab, RolesTab, AuditTab, SessionsTab, UserForm, UserDetail],
+  imports: [PageHead, TPipe, ...MATERIAL_UI, UsersTab, RolesTab, AuditTab, SessionsTab, UserForm, UserDetail],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './users.shared.scss',
   template: `
     <div class="stack">
       <app-page-head [title]="'nav.users' | t" [sub]="'users.sub' | t" />
       @if (!selfOnly()) {
-        <div class="tabs" role="tablist">
+        <mat-tab-group [selectedIndex]="tabIndex()" (selectedIndexChange)="tab.set(tabs[$event].id)" animationDuration="0ms" [mat-stretch-tabs]="false" [attr.aria-label]="'nav.users' | t">
           @for (t of tabs; track t.id) {
-            <button class="tab" [class.on]="tab() === t.id" type="button" role="tab" [attr.aria-selected]="tab() === t.id" (click)="tab.set(t.id)">
-              <app-icon [name]="t.icon" [size]="16" /> {{ 'users.tab.' + t.id | t }}<b>{{ counts()[t.id] }}</b>
-            </button>
+            <mat-tab>
+              <ng-template mat-tab-label><mat-icon [svgIcon]="t.icon" /> {{ 'users.tab.' + t.id | t }}<b class="tab-n">{{ counts()[t.id] }}</b></ng-template>
+              <ng-template matTabContent>
+                <div class="tab-body">
+                  @switch (t.id) {
+                    @case ('users') { <app-users-tab (open)="detailId.set($event)" (edit)="editUser($event, false)" (create)="formUser.set(null)" /> }
+                    @case ('roles') { <app-roles-tab /> }
+                    @case ('audit') { <app-audit-tab /> }
+                    @case ('sessions') { <app-sessions-tab /> }
+                  }
+                </div>
+              </ng-template>
+            </mat-tab>
           }
-        </div>
-        @switch (tab()) {
-          @case ('users') { <app-users-tab (open)="detailId.set($event)" (edit)="editUser($event, false)" (create)="formUser.set(null)" /> }
-          @case ('roles') { <app-roles-tab /> }
-          @case ('audit') { <app-audit-tab /> }
-          @case ('sessions') { <app-sessions-tab /> }
-        }
+        </mat-tab-group>
       }
     </div>
 
@@ -53,6 +57,7 @@ export default class Page {
     { id: 'users', icon: 'users' }, { id: 'roles', icon: 'shield' }, { id: 'audit', icon: 'history' }, { id: 'sessions', icon: 'lock' },
   ];
   protected readonly tab = signal<PageTab>('users');
+  protected readonly tabIndex = computed(() => this.tabs.findIndex((t) => t.id === this.tab()));
   protected readonly detailId = signal<string | null>(null);
   /** undefined = form closed, null = new user, string = editing that user id */
   protected readonly formUser = signal<string | null | undefined>(undefined);

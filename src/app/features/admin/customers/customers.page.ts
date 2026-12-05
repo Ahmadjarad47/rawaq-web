@@ -1,7 +1,9 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal, viewChild } from '@angular/core';
 import { I18n } from '../../../core/i18n/i18n.service';
 import { Toast } from '../../../core/toast.service';
-import { Confirm, Empty, Icon, KwdPipe, PageHead, Pill, TPipe } from '../../../shared/ui';
+import { MatPaginator } from '@angular/material/paginator';
+import { MatSort } from '@angular/material/sort';
+import { Alert, Confirm, Empty, KwdPipe, MATERIAL_UI, PageHead, Pill, TPipe, tableSource } from '../../../shared/ui';
 import { CUSTOMER_TYPES, Customer, CustomerType } from '../../../domain/customers/customer';
 import { CustomerStats, customerHasOrders, customerStats } from '../../../domain/orders/order';
 import { OrdersFacade } from '../orders/orders.facade';
@@ -12,10 +14,10 @@ import { CustomerDetail } from './customer-detail';
 
 @Component({
   selector: 'app-customers-page',
-  imports: [PageHead, TPipe, KwdPipe, Icon, Pill, Empty, CustomerForm, CustomerDetail],
+  imports: [PageHead, TPipe, KwdPipe, Alert, Pill, Empty, CustomerForm, CustomerDetail, ...MATERIAL_UI],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './customers.page.html',
-  styles: '.neg { color: var(--bad); }',
+  styles: '.neg { color: var(--bad); } .toolbar .grow-field { flex: 1 1 14rem; min-inline-size: 0; } td .row { justify-content: flex-end; }',
 })
 export default class CustomersPage {
   private readonly toast = inject(Toast);
@@ -38,6 +40,16 @@ export default class CustomersPage {
     return this.facade.items()
       .filter((c) => (t === 'all' || c.type === t) && (!s || [c.name, c.phone, c.city ?? '', c.email ?? ''].some((x) => x.toLowerCase().includes(s))))
       .map((c) => ({ c, s: customerStats(all, c.id) }));
+  });
+  protected readonly cols = ['name', 'type', 'phone', 'city', 'orders', 'total', 'paid', 'out', 'status', 'act'];
+  private readonly sort = viewChild(MatSort);
+  private readonly pager = viewChild(MatPaginator);
+  protected readonly ds = tableSource(this.rows, {
+    sort: this.sort, paginator: this.pager,
+    accessors: {
+      name: (r) => r.c.name, type: (r) => r.c.type, phone: (r) => r.c.phone, city: (r) => r.c.city ?? '', orders: (r) => r.s.orders,
+      total: (r) => r.s.total, paid: (r) => r.s.paid, out: (r) => r.s.outstanding, status: (r) => r.c.status,
+    },
   });
   protected readonly detail = computed(() => this.facade.byId(this.detailId() ?? undefined));
   protected readonly editing = computed(() => { const f = this.form(); return f && f !== 'new' ? f : undefined; });

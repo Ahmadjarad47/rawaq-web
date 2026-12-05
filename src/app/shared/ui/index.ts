@@ -6,3 +6,6 @@ export * from './page-head';
 export * from './confirm';
 export * from '../pipes/t.pipe';
 export * from '../pipes/kwd.pipe';
+export * from './alert';
+export * from './material';
+export * from './data-table';

@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 
-const PATHS: Record<string, string> = {
+export const ICON_PATHS: Record<string, string> = {
   dashboard: 'M3 3h8v8H3zM13 3h8v5h-8zM13 10h8v11h-8zM3 13h8v8H3z',
   orders: 'M9 2h6v4H9zM9 4H6a1 1 0 0 0-1 1v15a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V5a1 1 0 0 0-1-1h-3M9 12h6M9 16h4',
   customers: 'M16 11a4 4 0 1 0-8 0 4 4 0 0 0 8 0zM4 21c0-4 3.6-6 8-6s8 2 8 6',
@@ -32,6 +32,7 @@ const PATHS: Record<string, string> = {
   logout: 'M9 3H5a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h4M16 8l4 4-4 4M20 12H9',
   history: 'M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3 2',
   download: 'M12 3v12M7 11l5 5 5-5M4 20h16',
+  'chevron-down': 'M6 9l6 6 6-6',
   cube: 'M12 2.5l8.5 4.7v9.6L12 21.5l-8.5-4.7V7.2zM3.8 7.4L12 12l8.2-4.6M12 12v9.2',
 };
 
@@ -44,5 +45,5 @@ const PATHS: Record<string, string> = {
 export class Icon {
   readonly name = input.required<string>();
   readonly size = input(20);
-  protected readonly d = computed(() => PATHS[this.name()] ?? '');
+  protected readonly d = computed(() => ICON_PATHS[this.name()] ?? '');
 }

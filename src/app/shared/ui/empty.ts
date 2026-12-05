@@ -1,11 +1,12 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
-import { Icon } from './icon';
+import { MatIconModule } from '@angular/material/icon';
 
 @Component({
   selector: 'app-empty',
-  imports: [Icon],
+  imports: [MatIconModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `<div class="empty"><div class="ei"><app-icon [name]="icon()" [size]="26" /></div><b>{{ title() }}</b><p>{{ text() }}</p><ng-content /></div>`,
+  template: `<div class="empty"><div class="ei"><mat-icon [svgIcon]="icon()" /></div><b>{{ title() }}</b><p>{{ text() }}</p><ng-content /></div>`,
+  styles: `.ei mat-icon { inline-size: 26px; block-size: 26px; }`,
 })
 export class Empty {
   readonly icon = input('orders');

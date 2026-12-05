@@ -3,32 +3,45 @@
     <div class="page"><app-empty icon="accounting" [title]="'accounting.aging.empty' | t" [text]="'accounting.aging.emptyText' | t" /></div>
   } @else {
     <div class="kpis four">
-      <div class="kpi main"><small>{{ 'accounting.aging.outstanding' | t }}</small><strong>{{ totals().total | kwd }}</strong><span>{{ 'accounting.aging.customers' | t: { n: rows().length } }}</span></div>
-      <div class="kpi"><small>{{ 'accounting.aging.b30' | t }}</small><strong>{{ totals().b30 | kwd }}</strong></div>
-      <div class="kpi"><small>{{ 'accounting.aging.b60' | t }}</small><strong>{{ totals().b60 | kwd }}</strong></div>
-      <div class="kpi accent"><small>{{ 'accounting.aging.b90' | t }}</small><strong [class.neg]="totals().b90 > 0">{{ totals().b90 | kwd }}</strong></div>
+      <mat-card appearance="outlined" class="kpi main"><small>{{ 'accounting.aging.outstanding' | t }}</small><strong>{{ totals().total | kwd }}</strong><span>{{ 'accounting.aging.customers' | t: { n: rows().length } }}</span></mat-card>
+      <mat-card appearance="outlined" class="kpi"><small>{{ 'accounting.aging.b30' | t }}</small><strong>{{ totals().b30 | kwd }}</strong></mat-card>
+      <mat-card appearance="outlined" class="kpi"><small>{{ 'accounting.aging.b60' | t }}</small><strong>{{ totals().b60 | kwd }}</strong></mat-card>
+      <mat-card appearance="outlined" class="kpi accent"><small>{{ 'accounting.aging.b90' | t }}</small><strong [class.neg]="totals().b90 > 0">{{ totals().b90 | kwd }}</strong></mat-card>
     </div>
     <section class="page flush">
-      <div class="tbl"><table>
-        <thead><tr>
-          <th>{{ 'accounting.aging.customer' | t }}</th><th class="num">{{ 'accounting.aging.b30' | t }}</th><th class="num">{{ 'accounting.aging.b60' | t }}</th>
-          <th class="num">{{ 'accounting.aging.b90' | t }}</th><th class="num">{{ 'accounting.aging.total' | t }}</th>
-        </tr></thead>
-        <tbody>
-          @for (r of rows(); track r.customerId) {
-            <tr>
-              <td><b>{{ name(r.customerId) }}</b></td>
-              <td class="num">{{ r.b30 | kwd }}</td><td class="num">{{ r.b60 | kwd }}</td>
-              <td class="num" [class.neg]="r.b90 > 0">{{ r.b90 | kwd }}</td><td class="num"><b>{{ r.total | kwd }}</b></td>
-            </tr>
-          }
-          <tr>
-            <td><b>{{ 'accounting.aging.total' | t }}</b></td>
-            <td class="num"><b>{{ totals().b30 | kwd }}</b></td><td class="num"><b>{{ totals().b60 | kwd }}</b></td>
-            <td class="num"><b>{{ totals().b90 | kwd }}</b></td><td class="num"><b>{{ totals().total | kwd }}</b></td>
-          </tr>
-        </tbody>
-      </table></div>
+      <div class="tbl">
+        <table mat-table [dataSource]="ds" matSort>
+          <ng-container matColumnDef="customer">
+            <th mat-header-cell *matHeaderCellDef mat-sort-header>{{ 'accounting.aging.customer' | t }}</th>
+            <td mat-cell *matCellDef="let r"><b>{{ name(r.customerId) }}</b></td>
+            <td mat-footer-cell *matFooterCellDef><b>{{ 'accounting.aging.total' | t }}</b></td>
+          </ng-container>
+          <ng-container matColumnDef="b30">
+            <th mat-header-cell *matHeaderCellDef mat-sort-header class="num">{{ 'accounting.aging.b30' | t }}</th>
+            <td mat-cell *matCellDef="let r" class="num">{{ r.b30 | kwd }}</td>
+            <td mat-footer-cell *matFooterCellDef class="num"><b>{{ totals().b30 | kwd }}</b></td>
+          </ng-container>
+          <ng-container matColumnDef="b60">
+            <th mat-header-cell *matHeaderCellDef mat-sort-header class="num">{{ 'accounting.aging.b60' | t }}</th>
+            <td mat-cell *matCellDef="let r" class="num">{{ r.b60 | kwd }}</td>
+            <td mat-footer-cell *matFooterCellDef class="num"><b>{{ totals().b60 | kwd }}</b></td>
+          </ng-container>
+          <ng-container matColumnDef="b90">
+            <th mat-header-cell *matHeaderCellDef mat-sort-header class="num">{{ 'accounting.aging.b90' | t }}</th>
+            <td mat-cell *matCellDef="let r" class="num" [class.neg]="r.b90 > 0">{{ r.b90 | kwd }}</td>
+            <td mat-footer-cell *matFooterCellDef class="num"><b>{{ totals().b90 | kwd }}</b></td>
+          </ng-container>
+          <ng-container matColumnDef="total">
+            <th mat-header-cell *matHeaderCellDef mat-sort-header class="num">{{ 'accounting.aging.total' | t }}</th>
+            <td mat-cell *matCellDef="let r" class="num"><b>{{ r.total | kwd }}</b></td>
+            <td mat-footer-cell *matFooterCellDef class="num"><b>{{ totals().total | kwd }}</b></td>
+          </ng-container>
+          <tr mat-header-row *matHeaderRowDef="cols"></tr>
+          <tr mat-row *matRowDef="let row; columns: cols"></tr>
+          <tr mat-footer-row *matFooterRowDef="cols"></tr>
+        </table>
+        <mat-paginator [pageSizeOptions]="[10, 25, 50]" showFirstLastButtons />
+      </div>
     </section>
   }
 </div>

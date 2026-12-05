@@ -1,5 +1,7 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { Empty, FDatePipe, PageHead, Pill, TPipe } from '../../../shared/ui';
+import { ChangeDetectionStrategy, Component, computed, inject, signal, viewChild } from '@angular/core';
+import { MatPaginator } from '@angular/material/paginator';
+import { MatSort } from '@angular/material/sort';
+import { Alert, Empty, FDatePipe, MATERIAL_UI, PageHead, Pill, TPipe, tableSource } from '../../../shared/ui';
 import { I18n } from '../../../core/i18n/i18n.service';
 import { Toast } from '../../../core/toast.service';
 import { ActivityFacade } from '../../../core/activity.facade';
@@ -14,7 +16,7 @@ import { StationEditor } from './station-editor';
 
 @Component({
   selector: 'app-production-page',
-  imports: [PageHead, TPipe, Empty, Pill, FDatePipe, StationEditor],
+  imports: [...MATERIAL_UI, Alert, PageHead, TPipe, Empty, Pill, FDatePipe, StationEditor],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './production.page.html',
   styleUrl: './production.page.scss',
@@ -36,6 +38,15 @@ export default class Page {
     const set = new Set<string>();
     for (const l of this.load()) for (const d of l.days) if (d.over) set.add(d.date);
     return set.size;
+  });
+
+  protected readonly boardCols = computed(() => ['station', ...this.days()]);
+  protected readonly cols = ['order', 'customer', 'doors', 'due', 'eta', 'progress', 'actions'];
+  protected readonly sort = viewChild(MatSort);
+  protected readonly pager = viewChild(MatPaginator);
+  protected readonly ds = tableSource(this.queue, {
+    sort: this.sort, paginator: this.pager,
+    accessors: { order: (r) => r.orderId, customer: (r) => this.customer(r.orderId), due: (r) => r.dueDate, eta: (r) => r.etaDate },
   });
 
   constructor() {

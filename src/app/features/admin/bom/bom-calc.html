@@ -1,58 +1,73 @@
 <div class="stack">
   <div class="toolbar">
-    <div class="seg" role="group">
-      <button type="button" [class.on]="mode() === 'qty'" (click)="mode.set('qty')">{{ 'bom.calc.mode.qty' | t }}</button>
-      <button type="button" [class.on]="mode() === 'order'" (click)="mode.set('order')">{{ 'bom.calc.mode.order' | t }}</button>
-    </div>
+    <mat-button-toggle-group [value]="mode()" (change)="mode.set($event.value)" hideSingleSelectionIndicator [aria-label]="'bom.calc.mode.qty' | t">
+      <mat-button-toggle value="qty">{{ 'bom.calc.mode.qty' | t }}</mat-button-toggle>
+      <mat-button-toggle value="order">{{ 'bom.calc.mode.order' | t }}</mat-button-toggle>
+    </mat-button-toggle-group>
     @if (mode() === 'qty') {
-      <label class="field grow">{{ 'bom.product' | t }}
-        <select (change)="setProduct(val($event))">
-          @for (p of products.items(); track p.id) { <option [value]="p.id" [selected]="p.id === pid()">{{ pname(p) }}</option> }
-        </select>
-      </label>
-      <label class="field qty">{{ 'bom.calc.qty' | t }}<input type="number" min="1" step="1" [value]="qty()" (input)="setQty($event)" /></label>
+      <mat-form-field class="grow" subscriptSizing="dynamic">
+        <mat-label>{{ 'bom.product' | t }}</mat-label>
+        <mat-select [value]="pid()" (selectionChange)="setProduct($event.value)">
+          @for (p of products.items(); track p.id) { <mat-option [value]="p.id">{{ pname(p) }}</mat-option> }
+        </mat-select>
+      </mat-form-field>
+      <mat-form-field class="qty" subscriptSizing="dynamic">
+        <mat-label>{{ 'bom.calc.qty' | t }}</mat-label>
+        <input matInput type="number" min="1" step="1" [value]="qty()" (input)="setQty($event)" />
+      </mat-form-field>
     } @else {
-      <label class="field grow">{{ 'bom.calc.order' | t }}
-        <select (change)="setOrder(val($event))">
-          @for (o of orders.active(); track o.id) { <option [value]="o.id" [selected]="o.id === oid()">{{ o.id }} — {{ o.site }}</option> }
-          @empty { <option value="">{{ 'bom.calc.noOrders' | t }}</option> }
-        </select>
-      </label>
+      <mat-form-field class="grow" subscriptSizing="dynamic">
+        <mat-label>{{ 'bom.calc.order' | t }}</mat-label>
+        <mat-select [value]="oid()" (selectionChange)="setOrder($event.value)">
+          @for (o of orders.active(); track o.id) { <mat-option [value]="o.id">{{ o.id }} — {{ o.site }}</mat-option> }
+          @empty { <mat-option value="" disabled>{{ 'bom.calc.noOrders' | t }}</mat-option> }
+        </mat-select>
+      </mat-form-field>
     }
   </div>
 
-  @if (missing()) { <p class="alert">{{ 'bom.calc.missing' | t: { names: missing() } }}</p> }
+  @if (missing()) { <app-alert kind="info">{{ 'bom.calc.missing' | t: { names: missing() } }}</app-alert> }
 
   @if (rows().length === 0) {
     <div class="page"><app-empty icon="bom" [title]="'bom.calc.empty' | t" [text]="'bom.calc.emptyText' | t" /></div>
   } @else {
     <div class="kpis four">
-      <div class="kpi main"><small>{{ 'bom.calc.totalCost' | t }}</small><strong>{{ totalCost() | kwd }}</strong></div>
-      <div class="kpi" [class.accent]="shortCount() > 0"><small>{{ 'bom.calc.shortCount' | t }}</small><strong>{{ shortCount() }}</strong></div>
-      <div class="kpi"><small>{{ 'bom.calc.minutes' | t }}</small><strong>{{ i18n.number(hours(), 1) }}</strong></div>
-      <div class="kpi">
-        @if (shortCount() > 0) { <a class="btn primary" routerLink="/admin/purchasing">{{ 'bom.calc.goBuy' | t }}</a> }
-        @else { <p class="alert ok">{{ 'bom.calc.allOk' | t }}</p> }
-      </div>
+      <mat-card appearance="outlined" class="kpi main"><small>{{ 'bom.calc.totalCost' | t }}</small><strong>{{ totalCost() | kwd }}</strong></mat-card>
+      <mat-card appearance="outlined" class="kpi" [class.accent]="shortCount() > 0"><small>{{ 'bom.calc.shortCount' | t }}</small><strong>{{ shortCount() }}</strong></mat-card>
+      <mat-card appearance="outlined" class="kpi"><small>{{ 'bom.calc.minutes' | t }}</small><strong>{{ i18n.number(hours(), 1) }}</strong></mat-card>
+      <mat-card appearance="outlined" class="kpi">
+        @if (shortCount() > 0) { <a matButton="filled" routerLink="/admin/purchasing">{{ 'bom.calc.goBuy' | t }}</a> }
+        @else { <app-alert kind="ok">{{ 'bom.calc.allOk' | t }}</app-alert> }
+      </mat-card>
     </div>
-    <section class="page flush"><div class="tbl"><table>
-      <thead><tr>
-        <th>{{ 'bom.col.item' | t }}</th><th class="num">{{ 'bom.calc.required' | t }}</th><th class="num">{{ 'bom.calc.onHand' | t }}</th>
-        <th class="num">{{ 'bom.calc.shortage' | t }}</th><th class="num">{{ 'bom.calc.cost' | t }}</th>
-      </tr></thead>
-      <tbody>
-        @for (r of rows(); track r.itemId) {
-          <tr [class.short]="r.shortage > 0">
-            <td><b>{{ item(r.itemId)?.name ?? r.itemId }}</b> <small class="muted">{{ item(r.itemId)?.unit }}</small></td>
-            <td class="num">{{ i18n.number(r.required, 1) }}</td>
-            <td class="num">{{ i18n.number(r.onHand, 1) }}</td>
-            <td class="num">
-              @if (r.shortage > 0) { <app-pill kind="bad">{{ i18n.number(r.shortage, 1) }}</app-pill> } @else { <app-pill kind="ok">{{ 'bom.calc.ok' | t }}</app-pill> }
-            </td>
-            <td class="num">{{ r.cost | kwd }}</td>
-          </tr>
-        }
-      </tbody>
-    </table></div></section>
+    <section class="page flush"><div class="tbl">
+      <table mat-table [dataSource]="ds" matSort>
+        <ng-container matColumnDef="item">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header>{{ 'bom.col.item' | t }}</th>
+          <td mat-cell *matCellDef="let r"><b>{{ item(r.itemId)?.name ?? r.itemId }}</b> <small class="muted">{{ item(r.itemId)?.unit }}</small></td>
+        </ng-container>
+        <ng-container matColumnDef="required">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header class="num">{{ 'bom.calc.required' | t }}</th>
+          <td mat-cell *matCellDef="let r" class="num">{{ i18n.number(r.required, 1) }}</td>
+        </ng-container>
+        <ng-container matColumnDef="onHand">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header class="num">{{ 'bom.calc.onHand' | t }}</th>
+          <td mat-cell *matCellDef="let r" class="num">{{ i18n.number(r.onHand, 1) }}</td>
+        </ng-container>
+        <ng-container matColumnDef="shortage">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header class="num">{{ 'bom.calc.shortage' | t }}</th>
+          <td mat-cell *matCellDef="let r" class="num">
+            @if (r.shortage > 0) { <app-pill kind="bad">{{ i18n.number(r.shortage, 1) }}</app-pill> } @else { <app-pill kind="ok">{{ 'bom.calc.ok' | t }}</app-pill> }
+          </td>
+        </ng-container>
+        <ng-container matColumnDef="cost">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header class="num">{{ 'bom.calc.cost' | t }}</th>
+          <td mat-cell *matCellDef="let r" class="num">{{ r.cost | kwd }}</td>
+        </ng-container>
+        <tr mat-header-row *matHeaderRowDef="cols"></tr>
+        <tr mat-row *matRowDef="let row; columns: cols" [class.short]="row.shortage > 0"></tr>
+      </table>
+      <mat-paginator [pageSizeOptions]="[10, 25, 50]" showFirstLastButtons />
+    </div></section>
   }
 </div>

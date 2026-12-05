@@ -1,5 +1,5 @@
 import { IsoDate } from '../shared/dates';
-import { DoorFamily, DoorType } from '../catalog/product';
+import { FamilyId as DoorFamily, DoorType } from '../catalog/product';
 
 export type QuoteStatus = 'new' | 'contacted' | 'converted' | 'lost';
 export const QUOTE_STATUSES: QuoteStatus[] = ['new', 'contacted', 'converted', 'lost'];

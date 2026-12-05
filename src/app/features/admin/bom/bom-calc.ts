@@ -1,7 +1,9 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal, viewChild } from '@angular/core';
+import { MatPaginator } from '@angular/material/paginator';
+import { MatSort } from '@angular/material/sort';
 import { RouterLink } from '@angular/router';
 import { I18n } from '../../../core/i18n/i18n.service';
-import { Empty, KwdPipe, Pill, TPipe } from '../../../shared/ui';
+import { Alert, Empty, KwdPipe, MATERIAL_UI, Pill, TPipe, tableSource } from '../../../shared/ui';
 import { DemandLine, processTotal, productsWithoutBom } from '../../../domain/bom/bom';
 import { ProductsFacade } from '../catalog/products.facade';
 import { StockFacade } from '../stock/stock.facade';
@@ -10,7 +12,7 @@ import { BomFacade } from './bom.facade';
 
 @Component({
   selector: 'app-bom-calc',
-  imports: [Empty, KwdPipe, Pill, RouterLink, TPipe],
+  imports: [...MATERIAL_UI, Alert, Empty, KwdPipe, Pill, RouterLink, TPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './bom-calc.html',
   styleUrl: './bom-calc.scss',
@@ -43,9 +45,16 @@ export class BomCalc {
     return mins / 60;
   });
 
+  protected readonly cols = ['item', 'required', 'onHand', 'shortage', 'cost'];
+  private readonly sort = viewChild(MatSort);
+  private readonly pager = viewChild(MatPaginator);
+  protected readonly ds = tableSource(this.rows, {
+    sort: this.sort, paginator: this.pager,
+    accessors: { item: (r) => this.item(r.itemId)?.name ?? r.itemId },
+  });
+
   protected item(id: string) { return this.stock.byId(id); }
   protected pname(p: { name: string; nameEn: string }): string { return this.i18n.pick(p.name, p.nameEn); }
-  protected val(e: Event): string { return (e.target as HTMLSelectElement).value; }
   protected setQty(e: Event): void { this.qty.set(Math.max(0, Math.floor(+(e.target as HTMLInputElement).value || 0))); }
   protected setProduct(v: string): void { this.productSel.set(v); }
   protected setOrder(v: string): void { this.orderSel.set(v); }

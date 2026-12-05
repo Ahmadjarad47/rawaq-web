@@ -12,9 +12,9 @@
 .mini { border: 1px solid var(--line); border-radius: 10px; background: var(--card); }
 .mini table { font-size: .88rem; }
 .how { display: flex; gap: .45rem; align-items: flex-start; color: var(--mut); font-size: .82rem; }
-.how app-icon { color: var(--brass); margin-block-start: .15rem; }
+.how mat-icon { color: var(--brass); margin-block-start: .15rem; flex: none; inline-size: 16px; block-size: 16px; }
 .quick { display: flex; gap: .45rem; flex-wrap: wrap; }
-.quick .tab:hover { border-color: var(--brass); }
-.quick .tab:disabled { opacity: .5; cursor: not-allowed; }
-.composer { display: flex; gap: .6rem; }
-.composer input { flex: 1; }
+.composer { display: flex; gap: .6rem; align-items: center; }
+.composer mat-form-field { flex: 1; }
+.send { transform: rotate(-90deg); }
+:host-context([dir=rtl]) .send { transform: rotate(90deg); }

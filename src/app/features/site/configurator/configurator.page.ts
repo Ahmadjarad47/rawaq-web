@@ -2,7 +2,7 @@ import { isPlatformBrowser } from '@angular/common';
 import { ChangeDetectionStrategy, Component, ElementRef, PLATFORM_ID, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { I18n } from '../../../core/i18n/i18n.service';
-import { DOOR_COLORS, DOOR_FAMILIES, DoorFamily, DoorType, Product } from '../../../domain/catalog/product';
+import { DOOR_COLORS, DOOR_TYPES, DoorType, FAMILY_IDS, FamilyId as DoorFamily, Product } from '../../../domain/catalog/product';
 import { Alternative } from '../../../domain/planning/eta-engine';
 import {
   SIZE_LIMITS, SIZE_PRESETS, SizeError, accessoriesFor, defaultAccessories, lineTotal, resolveAccessories, scaledUnitPrice, validateSize,
@@ -50,10 +50,10 @@ export default class ConfiguratorPage {
   readonly color = input<string>();
 
   protected readonly steps = STEPS;
-  protected readonly families = DOOR_FAMILIES;
+  protected readonly families = FAMILY_IDS;
   protected readonly presets = SIZE_PRESETS;
   protected readonly limits = SIZE_LIMITS;
-  protected readonly types: DoorType[] = ['PVC', 'WPVC'];
+  protected readonly types: DoorType[] = DOOR_TYPES;
 
   protected readonly step = signal(1);
   protected readonly maxStep = signal(1);
@@ -206,7 +206,7 @@ export default class ConfiguratorPage {
       const raw = sessionStorage.getItem(KEY);
       if (!raw) return;
       const d = JSON.parse(raw) as Draft;
-      this.type.set(d.type === 'PVC' ? 'PVC' : 'WPVC');
+      this.type.set(DOOR_TYPES.includes(d.type) ? d.type : (DOOR_TYPES[DOOR_TYPES.length - 1] ?? 'WPVC'));
       this.family.set(d.family ?? 'all');
       this.modelId.set(d.modelId ?? '');
       this.w.set(+d.w || 90); this.h.set(+d.h || 210);
@@ -275,7 +275,7 @@ export default class ConfiguratorPage {
 
   protected reset(): void {
     try { sessionStorage.removeItem(KEY); } catch { /* ignore */ }
-    this.step.set(1); this.maxStep.set(1); this.type.set('WPVC'); this.family.set('all'); this.modelId.set(''); this.colorSel.set('');
+    this.step.set(1); this.maxStep.set(1); this.type.set(DOOR_TYPES.includes('WPVC') ? 'WPVC' : (DOOR_TYPES[0] ?? 'WPVC')); this.family.set('all'); this.modelId.set(''); this.colorSel.set('');
     this.w.set(90); this.h.set(210); this.acc.set([]); this.qty.set(1); this.split.set(null);
     this.name.set(''); this.phone.set(''); this.email.set(''); this.city.set(''); this.notes.set(''); this.consent.set(false);
     this.submitted.set(false); this.failed.set(false); this.restored.set(false); this.done.set(null);

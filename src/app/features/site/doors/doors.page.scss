@@ -1,32 +1,115 @@
 :host { display: block; }
-.filters { display: grid; gap: 1.1rem; margin-block-end: 1.2rem; padding-block-end: 1.4rem; border-block-end: 1px solid var(--line); }
-.grp { display: flex; gap: .8rem 2rem; align-items: baseline; flex-wrap: wrap; }
-.grp > b { min-inline-size: 5rem; font-size: .8rem; color: var(--brass); font-weight: 700; }
-.count { margin-block: .4rem 1.6rem; border: 0; background: none; padding: 0; border-radius: 0; box-shadow: none; display: block; font-size: .9rem; }
-.count::before { content: none; }
-.cards { grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); gap: clamp(1rem, 2vw, 2.2rem) clamp(.9rem, 1.6vw, 1.8rem); }
-.model { text-decoration: none; border: 0; background: none; border-radius: 0; gap: 0; }
-/* a dark plinth per door: the colour choices stay accurate (live SVG), the frame stays "night" */
-.model .stage {
-  aspect-ratio: 3 / 5; background: radial-gradient(90% 60% at 50% 100%, rgba(216, 179, 110, .22), transparent 70%), linear-gradient(180deg, #181a15, #0a0b09);
-  padding: 1.6rem 1.8rem 0; overflow: clip;
+
+/* shorter hero: the catalog is the point of this page */
+.doors-head { padding-block: calc(var(--head-h) + clamp(2rem, 4vw, 3.5rem)) clamp(1.8rem, 3vw, 2.8rem); }
+.doors-head h1 { font-size: clamp(2.2rem, 1.4rem + 2.6vw, 3.8rem); }
+
+.catalog { padding-block-start: 0; overflow: visible; }
+
+/* ---------- sticky filter toolbar ---------- */
+.toolbar {
+  position: sticky; inset-block-start: var(--head-h); z-index: 5;
+  background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(14px) saturate(1.2);
+  border-block-end: 1px solid var(--line); margin-block-end: clamp(1.5rem, 3vw, 2.5rem);
 }
-.model:focus-visible .stage { --ajar: -17deg; --ajar-k: 1; outline: 2px solid var(--brass); outline-offset: 3px; }
-@media (hover: hover) and (pointer: fine) { .model:hover .stage { --ajar: -17deg; --ajar-k: 1; } .model:hover h3 { color: var(--brass); } }
-.chip { transition: color var(--d-fast) var(--ease-out), border-color var(--d-fast) var(--ease-out); }
-.body { padding: 1rem 0 0; display: grid; gap: .45rem; }
-.body .row { gap: .9rem; }
-.body .pill { background: none; border: 0; padding: 0; border-radius: 0; color: var(--brass); font-size: .75rem; font-weight: 700; }
-.body h3 { transition: color var(--d-base) var(--ease-out); }
-.foot { display: flex; justify-content: space-between; align-items: center; gap: .6rem; flex-wrap: wrap; }
-.empty { padding-block: 4rem; text-align: center; color: var(--mut); }
-/* phones: two doors per row (a full-width 3:5 door filled the whole screen per card) */
+.bar { display: flex; align-items: center; gap: .8rem 1.4rem; padding-block: .85rem; flex-wrap: wrap; }
+
+/* material: segmented control */
+.seg { display: inline-flex; padding: 3px; border-radius: 999px; background: var(--line-soft); border: 1px solid var(--line); flex: none; }
+.seg button {
+  border: 0; background: none; color: var(--mut); font: inherit; font-size: .88rem; font-weight: 600;
+  padding: .4rem 1.05rem; border-radius: 999px; min-block-size: 36px; cursor: pointer;
+  transition: background var(--d-fast) var(--ease-out), color var(--d-fast) var(--ease-out);
+}
+.seg button:hover { color: var(--ink); }
+.seg button.on { background: var(--ink); color: var(--bg); }
+
+/* family: pill chips */
+.pills { display: flex; gap: .45rem; flex-wrap: wrap; flex: 1 1 auto; min-inline-size: 0; }
+.pill-btn {
+  border: 1px solid var(--line); background: var(--card); color: var(--ink2); font: inherit; font-size: .86rem; font-weight: 500;
+  padding: .38rem .95rem; border-radius: 999px; min-block-size: 36px; white-space: nowrap; cursor: pointer;
+  transition: border-color var(--d-fast) var(--ease-out), background var(--d-fast) var(--ease-out), color var(--d-fast) var(--ease-out);
+}
+.pill-btn:hover { border-color: var(--brass); color: var(--ink); }
+.pill-btn.on { background: var(--brass); border-color: var(--brass); color: #fff; }
+.seg button:focus-visible, .pill-btn:focus-visible, .reset:focus-visible { outline: 2px solid var(--brass); outline-offset: 2px; }
+
+.meta { display: flex; align-items: center; gap: .9rem; margin-inline-start: auto; flex: none; font-size: .86rem; }
+.count { color: var(--mut); font-variant-numeric: tabular-nums; border: 0; background: none; padding: 0; box-shadow: none; border-radius: 0; }
+.count::before { content: none; }
+.reset { border: 0; background: none; color: var(--brass); font: inherit; font-weight: 600; padding: .3rem 0; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+
+/* ---------- grid ---------- */
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); gap: clamp(1rem, 1.8vw, 1.6rem); }
+
+.model {
+  display: flex; flex-direction: column; text-decoration: none; color: inherit;
+  background: var(--card); border: 1px solid var(--line); border-radius: 14px; overflow: hidden;
+  transition: transform var(--d-base) var(--ease-out), box-shadow var(--d-base) var(--ease-out), border-color var(--d-base) var(--ease-out);
+}
+.model .stage {
+  position: relative; aspect-ratio: 4 / 5; display: block;
+  background: radial-gradient(70% 55% at 50% 100%, rgba(216, 179, 110, .25), transparent 70%), linear-gradient(180deg, #1c1d18, #0c0d0b);
+  overflow: clip;
+}
+/* the door sits on the floor, ~half the stage width: never a full-screen door */
+.model .art { position: absolute; inset-block-end: 0; left: 50%; transform: translateX(-50%); block-size: 84%; aspect-ratio: 9 / 21; }
+.tag {
+  position: absolute; inset-block-start: .7rem; inset-inline-start: .7rem; z-index: 1;
+  font-size: .7rem; font-weight: 700; letter-spacing: .04em; color: var(--gold);
+  background: rgba(0, 0, 0, .45); border: 1px solid rgba(216, 179, 110, .35); border-radius: 999px; padding: .15rem .6rem;
+}
+.body { display: grid; gap: .3rem; padding: .9rem 1rem 1rem; }
+.fam { font-size: .74rem; font-weight: 700; color: var(--brass); }
+.body h3 { font-size: 1.12rem; line-height: 1.35; transition: color var(--d-fast) var(--ease-out); }
+.foot { display: flex; justify-content: space-between; align-items: center; gap: .5rem; margin-block-start: .35rem; padding-block-start: .6rem; border-block-start: 1px solid var(--line-soft); }
+.price { font-size: 1.05rem; display: inline-flex; align-items: baseline; gap: .35rem; }
+.price small { font: 400 .72rem var(--fb, inherit); color: var(--mut); }
+.dots { align-items: center; }
+.dot { inline-size: 14px; block-size: 14px; }
+.more { font-size: .72rem; color: var(--mut); margin-inline-start: .15rem; }
+
+.model:focus-visible { outline: 2px solid var(--brass); outline-offset: 3px; }
+.model:focus-visible .stage { --ajar: -17deg; --ajar-k: 1; }
+@media (hover: hover) and (pointer: fine) {
+  .model:hover { transform: translateY(-4px); border-color: color-mix(in srgb, var(--brass) 55%, var(--line)); box-shadow: 0 18px 40px -18px rgba(36, 29, 21, .35); }
+  .model:hover .stage { --ajar: -17deg; --ajar-k: 1; }
+  .model:hover h3 { color: var(--brass); }
+}
+@media (prefers-reduced-motion: reduce) { .model, .model:hover { transform: none; } }
+
+.empty { padding-block: 4rem; text-align: center; color: var(--mut); display: grid; gap: .6rem; justify-items: center; }
+
+/* ---------- tablet ---------- */
+@media (max-width: 900px) {
+  .meta { margin-inline-start: 0; }
+}
+
+/* ---------- phones ---------- */
 @media (max-width: 640px) {
-  .filters { gap: .6rem; padding-block-end: 1rem; }
-  .grp { display: grid; gap: .1rem; }
-  .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.4rem .8rem; }
-  .model .stage { padding: .9rem 1rem 0; }
-  .body { padding-block-start: .6rem; gap: .25rem; }
-  .body h3 { font-size: 1.05rem; }
-  .foot { font-size: .85rem; }
+  .doors-head p { display: none; }
+  .bar { display: grid; grid-template-columns: auto 1fr; gap: .55rem .6rem; padding-block: .6rem; }
+  .seg button { padding: .35rem .8rem; font-size: .82rem; min-block-size: 34px; }
+  .meta { justify-self: end; font-size: .8rem; }
+  /* family chips: one swipeable row */
+  .pills {
+    grid-column: 1 / -1; grid-row: 2; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain;
+    margin-inline: calc(-1 * var(--gutter)); padding-inline: var(--gutter);
+    mask-image: linear-gradient(to left, transparent 0, #000 var(--gutter), #000 calc(100% - var(--gutter)), transparent 100%);
+  }
+  .pills::-webkit-scrollbar { display: none; }
+  .pill-btn { flex: 0 0 auto; font-size: .82rem; padding: .32rem .85rem; min-block-size: 34px; }
+
+  .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; }
+  .model { border-radius: 12px; }
+  .model .stage { aspect-ratio: 1 / 1.1; }
+  .tag { font-size: .62rem; inset-block-start: .5rem; inset-inline-start: .5rem; padding: .1rem .45rem; }
+  .body { padding: .65rem .7rem .75rem; gap: .15rem; }
+  .fam { font-size: .68rem; }
+  .body h3 { font-size: .95rem; }
+  .foot { flex-wrap: wrap; gap: .3rem; padding-block-start: .45rem; }
+  .price { font-size: .92rem; }
+  .price small { display: none; }
+  .dot { inline-size: 12px; block-size: 12px; }
 }

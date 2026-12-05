@@ -31,7 +31,12 @@
               }
             ],
             "styles": [
-              "src/styles.scss"
+              "src/styles.scss",
+              {
+                "input": "src/styles/admin-material.scss",
+                "bundleName": "admin-material",
+                "inject": false
+              }
             ]
           },
           "configurations": {

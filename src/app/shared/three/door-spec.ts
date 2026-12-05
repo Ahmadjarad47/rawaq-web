@@ -3,7 +3,8 @@
  * Leaf coordinates: x runs left -> right as seen from the FRONT (the side the door opens towards),
  * y runs from the bottom edge of the leaf (0) to its top edge (heightCm).
  */
-import type { DoorColorId, DoorFamily, DoorType, Product } from '../../domain/catalog/product';
+import { materialOf, shapeOf } from '../../domain/catalog/product';
+import type { DoorColorId, DoorFamily, DoorMaterial as DoorType, Product } from '../../domain/catalog/product';
 
 export const DOOR_LIMITS = { minW: 60, maxW: 150, minH: 180, maxH: 260, minT: 3, maxT: 6 } as const;
 
@@ -31,7 +32,7 @@ const num = (v: unknown, fallback: number): number => (typeof v === 'number' && 
 export const clampNum = (v: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, v));
 const round1 = (v: number): number => Math.round(v * 10) / 10;
 
-export const defaultThickness = (type: DoorType): number => (type === 'WPVC' ? 4.5 : 4);
+export const defaultThickness = (type: string): number => (materialOf(type) === 'WPVC' ? 4.5 : 4);
 
 /** Clamps every dimension to the supported range and fills invalid numbers with sane defaults. */
 export const normalizeSpec = (s: DoorSpec): DoorSpec => ({
@@ -68,8 +69,8 @@ export const specFromProduct = (
   const acc = opts.accessories;
   const has = (id: string, dflt: boolean): boolean => (acc ? acc.includes(id) : dflt);
   return normalizeSpec({
-    family: product.family,
-    type: product.type,
+    family: shapeOf(product.family),
+    type: materialOf(product.type),
     colorId: opts.colorId ?? product.colors[0] ?? 'white',
     widthCm: opts.widthCm ?? product.width,
     heightCm: opts.heightCm ?? product.height,
@@ -84,8 +85,8 @@ export const specFromProduct = (
 };
 
 export interface QuoteLineLike {
-  family: DoorFamily;
-  type: DoorType;
+  family: string;
+  type: string;
   color: string;
   width: number;
   height: number;
@@ -93,8 +94,8 @@ export interface QuoteLineLike {
 }
 export const specFromQuoteLine = (line: QuoteLineLike, opts: { opening?: DoorOpening } = {}): DoorSpec =>
   normalizeSpec({
-    family: line.family,
-    type: line.type,
+    family: shapeOf(line.family),
+    type: materialOf(line.type),
     colorId: line.color,
     widthCm: line.width,
     heightCm: line.height,

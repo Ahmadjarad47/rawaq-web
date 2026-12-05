@@ -1,59 +1,73 @@
 <div class="stack">
   <app-page-head [title]="'nav.vouchers' | t" [sub]="'vouchers.sub' | t">
-    <button class="btn primary" type="button" (click)="openNew()"><app-icon name="plus" [size]="18" /> {{ 'vouchers.new' | t }}</button>
+    <button matButton="filled" type="button" (click)="openNew()"><mat-icon svgIcon="plus" /> {{ 'vouchers.new' | t }}</button>
   </app-page-head>
 
   @if (shortages(); as s) {
-    <div class="alert bad" role="alert">
+    <app-alert kind="bad">
       <div class="row"><b class="grow">{{ s.no }} — {{ 'vouchers.err.short' | t }}</b>
-        <button class="icon-btn" type="button" [attr.aria-label]="'common.close' | t" (click)="shortages.set(null)"><app-icon name="close" [size]="16" /></button></div>
+        <button matIconButton type="button" [attr.aria-label]="'common.close' | t" (click)="shortages.set(null)"><mat-icon svgIcon="close" /></button></div>
       <ul>@for (x of s.list; track x) { <li>{{ x }}</li> }</ul>
-    </div>
+    </app-alert>
   }
 
-  <div class="tabs" role="tablist">
+  <mat-button-toggle-group [value]="tab()" (change)="tab.set($event.value)" hideSingleSelectionIndicator [attr.aria-label]="'nav.vouchers' | t">
     @for (t of tabs; track t) {
-      <button class="tab" role="tab" type="button" [class.on]="tab() === t" [attr.aria-selected]="tab() === t" (click)="tab.set(t)">
-        {{ 'vouchers.tab.' + t | t }}<b>{{ counts()[t] }}</b>
-      </button>
+      <mat-button-toggle [value]="t">{{ 'vouchers.tab.' + t | t }} <b>{{ counts()[t] }}</b></mat-button-toggle>
     }
-  </div>
+  </mat-button-toggle-group>
 
   @if (!all().length) {
     <div class="page"><app-empty icon="voucher" [title]="'vouchers.emptyTitle' | t" [text]="'vouchers.emptyText' | t">
-      <button class="btn primary" type="button" (click)="openNew()">{{ 'vouchers.new' | t }}</button>
+      <button matButton="filled" type="button" (click)="openNew()">{{ 'vouchers.new' | t }}</button>
     </app-empty></div>
   } @else if (!list().length) {
     <div class="page"><app-empty icon="voucher" [title]="'vouchers.noMatchTitle' | t" [text]="'vouchers.noMatchText' | t" /></div>
   } @else {
     <div class="page flush tbl">
-      <table>
-        <thead><tr>
-          <th>{{ 'vouchers.no' | t }}</th><th>{{ 'vouchers.order' | t }}</th><th>{{ 'common.date' | t }}</th>
-          <th>{{ 'vouchers.lines' | t }}</th><th>{{ 'common.status' | t }}</th><th>{{ 'common.actions' | t }}</th>
-        </tr></thead>
-        <tbody>
-          @for (v of list(); track v.id) {
-            <tr>
-              <td class="mono"><b>{{ v.no }}</b></td>
-              <td>{{ orderLabel(v) }}</td>
-              <td>{{ v.date | fdate }}</td>
-              <td>{{ 'vouchers.linesCount' | t: { n: v.lines.length } }}</td>
-              <td><app-pill [kind]="kind(v.status)">{{ 'vouchers.status.' + v.status | t }}</app-pill></td>
-              <td><div class="row">
-                @if (v.status === 'draft') {
-                  <button class="btn sm primary" type="button" (click)="issue(v)">{{ 'vouchers.issue' | t }}</button>
-                  <button class="btn sm" type="button" (click)="openEdit(v)">{{ 'common.edit' | t }}</button>
-                }
-                <button class="btn sm ghost" type="button" (click)="sheet.set(v)">{{ 'vouchers.view' | t }}</button>
-                @if (v.status !== 'cancelled') { <button class="btn sm ghost danger" type="button" (click)="cancelVoucher(v)">{{ 'vouchers.cancelV' | t }}</button> }
-                @if (v.status === 'draft') { <button class="btn sm ghost danger" type="button" (click)="remove(v)">{{ 'common.delete' | t }}</button> }
-              </div></td>
-            </tr>
-          }
-        </tbody>
+      <table mat-table [dataSource]="ds" matSort matSortActive="no" matSortDirection="desc">
+        <ng-container matColumnDef="no">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header>{{ 'vouchers.no' | t }}</th>
+          <td mat-cell *matCellDef="let v" class="mono"><b>{{ v.no }}</b></td>
+        </ng-container>
+        <ng-container matColumnDef="order">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header>{{ 'vouchers.order' | t }}</th>
+          <td mat-cell *matCellDef="let v">{{ orderLabel(v) }}</td>
+        </ng-container>
+        <ng-container matColumnDef="date">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header>{{ 'common.date' | t }}</th>
+          <td mat-cell *matCellDef="let v">{{ v.date | fdate }}</td>
+        </ng-container>
+        <ng-container matColumnDef="lines">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header>{{ 'vouchers.lines' | t }}</th>
+          <td mat-cell *matCellDef="let v">{{ 'vouchers.linesCount' | t: { n: v.lines.length } }}</td>
+        </ng-container>
+        <ng-container matColumnDef="status">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header>{{ 'common.status' | t }}</th>
+          <td mat-cell *matCellDef="let v"><app-pill [kind]="kind(v.status)">{{ 'vouchers.status.' + v.status | t }}</app-pill></td>
+        </ng-container>
+        <ng-container matColumnDef="actions">
+          <th mat-header-cell *matHeaderCellDef>{{ 'common.actions' | t }}</th>
+          <td mat-cell *matCellDef="let v"><div class="row">
+            @if (v.status === 'draft') { <button matButton="filled" type="button" (click)="issue(v)">{{ 'vouchers.issue' | t }}</button> }
+            <button matButton="text" type="button" (click)="sheet.set(v)">{{ 'vouchers.view' | t }}</button>
+            @if (v.status !== 'cancelled') {
+              <button matIconButton type="button" [matMenuTriggerFor]="rowMenu" [matMenuTriggerData]="{ v: v }" [attr.aria-label]="'common.actions' | t"><mat-icon svgIcon="menu" /></button>
+            }
+          </div></td>
+        </ng-container>
+        <tr mat-header-row *matHeaderRowDef="cols"></tr>
+        <tr mat-row *matRowDef="let row; columns: cols"></tr>
       </table>
+      <mat-paginator [pageSizeOptions]="[10, 25, 50]" showFirstLastButtons />
     </div>
+    <mat-menu #rowMenu="matMenu">
+      <ng-template matMenuContent let-v="v">
+        @if (v.status === 'draft') { <button mat-menu-item type="button" (click)="openEdit(v)">{{ 'common.edit' | t }}</button> }
+        @if (v.status !== 'cancelled') { <button mat-menu-item type="button" (click)="cancelVoucher(v)">{{ 'vouchers.cancelV' | t }}</button> }
+        @if (v.status === 'draft') { <button mat-menu-item type="button" (click)="remove(v)">{{ 'common.delete' | t }}</button> }
+      </ng-template>
+    </mat-menu>
   }
 </div>
 

@@ -1,5 +1,7 @@
 .body { display: grid; gap: 1rem; }
 .lines-head { display: flex; justify-content: space-between; align-items: center; gap: .6rem; }
-.cell { inline-size: 7rem; min-block-size: 36px; text-align: end; }
-.item { min-inline-size: 14rem; min-block-size: 36px; }
+.cell { inline-size: 7.5rem; }
+.item { min-inline-size: 15rem; }
 .total { text-align: end; font-size: 1.05rem; }
+mat-form-field { inline-size: 100%; }
+td mat-form-field { inline-size: auto; --mat-form-field-container-height: 40px; --mat-form-field-container-vertical-padding: 8px; }

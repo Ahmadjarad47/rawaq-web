@@ -1,4 +1,4 @@
-import { DOOR_FAMILIES, DoorType } from '../catalog/product';
+import { DOOR_FAMILIES, DoorType, materialOf, shapeOf } from '../catalog/product';
 
 /** Material keys the ETA engine tracks. Stock items are mapped onto these by the snapshot adapter. */
 export const MATERIAL_KEYS = [
@@ -49,7 +49,8 @@ export const materialUsage = (
   bom: Record<string, BomUsage>, type: DoorType, family: string, color: string,
   opts: { widthCm?: number; heightCm?: number; glassPanel?: boolean } = {},
 ): Record<string, number> => {
-  const base = bom[bomKey(type, family)] ?? {};
+  // a family/type added in master data falls back to the BOM of its shape/material
+  const base = bom[bomKey(type, family)] ?? bom[bomKey(materialOf(type), shapeOf(family))] ?? {};
   const areaF = opts.widthCm && opts.heightCm ? Math.max(1, (opts.widthCm * opts.heightCm) / BOM_REF_AREA) : 1;
   const out: Record<string, number> = {};
   const add = (k: string, v: number) => { if (v > 0) out[k] = round((out[k] ?? 0) + v * (AREA_SCALED.has(k) ? areaF : 1)); };

@@ -1,0 +1,207 @@
+<div class="stack">
+  <app-page-head [title]="'setup.nav.' + slug() | t" [sub]="'setup.sub.' + slug() | t">
+    <button matButton="outlined" type="button" (click)="resetDefaults()">{{ 'setup.reset' | t }}</button>
+    <button matButton="filled" type="button" (click)="open()"><mat-icon svgIcon="plus" />{{ 'setup.new' | t }}</button>
+  </app-page-head>
+
+  <div class="toolbar">
+    <mat-form-field class="search" subscriptSizing="dynamic">
+      <mat-icon matPrefix svgIcon="search" />
+      <input matInput type="search" [value]="q()" (input)="q.set(val($event)); pager()?.firstPage()" [placeholder]="'setup.search' | t" [attr.aria-label]="'common.search' | t" />
+    </mat-form-field>
+    <span class="grow"></span>
+    <span class="muted">{{ 'setup.count' | t: { n: shown().length } }}</span>
+  </div>
+
+  @if (blocked(); as b) { <app-alert kind="bad">{{ b }}</app-alert> }
+
+  @if (!facade.loaded()) {
+    <div class="page"><p class="muted" role="status">{{ 'setup.loading' | t }}</p></div>
+  } @else if (!rows().length) {
+    <div class="page">
+      <app-empty [icon]="cfg().icon" [title]="'setup.empty' | t" [text]="''">
+        <button matButton="filled" type="button" (click)="open()">{{ 'setup.new' | t }}</button>
+      </app-empty>
+    </div>
+  } @else {
+    <div class="page flush">
+      <div class="tbl">
+        <table mat-table [dataSource]="ds">
+          <ng-container matColumnDef="order">
+            <th mat-header-cell *matHeaderCellDef class="num">#</th>
+            <td mat-cell *matCellDef="let r" class="num">
+              <span class="mv">
+                <button matIconButton type="button" [disabled]="q() || shown().indexOf(r) === 0" (click)="move(r, -1)" [attr.aria-label]="'setup.moveUp' | t">▲</button>
+                <button matIconButton type="button" [disabled]="q() || shown().indexOf(r) === shown().length - 1" (click)="move(r, 1)" [attr.aria-label]="'setup.moveDown' | t">▼</button>
+              </span>
+            </td>
+          </ng-container>
+          <ng-container matColumnDef="ar">
+            <th mat-header-cell *matHeaderCellDef>{{ 'setup.col.ar' | t }}</th>
+            <td mat-cell *matCellDef="let r"><b>{{ r.ar }}</b></td>
+          </ng-container>
+          <ng-container matColumnDef="en">
+            <th mat-header-cell *matHeaderCellDef>{{ 'setup.col.en' | t }}</th>
+            <td mat-cell *matCellDef="let r">{{ r.en || '—' }}</td>
+          </ng-container>
+          <ng-container matColumnDef="code">
+            <th mat-header-cell *matHeaderCellDef>{{ 'setup.col.code' | t }}</th>
+            <td mat-cell *matCellDef="let r" class="mono" dir="ltr">{{ r.code }}</td>
+          </ng-container>
+          <ng-container matColumnDef="hex">
+            <th mat-header-cell *matHeaderCellDef>{{ 'setup.field.hex' | t }}</th>
+            <td mat-cell *matCellDef="let r"><span class="swatch" [style.background]="r.hex"></span> <span class="mono" dir="ltr">{{ r.hex }}</span></td>
+          </ng-container>
+          <ng-container matColumnDef="material">
+            <th mat-header-cell *matHeaderCellDef>{{ 'setup.field.material' | t }}</th>
+            <td mat-cell *matCellDef="let r">{{ 'setup.mat.' + r.material | t }}</td>
+          </ng-container>
+          <ng-container matColumnDef="shape">
+            <th mat-header-cell *matHeaderCellDef>{{ 'setup.field.shape' | t }}</th>
+            <td mat-cell *matCellDef="let r">{{ 'setup.shape.' + r.shape | t }}</td>
+          </ng-container>
+          <ng-container matColumnDef="price">
+            <th mat-header-cell *matHeaderCellDef class="num">{{ 'common.price' | t }}</th>
+            <td mat-cell *matCellDef="let r" class="num">{{ r.price }}</td>
+          </ng-container>
+          <ng-container matColumnDef="category">
+            <th mat-header-cell *matHeaderCellDef>{{ 'setup.field.category' | t }}</th>
+            <td mat-cell *matCellDef="let r">{{ 'quality.cat.' + r.category | t }}</td>
+          </ng-container>
+          <ng-container matColumnDef="types">
+            <th mat-header-cell *matHeaderCellDef>{{ 'setup.field.types' | t }}</th>
+            <td mat-cell *matCellDef="let r">@if (r.types?.length) { {{ r.types!.join(' · ') }} } @else { <span class="muted">{{ 'setup.field.typesAll' | t }}</span> }</td>
+          </ng-container>
+          <ng-container matColumnDef="usage">
+            <th mat-header-cell *matHeaderCellDef>{{ 'setup.col.usage' | t }}</th>
+            <td mat-cell *matCellDef="let r"><small class="muted">{{ usageText(r) || '—' }}</small></td>
+          </ng-container>
+          <ng-container matColumnDef="status">
+            <th mat-header-cell *matHeaderCellDef>{{ 'common.status' | t }}</th>
+            <td mat-cell *matCellDef="let r"><app-pill [kind]="r.active ? 'ok' : 'neutral'">{{ (r.active ? 'common.active' : 'common.inactive') | t }}</app-pill></td>
+          </ng-container>
+          <ng-container matColumnDef="act">
+            <th mat-header-cell *matHeaderCellDef><span class="sr-only">{{ 'common.actions' | t }}</span></th>
+            <td mat-cell *matCellDef="let r">
+              <span class="row">
+                <button matButton="text" type="button" (click)="open(r)">{{ 'common.edit' | t }}</button>
+                <button matIconButton type="button" [matMenuTriggerFor]="rowMenu" [matMenuTriggerData]="{ r: r }" [attr.aria-label]="'common.actions' | t" [matTooltip]="'common.actions' | t"><mat-icon svgIcon="menu" /></button>
+              </span>
+            </td>
+          </ng-container>
+          <tr mat-header-row *matHeaderRowDef="cols()"></tr>
+          <tr mat-row *matRowDef="let r; columns: cols()" [class.off]="!r.active"></tr>
+        </table>
+      </div>
+      <mat-paginator [pageSize]="25" [pageSizeOptions]="[10, 25, 50]" showFirstLastButtons />
+    </div>
+    <mat-menu #rowMenu="matMenu">
+      <ng-template matMenuContent let-r="r">
+        <button mat-menu-item type="button" (click)="toggleActive(r)">{{ (r.active ? 'setup.deactivate' : 'setup.activate') | t }}</button>
+        <button mat-menu-item type="button" class="danger" (click)="remove(r)">{{ 'common.delete' | t }}</button>
+      </ng-template>
+    </mat-menu>
+  }
+</div>
+
+@if (draft(); as d) {
+  <app-modal [heading]="(isNew() ? 'setup.new' : 'setup.edit') | t" (closed)="draft.set(null)">
+    <form class="stack" id="lookup-form" (submit)="$event.preventDefault(); save()">
+      <div class="grid2">
+        <mat-form-field>
+          <mat-label>{{ 'setup.col.ar' | t }}</mat-label>
+          <input matInput type="text" [value]="d.ar" (input)="patch({ ar: val($event) })" />
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label>{{ 'setup.col.en' | t }}</mat-label>
+          <input matInput type="text" dir="ltr" [value]="d.en" (input)="patch({ en: val($event) })" />
+        </mat-form-field>
+        <mat-form-field class="span2">
+          <mat-label>{{ 'setup.field.code' | t }}</mat-label>
+          <input matInput type="text" dir="ltr" [value]="d.code" [disabled]="!isNew()" (input)="patch({ code: val($event) })" />
+          <mat-hint>{{ 'setup.field.codeHint' | t }}</mat-hint>
+        </mat-form-field>
+
+        @if (has('material')) {
+          <mat-form-field>
+            <mat-label>{{ 'setup.field.material' | t }}</mat-label>
+            <mat-select [value]="d.material" (selectionChange)="patch({ material: $event.value })">
+              @for (m of materials; track m) { <mat-option [value]="m">{{ 'setup.mat.' + m | t }}</mat-option> }
+            </mat-select>
+          </mat-form-field>
+        }
+        @if (has('shape')) {
+          <mat-form-field>
+            <mat-label>{{ 'setup.field.shape' | t }}</mat-label>
+            <mat-select [value]="d.shape" (selectionChange)="patch({ shape: $event.value })">
+              @for (s of shapes; track s) { <mat-option [value]="s">{{ 'setup.shape.' + s | t }}</mat-option> }
+            </mat-select>
+          </mat-form-field>
+        }
+        @if (isColor()) {
+          <div class="hexrow">
+            <input type="color" [value]="d.hex" (input)="patch({ hex: val($event) })" [attr.aria-label]="'setup.field.hex' | t" />
+            <mat-form-field>
+              <mat-label>{{ 'setup.field.hex' | t }}</mat-label>
+              <input matInput type="text" dir="ltr" [value]="d.hex" (input)="patch({ hex: val($event) })" />
+            </mat-form-field>
+          </div>
+        }
+        @if (isAccessory()) {
+          <mat-form-field>
+            <mat-label>{{ 'setup.field.price' | t }}</mat-label>
+            <input matInput type="number" min="0" step="0.5" dir="ltr" [value]="d.price" (input)="patch({ price: +val($event) })" />
+          </mat-form-field>
+          <mat-form-field>
+            <mat-label>{{ 'setup.field.accKind' | t }}</mat-label>
+            <mat-select [value]="d.accKind" (selectionChange)="patch({ accKind: $event.value })">
+              @for (k of accKinds; track k) { <mat-option [value]="k">{{ 'setup.acc.' + k | t }}</mat-option> }
+            </mat-select>
+          </mat-form-field>
+          <mat-slide-toggle [checked]="!!d.glassOnly" (change)="patch({ glassOnly: $event.checked })">{{ 'setup.field.glassOnly' | t }}</mat-slide-toggle>
+          <mat-slide-toggle [checked]="!!d.defaultOn" (change)="patch({ defaultOn: $event.checked })">{{ 'setup.field.defaultOn' | t }}</mat-slide-toggle>
+        }
+        @if (has('category')) {
+          <mat-form-field class="span2">
+            <mat-label>{{ 'setup.field.category' | t }}</mat-label>
+            <mat-select [value]="d.category" (selectionChange)="patch({ category: $event.value })">
+              @for (c of defectCats(); track c.code) { <mat-option [value]="c.code">{{ label(c) }}</mat-option> }
+            </mat-select>
+          </mat-form-field>
+          <fieldset class="field span2 chips">
+            <legend>{{ 'setup.field.types' | t }} <small class="muted">({{ 'setup.field.typesAll' | t }})</small></legend>
+            @for (t of doorTypes(); track t.code) {
+              <mat-checkbox [checked]="!!d.types?.includes(t.code)" (change)="toggleType(t.code)">{{ label(t) }}</mat-checkbox>
+            }
+          </fieldset>
+        }
+        @if (has('icon')) {
+          <mat-form-field>
+            <mat-label>{{ 'setup.field.icon' | t }}</mat-label>
+            <mat-select [value]="d.icon" (selectionChange)="patch({ icon: $event.value })">
+              @for (i of icons; track i) { <mat-option [value]="i">{{ i }}</mat-option> }
+            </mat-select>
+          </mat-form-field>
+        }
+        @if (has('desc')) {
+          <mat-form-field class="span2">
+            <mat-label>{{ 'setup.field.descAr' | t }}</mat-label>
+            <input matInput type="text" [value]="d.descAr" (input)="patch({ descAr: val($event) })" />
+          </mat-form-field>
+          <mat-form-field class="span2">
+            <mat-label>{{ 'setup.field.descEn' | t }}</mat-label>
+            <input matInput type="text" dir="ltr" [value]="d.descEn" (input)="patch({ descEn: val($event) })" />
+          </mat-form-field>
+        }
+        <mat-slide-toggle class="span2" [checked]="d.active" (change)="patch({ active: $event.checked })">{{ 'setup.field.active' | t }}</mat-slide-toggle>
+      </div>
+      @if (errors().length) {
+        <app-alert kind="bad">@for (e of errors(); track e) { <span style="display:block">{{ 'setup.err.' + e | t }}</span> }</app-alert>
+      }
+    </form>
+    <ng-container foot>
+      <button matButton="outlined" type="button" (click)="draft.set(null)">{{ 'common.cancel' | t }}</button>
+      <button matButton="filled" type="submit" form="lookup-form">{{ 'common.save' | t }}</button>
+    </ng-container>
+  </app-modal>
+}

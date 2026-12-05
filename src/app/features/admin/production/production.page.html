@@ -2,40 +2,36 @@
   <app-page-head [title]="'nav.production' | t" [sub]="'production.sub' | t" />
 
   <div class="kpis four">
-    <div class="kpi main"><small>{{ 'production.kpi.capacity' | t }}</small><strong>{{ prod.capacity() }}</strong><span>{{ 'production.kpi.capacityHint' | t }}</span></div>
-    <div class="kpi"><small>{{ 'production.kpi.queue' | t }}</small><strong>{{ queue().length }}</strong></div>
-    <div class="kpi"><small>{{ 'production.kpi.doors' | t }}</small><strong>{{ doors() }}</strong></div>
-    <div class="kpi" [class.accent]="overDays() > 0"><small>{{ 'production.kpi.over' | t }}</small><strong [class.neg]="overDays() > 0">{{ overDays() }}</strong><span>{{ 'production.kpi.overHint' | t }}</span></div>
+    <mat-card appearance="outlined" class="kpi main"><small>{{ 'production.kpi.capacity' | t }}</small><strong>{{ prod.capacity() }}</strong><span>{{ 'production.kpi.capacityHint' | t }}</span></mat-card>
+    <mat-card appearance="outlined" class="kpi"><small>{{ 'production.kpi.queue' | t }}</small><strong>{{ queue().length }}</strong></mat-card>
+    <mat-card appearance="outlined" class="kpi"><small>{{ 'production.kpi.doors' | t }}</small><strong>{{ doors() }}</strong></mat-card>
+    <mat-card appearance="outlined" class="kpi" [class.accent]="overDays() > 0"><small>{{ 'production.kpi.over' | t }}</small><strong [class.neg]="overDays() > 0">{{ overDays() }}</strong><span>{{ 'production.kpi.overHint' | t }}</span></mat-card>
   </div>
 
-  @if (prod.capacity() === 0) { <p class="alert bad">{{ 'production.noStations' | t }}</p> }
+  @if (prod.capacity() === 0) { <app-alert kind="bad">{{ 'production.noStations' | t }}</app-alert> }
 
   <section class="page flush">
     <div class="sec-head"><h2>{{ 'production.board' | t }}</h2><p class="muted">{{ 'production.boardHint' | t }}</p></div>
     <div class="tbl">
-      <table class="board-tbl">
-        <thead>
-          <tr>
-            <th>{{ 'production.station' | t }}</th>
-            @for (d of days(); track d) { <th class="num">{{ dayLabel(d) }}</th> }
-          </tr>
-        </thead>
-        <tbody>
-          @for (row of load(); track row.station.id) {
-            <tr [class.off]="!row.station.active">
-              <td>
-                <b>{{ stationName(row.station) }}</b><br />
-                <small class="muted">{{ 'production.kind.' + row.station.kind | t }} · {{ row.station.doorsPerDay }} {{ 'production.doorsDay' | t }}</small>
-              </td>
-              @for (c of row.days; track c.date) {
-                <td class="cell" [class.over]="c.over">
-                  <span class="cell-n">{{ c.planned }}<small>/{{ c.capacity }}</small></span>
-                  <span class="cell-bar"><i [style.inline-size.%]="c.pct"></i></span>
-                </td>
-              }
-            </tr>
-          }
-        </tbody>
+      <table mat-table [dataSource]="load()" class="board-tbl">
+        <ng-container matColumnDef="station">
+          <th mat-header-cell *matHeaderCellDef>{{ 'production.station' | t }}</th>
+          <td mat-cell *matCellDef="let row">
+            <b>{{ stationName(row.station) }}</b><br />
+            <small class="muted">{{ 'production.kind.' + row.station.kind | t }} · {{ row.station.doorsPerDay }} {{ 'production.doorsDay' | t }}</small>
+          </td>
+        </ng-container>
+        @for (d of days(); track d; let i = $index) {
+          <ng-container [matColumnDef]="d">
+            <th mat-header-cell *matHeaderCellDef class="num">{{ dayLabel(d) }}</th>
+            <td mat-cell *matCellDef="let row" class="cell" [class.over]="row.days[i].over">
+              <span class="cell-n">{{ row.days[i].planned }}<small>/{{ row.days[i].capacity }}</small></span>
+              <mat-progress-bar mode="determinate" [value]="row.days[i].pct" />
+            </td>
+          </ng-container>
+        }
+        <tr mat-header-row *matHeaderRowDef="boardCols()"></tr>
+        <tr mat-row *matRowDef="let row; columns: boardCols()" [class.off]="!row.station.active"></tr>
       </table>
     </div>
   </section>
@@ -47,36 +43,50 @@
         <app-empty icon="production" [title]="'production.empty' | t" [text]="'production.emptyText' | t" />
       } @else {
         <div class="tbl">
-          <table>
-            <thead><tr>
-              <th>{{ 'production.order' | t }}</th><th>{{ 'production.customer' | t }}</th><th class="num">{{ 'production.doors' | t }}</th>
-              <th>{{ 'production.due' | t }}</th><th>{{ 'production.eta' | t }}</th><th>{{ 'production.progress' | t }}</th><th>{{ 'common.actions' | t }}</th>
-            </tr></thead>
-            <tbody>
-              @for (r of queue(); track r.orderId) {
-                <tr>
-                  <td class="mono"><b>{{ r.orderId }}</b><br /><small class="muted">{{ 'stage.' + (r.stage === 0 ? 'measure' : 'production') | t }}</small></td>
-                  <td>{{ customer(r.orderId) }}</td>
-                  <td class="num">{{ r.doors }}</td>
-                  <td>{{ r.dueDate | fdate }}</td>
-                  <td>
-                    {{ r.etaDate | fdate }}
-                    @if (r.lateByDays > 0) { <app-pill kind="bad">{{ 'production.late' | t: { n: r.lateByDays } }}</app-pill> }
-                    @else { <app-pill kind="ok">{{ 'production.onTime' | t }}</app-pill> }
-                  </td>
-                  <td class="prog"><span class="hb"><i [style.inline-size.%]="r.progress"></i></span><small class="muted">{{ r.progress }}%</small></td>
-                  <td>
-                    @if (r.stage === 0) { <button class="btn sm primary" type="button" (click)="start(r.orderId)">{{ 'production.start' | t }}</button> }
-                  </td>
-                </tr>
-              }
-            </tbody>
+          <table mat-table [dataSource]="ds" matSort>
+            <ng-container matColumnDef="order">
+              <th mat-header-cell *matHeaderCellDef mat-sort-header>{{ 'production.order' | t }}</th>
+              <td mat-cell *matCellDef="let r" class="mono"><b>{{ r.orderId }}</b><br /><small class="muted">{{ 'stage.' + (r.stage === 0 ? 'measure' : 'production') | t }}</small></td>
+            </ng-container>
+            <ng-container matColumnDef="customer">
+              <th mat-header-cell *matHeaderCellDef mat-sort-header>{{ 'production.customer' | t }}</th>
+              <td mat-cell *matCellDef="let r">{{ customer(r.orderId) }}</td>
+            </ng-container>
+            <ng-container matColumnDef="doors">
+              <th mat-header-cell *matHeaderCellDef mat-sort-header class="num">{{ 'production.doors' | t }}</th>
+              <td mat-cell *matCellDef="let r" class="num">{{ r.doors }}</td>
+            </ng-container>
+            <ng-container matColumnDef="due">
+              <th mat-header-cell *matHeaderCellDef mat-sort-header>{{ 'production.due' | t }}</th>
+              <td mat-cell *matCellDef="let r">{{ r.dueDate | fdate }}</td>
+            </ng-container>
+            <ng-container matColumnDef="eta">
+              <th mat-header-cell *matHeaderCellDef mat-sort-header>{{ 'production.eta' | t }}</th>
+              <td mat-cell *matCellDef="let r">
+                {{ r.etaDate | fdate }}
+                @if (r.lateByDays > 0) { <app-pill kind="bad">{{ 'production.late' | t: { n: r.lateByDays } }}</app-pill> }
+                @else { <app-pill kind="ok">{{ 'production.onTime' | t }}</app-pill> }
+              </td>
+            </ng-container>
+            <ng-container matColumnDef="progress">
+              <th mat-header-cell *matHeaderCellDef mat-sort-header>{{ 'production.progress' | t }}</th>
+              <td mat-cell *matCellDef="let r" class="prog"><mat-progress-bar mode="determinate" [value]="r.progress" /><small class="muted">{{ r.progress }}%</small></td>
+            </ng-container>
+            <ng-container matColumnDef="actions">
+              <th mat-header-cell *matHeaderCellDef>{{ 'common.actions' | t }}</th>
+              <td mat-cell *matCellDef="let r">
+                @if (r.stage === 0) { <button matButton="filled" type="button" (click)="start(r.orderId)">{{ 'production.start' | t }}</button> }
+              </td>
+            </ng-container>
+            <tr mat-header-row *matHeaderRowDef="cols"></tr>
+            <tr mat-row *matRowDef="let row; columns: cols"></tr>
           </table>
+          <mat-paginator [pageSizeOptions]="[10, 25, 50]" showFirstLastButtons />
         </div>
       }
     </section>
 
-    <section class="page">
+    <mat-card appearance="outlined" class="page">
       <h2>{{ 'production.stations' | t }}</h2>
       <ul class="acts">
         @for (s of prod.stations(); track s.id) {
@@ -84,13 +94,13 @@
             <div class="row">
               <b class="grow">{{ stationName(s) }}</b>
               <app-pill [kind]="s.active ? 'ok' : 'neutral'">{{ (s.active ? 'common.active' : 'common.inactive') | t }}</app-pill>
-              <button class="btn sm" type="button" (click)="editing.set(s)">{{ 'common.edit' | t }}</button>
+              <button matButton="outlined" type="button" (click)="editing.set(s)">{{ 'common.edit' | t }}</button>
             </div>
             <small>{{ 'production.kind.' + s.kind | t }} · {{ s.doorsPerDay }} {{ 'production.doorsDay' | t }}</small>
           </li>
         }
       </ul>
-    </section>
+    </mat-card>
   </div>
 </div>
 

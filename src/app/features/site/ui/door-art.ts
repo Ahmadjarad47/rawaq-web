@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, ElementRef, computed, effect, inject, input, untracked, viewChild } from '@angular/core';
-import { DOOR_COLORS, DoorFamily } from '../../../domain/catalog/product';
+import { DOOR_COLORS, DoorFamily, shapeOf } from '../../../domain/catalog/product';
 import { Motion } from '../../../shared/motion';
 
 /** CSS/SVG door illustration. Aspect follows the real size; family decides the panel pattern. */
@@ -10,7 +10,9 @@ import { Motion } from '../../../shared/motion';
   styleUrl: './door-art.scss',
 })
 export class DoorArt {
-  readonly family = input<DoorFamily>('plain');
+  /** any family id; drawn with the shape it maps to */
+  readonly familyId = input<string>('plain', { alias: 'family' });
+  protected readonly family = computed<DoorFamily>(() => shapeOf(this.familyId()));
   readonly color = input<string>('white');
   /** door size in cm — only the ratio matters */
   readonly width = input(90);

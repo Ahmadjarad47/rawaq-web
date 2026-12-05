@@ -22,14 +22,14 @@ export default class HomePage {
 
   protected readonly families = DOOR_FAMILIES;
   protected readonly sectors = SECTORS;
-  protected readonly sectorLooks = SECTOR_LOOKS;
+  /** the 3D door a sector previews (sectors added in the admin reuse the built-in looks in turn) */
+  protected lookOf(i: number): (typeof SECTOR_LOOKS)[number] { return SECTOR_LOOKS[i % SECTOR_LOOKS.length]; }
   protected readonly projects = PROJECTS.slice(0, 4);
   protected readonly whatsapp = `https://wa.me/${CONTACT.whatsapp}`;
   protected readonly facts = ['hinges', 'thickness', 'core', 'lock'] as const;
   protected readonly moods = [
     { key: 'home.feel.m1', family: 'concealed', color: 'beige' }, { key: 'home.feel.m2', family: 'glass', color: 'white' }, { key: 'home.feel.m3', family: 'luxury', color: 'walnut' },
   ] as const;
-  protected readonly faq = [1, 2, 3, 4, 5];
   protected readonly proof = [
     { n: 100, suffix: '%', key: 'home.climate.p1' },
     { n: 0, suffix: '', key: 'home.climate.p2' },

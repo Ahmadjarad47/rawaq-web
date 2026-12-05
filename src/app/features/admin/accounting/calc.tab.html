@@ -3,21 +3,21 @@
 } @else {
   <div class="stack">
     <div class="cols even">
-      <section class="page">
+      <mat-card appearance="outlined" class="page">
         <div class="grid2">
-          <label class="field span2">{{ 'accounting.calc.product' | t }}
-            <select [value]="product()!.id" (change)="productId.set(pick($event))">
-              @for (p of products.items(); track p.id) { <option [value]="p.id" [selected]="p.id === product()!.id">{{ name(p.id) }}</option> }
-            </select>
-          </label>
-          <label class="field">{{ 'accounting.calc.qty' | t }}<input type="number" min="1" step="1" [value]="qty()" (input)="qty.set(num($event))" /></label>
-          <label class="field">{{ 'accounting.calc.unitPrice' | t }}<input type="text" readonly [value]="i18n.money(product()!.price)" /></label>
-          <label class="field">{{ 'accounting.calc.discount' | t }}<input type="number" min="0" max="100" step="0.5" [value]="discountPct()" (input)="discountPct.set(num($event))" /></label>
-          <label class="field">{{ 'accounting.calc.vat' | t }}<input type="number" min="0" max="100" step="0.5" [value]="vatPct()" (input)="vatPct.set(num($event))" /></label>
+          <mat-form-field class="span2"><mat-label>{{ 'accounting.calc.product' | t }}</mat-label>
+            <mat-select [value]="product()!.id" (selectionChange)="productId.set($event.value)">
+              @for (p of products.items(); track p.id) { <mat-option [value]="p.id">{{ name(p.id) }}</mat-option> }
+            </mat-select>
+          </mat-form-field>
+          <mat-form-field><mat-label>{{ 'accounting.calc.qty' | t }}</mat-label><input matInput type="number" min="1" step="1" [value]="qty()" (input)="qty.set(num($event))" /></mat-form-field>
+          <mat-form-field><mat-label>{{ 'accounting.calc.unitPrice' | t }}</mat-label><input matInput type="text" readonly [value]="i18n.money(product()!.price)" /></mat-form-field>
+          <mat-form-field><mat-label>{{ 'accounting.calc.discount' | t }}</mat-label><input matInput type="number" min="0" max="100" step="0.5" [value]="discountPct()" (input)="discountPct.set(num($event))" /></mat-form-field>
+          <mat-form-field><mat-label>{{ 'accounting.calc.vat' | t }}</mat-label><input matInput type="number" min="0" max="100" step="0.5" [value]="vatPct()" (input)="vatPct.set(num($event))" /></mat-form-field>
         </div>
-      </section>
+      </mat-card>
 
-      <section class="page">
+      <mat-card appearance="outlined" class="page">
         <h2>{{ 'accounting.calc.result' | t }}</h2>
         <dl class="kv">
           <dt>{{ 'accounting.calc.gross' | t }}</dt><dd class="num">{{ q().gross | kwd }}</dd>
@@ -31,10 +31,10 @@
             <dt>{{ 'accounting.calc.margin' | t }}</dt><dd class="num"><app-pill [kind]="marginKind(q().marginPct)">{{ pct(q().marginPct) }}</app-pill></dd>
           }
         </dl>
-        @if (!hasCost()) { <p class="alert">{{ 'accounting.calc.noCost' | t }}</p> }
-        @else if (isLow(q().marginPct)) { <p class="alert bad">{{ 'accounting.calc.lowWarn' | t }}</p> }
-        <div class="row"><button class="btn primary" type="button" (click)="save()">{{ 'accounting.calc.save' | t }}</button></div>
-      </section>
+        @if (!hasCost()) { <app-alert kind="info">{{ 'accounting.calc.noCost' | t }}</app-alert> }
+        @else if (isLow(q().marginPct)) { <app-alert kind="bad">{{ 'accounting.calc.lowWarn' | t }}</app-alert> }
+        <div class="row"><button matButton="filled" type="button" (click)="save()">{{ 'accounting.calc.save' | t }}</button></div>
+      </mat-card>
     </div>
 
     <section class="page flush">
@@ -42,22 +42,41 @@
       @if (scenarios().length === 0) {
         <app-empty icon="accounting" [title]="'accounting.calc.noScenarios' | t" [text]="'accounting.calc.noScenariosText' | t" />
       } @else {
-        <div class="tbl"><table>
-          <thead><tr>
-            <th>{{ 'accounting.calc.product' | t }}</th><th class="num">{{ 'accounting.calc.qty' | t }}</th><th class="num">{{ 'accounting.calc.discount' | t }}</th>
-            <th class="num">{{ 'accounting.calc.vat' | t }}</th><th class="num">{{ 'accounting.calc.total' | t }}</th><th>{{ 'accounting.calc.margin' | t }}</th><th></th>
-          </tr></thead>
-          <tbody>
-            @for (s of scenarios(); track s.id) {
-              <tr>
-                <td>{{ s.product }}</td><td class="num">{{ s.qty }}</td><td class="num">{{ s.discountPct }}%</td><td class="num">{{ s.vatPct }}%</td>
-                <td class="num"><b>{{ s.q.total | kwd }}</b></td>
-                <td>@if (s.hasCost) { <app-pill [kind]="marginKind(s.q.marginPct)">{{ pct(s.q.marginPct) }}</app-pill> } @else { — }</td>
-                <td><button class="icon-btn" type="button" (click)="remove(s.id)" [attr.aria-label]="'accounting.calc.remove' | t" [title]="'accounting.calc.remove' | t">✕</button></td>
-              </tr>
-            }
-          </tbody>
-        </table></div>
+        <div class="tbl">
+          <table mat-table [dataSource]="ds" matSort>
+            <ng-container matColumnDef="product">
+              <th mat-header-cell *matHeaderCellDef mat-sort-header>{{ 'accounting.calc.product' | t }}</th>
+              <td mat-cell *matCellDef="let s">{{ s.product }}</td>
+            </ng-container>
+            <ng-container matColumnDef="qty">
+              <th mat-header-cell *matHeaderCellDef mat-sort-header class="num">{{ 'accounting.calc.qty' | t }}</th>
+              <td mat-cell *matCellDef="let s" class="num">{{ s.qty }}</td>
+            </ng-container>
+            <ng-container matColumnDef="discount">
+              <th mat-header-cell *matHeaderCellDef mat-sort-header class="num">{{ 'accounting.calc.discount' | t }}</th>
+              <td mat-cell *matCellDef="let s" class="num">{{ s.discountPct }}%</td>
+            </ng-container>
+            <ng-container matColumnDef="vat">
+              <th mat-header-cell *matHeaderCellDef mat-sort-header class="num">{{ 'accounting.calc.vat' | t }}</th>
+              <td mat-cell *matCellDef="let s" class="num">{{ s.vatPct }}%</td>
+            </ng-container>
+            <ng-container matColumnDef="total">
+              <th mat-header-cell *matHeaderCellDef mat-sort-header class="num">{{ 'accounting.calc.total' | t }}</th>
+              <td mat-cell *matCellDef="let s" class="num"><b>{{ s.q.total | kwd }}</b></td>
+            </ng-container>
+            <ng-container matColumnDef="margin">
+              <th mat-header-cell *matHeaderCellDef mat-sort-header>{{ 'accounting.calc.margin' | t }}</th>
+              <td mat-cell *matCellDef="let s">@if (s.hasCost) { <app-pill [kind]="marginKind(s.q.marginPct)">{{ pct(s.q.marginPct) }}</app-pill> } @else { — }</td>
+            </ng-container>
+            <ng-container matColumnDef="actions">
+              <th mat-header-cell *matHeaderCellDef></th>
+              <td mat-cell *matCellDef="let s"><button matIconButton type="button" (click)="remove(s.id)" [attr.aria-label]="'accounting.calc.remove' | t" [matTooltip]="'accounting.calc.remove' | t"><mat-icon svgIcon="close" /></button></td>
+            </ng-container>
+            <tr mat-header-row *matHeaderRowDef="cols"></tr>
+            <tr mat-row *matRowDef="let row; columns: cols"></tr>
+          </table>
+          <mat-paginator [pageSizeOptions]="[10, 25, 50]" showFirstLastButtons />
+        </div>
       }
     </section>
   </div>

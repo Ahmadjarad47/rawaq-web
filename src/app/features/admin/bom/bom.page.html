@@ -1,9 +1,14 @@
 <div class="stack">
   <app-page-head [title]="'nav.bom' | t" [sub]="'bom.sub' | t" />
-  <div class="tabs" role="tablist">
+  <mat-tab-group [selectedIndex]="tabs.indexOf(tab())" (selectedIndexChange)="tab.set(tabs[$event])" animationDuration="0ms">
     @for (t of tabs; track t) {
-      <button class="tab" type="button" role="tab" [class.on]="tab() === t" [attr.aria-selected]="tab() === t" (click)="tab.set(t)">{{ 'bom.tab.' + t | t }}</button>
+      <mat-tab [label]="'bom.tab.' + t | t">
+        <ng-template matTabContent>
+          <div class="tab-body">
+            @if (t === 'editor') { <app-bom-editor /> } @else { <app-bom-calc /> }
+          </div>
+        </ng-template>
+      </mat-tab>
     }
-  </div>
-  @if (tab() === 'editor') { <app-bom-editor /> } @else { <app-bom-calc /> }
+  </mat-tab-group>
 </div>

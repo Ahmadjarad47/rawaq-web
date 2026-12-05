@@ -5,15 +5,15 @@
     <div class="page"><p class="muted" role="status">{{ 'dashboard.loading' | t }}</p></div>
   } @else {
     <section class="kpis" aria-label="KPIs">
-      <div class="kpi main">
+      <mat-card appearance="outlined" class="kpi main">
         <small>{{ 'dashboard.kpi.sales' | t }}</small>
         <strong>{{ sales() | kwd }}</strong>
-        <div class="meter" role="progressbar" [attr.aria-valuenow]="collectedPct()" aria-valuemin="0" aria-valuemax="100"><i [style.inline-size.%]="collectedPct()"></i></div>
+        <mat-progress-bar mode="determinate" [value]="collectedPct()" [attr.aria-label]="'dashboard.kpi.collectedPct' | t: { p: collectedPct() }" />
         <span>{{ 'dashboard.kpi.collectedPct' | t: { p: collectedPct() } }}</span>
-      </div>
-      <div class="kpi"><small>{{ 'dashboard.kpi.collected' | t }}</small><strong>{{ collected() | kwd }}</strong><span>{{ 'dashboard.kpi.collectedSub' | t }}</span></div>
-      <div class="kpi accent"><small>{{ 'dashboard.kpi.outstanding' | t }}</small><strong>{{ outstanding() | kwd }}</strong><span>{{ 'dashboard.kpi.outstandingSub' | t }}</span></div>
-      <div class="kpi"><small>{{ 'dashboard.kpi.orders' | t }}</small><strong>{{ orders.count() }}</strong><span>{{ 'dashboard.kpi.ordersSub' | t: { a: orders.active().length, c: customers.count() } }}</span></div>
+      </mat-card>
+      <mat-card appearance="outlined" class="kpi"><small>{{ 'dashboard.kpi.collected' | t }}</small><strong>{{ collected() | kwd }}</strong><span>{{ 'dashboard.kpi.collectedSub' | t }}</span></mat-card>
+      <mat-card appearance="outlined" class="kpi accent"><small>{{ 'dashboard.kpi.outstanding' | t }}</small><strong>{{ outstanding() | kwd }}</strong><span>{{ 'dashboard.kpi.outstandingSub' | t }}</span></mat-card>
+      <mat-card appearance="outlined" class="kpi"><small>{{ 'dashboard.kpi.orders' | t }}</small><strong>{{ orders.count() }}</strong><span>{{ 'dashboard.kpi.ordersSub' | t: { a: orders.active().length, c: customers.count() } }}</span></mat-card>
     </section>
 
     <section class="counts" aria-label="status">
@@ -27,10 +27,10 @@
     <section class="page">
       <h2>{{ 'dashboard.profit.title' | t }}</h2>
       <div class="kpis four">
-        <div class="kpi"><small>{{ 'dashboard.profit.revenue' | t }}</small><strong>{{ profit().revenue | kwd }}</strong></div>
-        <div class="kpi"><small>{{ 'dashboard.profit.cost' | t }}</small><strong>{{ profit().cost | kwd }}</strong></div>
-        <div class="kpi accent"><small>{{ 'dashboard.profit.profit' | t }}</small><strong [class.neg]="profit().profit < 0">{{ profit().profit | kwd }}</strong></div>
-        <div class="kpi"><small>{{ 'dashboard.profit.margin' | t }}</small><strong [class.neg]="profit().marginPct < 0">{{ i18n.number(profit().marginPct, 1) }}%</strong></div>
+        <mat-card appearance="outlined" class="kpi"><small>{{ 'dashboard.profit.revenue' | t }}</small><strong>{{ profit().revenue | kwd }}</strong></mat-card>
+        <mat-card appearance="outlined" class="kpi"><small>{{ 'dashboard.profit.cost' | t }}</small><strong>{{ profit().cost | kwd }}</strong></mat-card>
+        <mat-card appearance="outlined" class="kpi accent"><small>{{ 'dashboard.profit.profit' | t }}</small><strong [class.neg]="profit().profit < 0">{{ profit().profit | kwd }}</strong></mat-card>
+        <mat-card appearance="outlined" class="kpi"><small>{{ 'dashboard.profit.margin' | t }}</small><strong [class.neg]="profit().marginPct < 0">{{ i18n.number(profit().marginPct, 1) }}%</strong></mat-card>
       </div>
       <p class="muted note">
         {{ 'dashboard.profit.note' | t: { n: profit().ordersCosted } }}
@@ -57,17 +57,14 @@
             <app-empty icon="delivery" [title]="'dashboard.due.empty' | t" />
           } @else {
             <div class="tbl">
-              <table>
-                <thead><tr><th>{{ 'dashboard.col.order' | t }}</th><th>{{ 'dashboard.col.customer' | t }}</th><th>{{ 'dashboard.col.due' | t }}</th><th>{{ 'dashboard.col.stage' | t }}</th><th class="num">{{ 'orders.col.remaining' | t }}</th></tr></thead>
-                <tbody>
-                  @for (o of upcoming(); track o.id) {
-                    <tr class="click" tabindex="0" routerLink="/admin/orders" [queryParams]="{ open: o.id }" (keydown.enter)="$any($event.target).click()">
-                      <td class="mono"><b>{{ o.id }}</b></td><td>{{ lookup.orderCustomer(o) }}</td>
-                      <td>{{ o.dueDate | fdate }} <app-pill kind="warn">{{ 'dashboard.days' | t: { d: daysLeft(o) } }}</app-pill></td>
-                      <td>{{ 'stage.' + stages[o.stage] | t }}</td><td class="num">{{ due(o) | kwd }}</td>
-                    </tr>
-                  }
-                </tbody>
+              <table mat-table [dataSource]="upcoming()">
+                <ng-container matColumnDef="id"><th mat-header-cell *matHeaderCellDef>{{ 'dashboard.col.order' | t }}</th><td mat-cell *matCellDef="let o" class="mono"><b>{{ o.id }}</b></td></ng-container>
+                <ng-container matColumnDef="customer"><th mat-header-cell *matHeaderCellDef>{{ 'dashboard.col.customer' | t }}</th><td mat-cell *matCellDef="let o">{{ lookup.orderCustomer(o) }}</td></ng-container>
+                <ng-container matColumnDef="due"><th mat-header-cell *matHeaderCellDef>{{ 'dashboard.col.due' | t }}</th><td mat-cell *matCellDef="let o">{{ o.dueDate | fdate }} <app-pill kind="warn">{{ 'dashboard.days' | t: { d: daysLeft(o) } }}</app-pill></td></ng-container>
+                <ng-container matColumnDef="stage"><th mat-header-cell *matHeaderCellDef>{{ 'dashboard.col.stage' | t }}</th><td mat-cell *matCellDef="let o">{{ 'stage.' + stages[o.stage] | t }}</td></ng-container>
+                <ng-container matColumnDef="rem"><th mat-header-cell *matHeaderCellDef class="num">{{ 'orders.col.remaining' | t }}</th><td mat-cell *matCellDef="let o" class="num">{{ due(o) | kwd }}</td></ng-container>
+                <tr mat-header-row *matHeaderRowDef="dueCols"></tr>
+                <tr mat-row *matRowDef="let o; columns: dueCols" class="click" tabindex="0" routerLink="/admin/orders" [queryParams]="{ open: o.id }" (keydown.enter)="$any($event.target).click()"></tr>
               </table>
             </div>
           }
@@ -79,16 +76,14 @@
             <app-empty icon="check" [title]="'dashboard.overdue.empty' | t" />
           } @else {
             <div class="tbl">
-              <table>
-                <thead><tr><th>{{ 'dashboard.col.order' | t }}</th><th>{{ 'dashboard.col.customer' | t }}</th><th>{{ 'dashboard.col.due' | t }}</th><th>{{ 'dashboard.col.late' | t }}</th><th class="num">{{ 'orders.col.remaining' | t }}</th></tr></thead>
-                <tbody>
-                  @for (o of overdue(); track o.id) {
-                    <tr class="click" tabindex="0" routerLink="/admin/orders" [queryParams]="{ open: o.id }" (keydown.enter)="$any($event.target).click()">
-                      <td class="mono"><b>{{ o.id }}</b></td><td>{{ lookup.orderCustomer(o) }}</td><td>{{ o.dueDate | fdate }}</td>
-                      <td><app-pill kind="bad">{{ 'dashboard.days' | t: { d: lateDays(o) } }}</app-pill></td><td class="num">{{ due(o) | kwd }}</td>
-                    </tr>
-                  }
-                </tbody>
+              <table mat-table [dataSource]="overdue()">
+                <ng-container matColumnDef="id"><th mat-header-cell *matHeaderCellDef>{{ 'dashboard.col.order' | t }}</th><td mat-cell *matCellDef="let o" class="mono"><b>{{ o.id }}</b></td></ng-container>
+                <ng-container matColumnDef="customer"><th mat-header-cell *matHeaderCellDef>{{ 'dashboard.col.customer' | t }}</th><td mat-cell *matCellDef="let o">{{ lookup.orderCustomer(o) }}</td></ng-container>
+                <ng-container matColumnDef="due"><th mat-header-cell *matHeaderCellDef>{{ 'dashboard.col.due' | t }}</th><td mat-cell *matCellDef="let o">{{ o.dueDate | fdate }}</td></ng-container>
+                <ng-container matColumnDef="late"><th mat-header-cell *matHeaderCellDef>{{ 'dashboard.col.late' | t }}</th><td mat-cell *matCellDef="let o"><app-pill kind="bad">{{ 'dashboard.days' | t: { d: lateDays(o) } }}</app-pill></td></ng-container>
+                <ng-container matColumnDef="rem"><th mat-header-cell *matHeaderCellDef class="num">{{ 'orders.col.remaining' | t }}</th><td mat-cell *matCellDef="let o" class="num">{{ due(o) | kwd }}</td></ng-container>
+                <tr mat-header-row *matHeaderRowDef="lateCols"></tr>
+                <tr mat-row *matRowDef="let o; columns: lateCols" class="click" tabindex="0" routerLink="/admin/orders" [queryParams]="{ open: o.id }" (keydown.enter)="$any($event.target).click()"></tr>
               </table>
             </div>
           }
@@ -96,7 +91,7 @@
       </div>
 
       <div class="stack">
-        <section class="page next3d" aria-labelledby="next3d-h">
+        <mat-card appearance="outlined" class="page next3d" aria-labelledby="next3d-h">
           <h2 id="next3d-h">{{ 'door3d.next.title' | t }} <small class="muted">{{ 'door3d.next.sub' | t }}</small></h2>
           @if (next(); as n) {
             <app-door-viewer [spec]="n.spec" [height]="360" [autoRotate]="true" [installButton]="true" [label]="n.name" />
@@ -108,11 +103,11 @@
               <dt>{{ 'door3d.next.due' | t }}</dt><dd>{{ n.order.dueDate | fdate }} @if (n.late) { <app-pill kind="bad">{{ 'door3d.next.overdue' | t }}</app-pill> } @else { <app-pill kind="warn">{{ 'dashboard.days' | t: { d: daysLeft(n.order) } }}</app-pill> }</dd>
             </dl>
             @if (n.more > 0) { <p class="muted note">{{ 'door3d.next.more' | t: { n: n.more } }}</p> }
-            <a class="btn sm primary more" routerLink="/admin/orders" [queryParams]="{ open: n.order.id }">{{ 'door3d.next.open' | t }}</a>
+            <a matButton="filled" class="more" routerLink="/admin/orders" [queryParams]="{ open: n.order.id }">{{ 'door3d.next.open' | t }}</a>
           } @else {
             <app-empty icon="delivery" [title]="'door3d.next.empty' | t" [text]="'door3d.next.emptyText' | t" />
           }
-        </section>
+        </mat-card>
 
         <section class="page">
           <h2>{{ 'dashboard.sales.title' | t }}</h2>
@@ -144,7 +139,7 @@
               }
             </ul>
           }
-          <a class="btn sm more" routerLink="/admin/stock">{{ 'dashboard.stock.all' | t }}</a>
+          <a matButton="outlined" class="more" routerLink="/admin/stock">{{ 'dashboard.stock.all' | t }}</a>
         </section>
 
         <section class="page">

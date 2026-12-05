@@ -20,12 +20,6 @@ const afterLoadAndIdle = (): Promise<void> => new Promise((resolve) => {
   else window.addEventListener('load', idle, { once: true });
 });
 
-/** phones / weak devices (kept local: scene-kit's detectLowEnd would pull three.js into the home chunk) */
-const constrained = (): boolean => {
-  const n = navigator as Navigator & { deviceMemory?: number };
-  return (n.hardwareConcurrency ?? 8) <= 4 || (n.deviceMemory ?? 8) <= 4 || matchMedia('(pointer: coarse)').matches;
-};
-
 /** resolves on the visitor's first scroll / touch / key (or at once if the page is already scrolled) */
 const firstInteraction = (): Promise<void> => new Promise((resolve) => {
   if (window.scrollY > 0) { resolve(); return; }
@@ -33,6 +27,15 @@ const firstInteraction = (): Promise<void> => new Promise((resolve) => {
   const go = (): void => { evs.forEach((e) => window.removeEventListener(e, go)); resolve(); };
   evs.forEach((e) => window.addEventListener(e, go, { passive: true, once: true }));
 });
+
+/** weak / touch device (copy of scene-kit's detectLowEnd: importing scene-kit would pull three.js into this chunk) */
+const constrained = (): boolean => {
+  const n = navigator as Navigator & { deviceMemory?: number };
+  const coarse = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
+  return (n.hardwareConcurrency ?? 8) <= 4 || (n.deviceMemory ?? 8) <= 4 || coarse;
+};
+
+const loadEngine = () => import('../../../shared/three/door-story-engine');
 
 /**
  * The fixed 3D stage behind the whole home page. Every element marked `data-beat` in the page (in document order)
@@ -103,13 +106,20 @@ export class HomeWorld {
     const canvas = this.canvas()?.nativeElement;
     if (!canvas || !webgl()) { this.fallback.set(true); return; }
     try {
-      // first paint (poster) comes first: wait for the load event, then for an idle main thread.
-      // On phones / weak CPUs, parsing three.js + building the world blocks the main thread for seconds,
-      // so it starts only once the visitor engages (the poster already fills the hero until then).
-      await afterLoadAndIdle();
-      if (constrained()) await firstInteraction();
+      // first paint (poster) comes first.
+      // Desktop: the world starts once the page has loaded and the main thread is idle, or on the first scroll.
+      // Phones / weak devices: building the world (renderer, shaders, textures) costs seconds of main thread, so
+      // it waits for the first touch / scroll — but the code is downloaded on idle, so the start is instant
+      // (waiting to DOWNLOAD on the first touch made the door look frozen while three.js was still loading).
+      const interaction = firstInteraction();
+      if (constrained()) {
+        void afterLoadAndIdle().then(() => { if (!this.tornDown) loadEngine().catch(() => undefined); });
+        await interaction;
+      } else {
+        await Promise.race([afterLoadAndIdle(), interaction]);
+      }
       if (this.tornDown) return;
-      const mod = await import('../../../shared/three/door-story-engine');
+      const mod = await loadEngine();
       if (this.tornDown) return;
       if (beats.length !== mod.BEATS.length) console.warn(`[home-world] ${beats.length} beats in the page, ${mod.BEATS.length} in the ledger`);
       this.engine = new mod.DoorStoryEngine(canvas, () => this.motion.reduced(), {
@@ -121,7 +131,8 @@ export class HomeWorld {
       this.ro = new ResizeObserver(() => this.engine?.resize(stage.clientWidth, stage.clientHeight));
       this.ro.observe(stage);
       this.engine.resize(stage.clientWidth, stage.clientHeight);
-      this.conductor.measure();
+      // jump straight to where the visitor already is (they may have scrolled while the world was loading)
+      this.conductor.refresh();
       this.live.set(true);
     } catch (e) {
       console.warn('[home-world] 3D unavailable, showing the poster', e);

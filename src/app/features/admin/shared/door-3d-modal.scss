@@ -1,10 +1,6 @@
 .d3 { display: grid; gap: 1rem; }
 .d3-sub:empty { display: none; }
-.d3-sw { display: flex; flex-wrap: wrap; gap: .5rem; }
-.sw { display: inline-flex; align-items: center; gap: .45rem; border: 1px solid var(--line); background: var(--card); color: var(--ink); border-radius: 99px; padding: .3rem .8rem; padding-inline-start: .45rem; font-size: .88rem; min-block-size: 36px; cursor: pointer; }
-.sw:hover { border-color: var(--brass); }
-.sw:focus-visible { outline: 2px solid var(--brass); outline-offset: 2px; }
-.sw.on { border-color: var(--brass); background: var(--brass-s); font-weight: 600; }
-.sw i { inline-size: 18px; block-size: 18px; border-radius: 50%; box-shadow: inset 0 0 0 1px color-mix(in srgb, black 25%, transparent); }
+.d3-sw { flex-wrap: wrap; justify-self: start; }
+.sw-dot { display: inline-block; inline-size: 18px; block-size: 18px; border-radius: 50%; margin-inline-end: .45rem; vertical-align: middle; box-shadow: inset 0 0 0 1px color-mix(in srgb, black 25%, transparent); }
 .d3-kv { grid-template-columns: max-content 1fr max-content 1fr; gap: .5rem 1.2rem; font-size: .9rem; }
 @media (max-width: 640px) { .d3-kv { grid-template-columns: max-content 1fr; } }

@@ -1,4 +1,4 @@
-import { ApplicationConfig, provideBrowserGlobalErrorListeners } from '@angular/core';
+import { ApplicationConfig, provideAppInitializer, provideBrowserGlobalErrorListeners } from '@angular/core';
 import {
   provideRouter,
   withComponentInputBinding,
@@ -15,6 +15,8 @@ import { provideQualityMock } from './data/mock/quality.providers';
 import { provideDeliveryMock } from './data/mock/delivery.providers';
 import { provideQuotesMock } from './data/mock/quotes.providers';
 import { provideUsersMock } from './data/mock/users.providers';
+import { provideLookupsMock } from './data/mock/lookups.providers';
+import { loadMasterData } from './features/admin/setup/setup.facade';
 import { provideClientHydration, withEventReplay, withIncrementalHydration } from '@angular/platform-browser';
 
 /** the static share build (hosted inside a sandboxed page) routes on the hash: it opts in with <meta name="rawaq-hash-routing"> */
@@ -50,6 +52,8 @@ export const appConfig: ApplicationConfig = {
     provideDeliveryMock(),
     provideQuotesMock(),
     provideUsersMock(),
+    provideLookupsMock(),
+    provideAppInitializer(loadMasterData),
     provideClientHydration(withEventReplay(), withIncrementalHydration()),
   ],
 };

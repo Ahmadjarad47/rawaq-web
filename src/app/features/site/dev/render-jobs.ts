@@ -1,4 +1,4 @@
-import { DOOR_FAMILIES, DoorFamily } from '../../../domain/catalog/product';
+import { DOOR_FAMILIES, DoorFamily, shapeOf } from '../../../domain/catalog/product';
 import { DEFAULT_SPEC, DoorSpec } from '../../../shared/three/door-spec';
 import type { SnapLook } from '../../../shared/three/door-engine';
 import { PROJECTS } from '../site.data';
@@ -28,5 +28,5 @@ export const RENDER_JOBS: RenderJob[] = [
   { key: 'sector-hotels', spec: spec('modern', 'oak'), look: night({ az: -0.4, el: 0.05, dist: 1.25, shift: 0.7, wallHex: 0x2c2925 }) },
   { key: 'sector-clinics', spec: spec('glass', 'white', { widthCm: 100 }), look: night({ az: 0.3, el: 0.05, dist: 1.25, shift: -0.7, wallHex: 0x3a3a38 }) },
   { key: 'sector-offices', spec: spec('concealed', 'lightgrey'), look: night({ az: -0.3, el: 0.05, dist: 1.25, shift: 0.7, wallHex: 0x2e2e2c }) },
-  ...PROJECTS.map((p): RenderJob => ({ key: 'project-' + p.id, spec: spec(p.family, p.family === 'sliding' ? 'beige' : p.color), look: night({ boost: p.family === 'sliding' ? 4 : 1, az: 0.25, el: 0.05, dist: 1.0, wallHex: 0x2c2925 }) })),
+  ...PROJECTS.map((p): RenderJob => ({ key: 'project-' + p.id, spec: spec(shapeOf(p.family), shapeOf(p.family) === 'sliding' ? 'beige' : p.color), look: night({ boost: shapeOf(p.family) === 'sliding' ? 4 : 1, az: 0.25, el: 0.05, dist: 1.0, wallHex: 0x2c2925 }) })),
 ].map((j) => (MEDIA[j.key] ? j : (() => { throw new Error('missing media def ' + j.key); })()));

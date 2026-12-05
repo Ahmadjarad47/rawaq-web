@@ -10,7 +10,7 @@ type VtDocument = Document & { startViewTransition?: (cb: () => Promise<void> | 
 export function morphList(host: HTMLElement, selector: string, update: () => void, injector: Injector, reduced: boolean): void {
   const doc = document as VtDocument;
   if (!doc.startViewTransition || reduced) { update(); return; }
-  const name = () => host.querySelectorAll<HTMLElement>(selector).forEach((el) => { const id = el.dataset['vt']; if (id) el.style.viewTransitionName = 'vt-' + id.replace(/[^w-]/g, '_'); });
+  const name = () => host.querySelectorAll<HTMLElement>(selector).forEach((el) => { const id = el.dataset['vt']; if (id) el.style.viewTransitionName = 'vt-' + id.replace(/[^\w-]/g, '_'); });
   const clear = () => {
     host.querySelectorAll<HTMLElement>(selector).forEach((el) => el.style.removeProperty('view-transition-name'));
     document.documentElement.classList.remove('vt-list');

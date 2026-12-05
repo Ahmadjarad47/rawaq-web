@@ -1,4 +1,6 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal, viewChild } from '@angular/core';
+import { MatPaginator } from '@angular/material/paginator';
+import { MatSort } from '@angular/material/sort';
 import { I18n } from '../../../core/i18n/i18n.service';
 import { Toast } from '../../../core/toast.service';
 import { ActivityFacade } from '../../../core/activity.facade';
@@ -9,7 +11,7 @@ import { addDays, newId, today } from '../../../domain/shared/dates';
 import { CustomersFacade } from '../customers/customers.facade';
 import { OrdersFacade } from '../orders/orders.facade';
 import { QuotesFacade } from '../../site/quotes.facade';
-import { Empty, FDatePipe, Icon, KwdPipe, Modal, PageHead, Pill, PillKind, TPipe } from '../../../shared/ui';
+import { Alert, Empty, FDatePipe, KwdPipe, MATERIAL_UI, Modal, PageHead, Pill, PillKind, TPipe, tableSource } from '../../../shared/ui';
 import { MESSAGES } from './quotes.i18n';
 import { Door3dModal } from '../shared/door-3d-modal';
 import { Door3dRequest } from '../shared/door-3d.helpers';
@@ -20,9 +22,10 @@ const KIND: Record<QuoteStatus, PillKind> = { new: 'info', contacted: 'warn', co
 
 @Component({
   selector: 'app-quotes-page',
-  imports: [Empty, FDatePipe, Icon, KwdPipe, Modal, PageHead, Pill, TPipe, Door3dModal],
+  imports: [Alert, Empty, FDatePipe, KwdPipe, Modal, PageHead, Pill, TPipe, Door3dModal, ...MATERIAL_UI],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './quotes.page.html',
+  styles: `.filters { max-inline-size: 100%; overflow-x: auto; } .filters b { margin-inline-start: .4rem; }`,
 })
 export default class QuotesPage {
   protected readonly i18n = inject(I18n);
@@ -38,6 +41,14 @@ export default class QuotesPage {
   protected readonly view3d = signal<Door3dRequest | null>(null);
   protected readonly list = computed(() => this.facade.items().filter((q) => this.tab() === 'all' || q.status === this.tab()));
   protected readonly selected = computed(() => this.facade.byId(this.openId() ?? undefined));
+  protected readonly cols = ['id', 'customer', 'source', 'doors', 'total', 'eta', 'date', 'status'];
+  protected readonly lineCols = ['line', 'qty', 'price', 'total', 'view'];
+  private readonly sort = viewChild(MatSort);
+  private readonly pager = viewChild(MatPaginator);
+  protected readonly ds = tableSource(this.list, {
+    sort: this.sort, paginator: this.pager,
+    accessors: { customer: (q) => q.customerName, doors: (q) => this.doors(q), date: (q) => q.createdAt, eta: (q) => q.eta, source: (q) => q.source },
+  });
   protected readonly openValue = computed(() => this.facade.open().reduce((s, q) => s + q.total, 0));
   protected readonly convertedCount = computed(() => this.facade.items().filter((q) => q.status === 'converted').length);
 

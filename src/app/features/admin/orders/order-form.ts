@@ -2,96 +2,120 @@ import { ChangeDetectionStrategy, Component, computed, inject, input, output, si
 import { I18n } from '../../../core/i18n/i18n.service';
 import { Toast } from '../../../core/toast.service';
 import { ActivityFacade } from '../../../core/activity.facade';
-import { Icon, KwdPipe, Modal, TPipe } from '../../../shared/ui';
+import { Alert, KwdPipe, MATERIAL_UI, Modal, TPipe } from '../../../shared/ui';
 import { Order, OrderItem, applyDraft, buildOrder, draftTotal, validateDraft, DraftError } from '../../../domain/orders/order';
 import { addDays, today } from '../../../domain/shared/dates';
 import { CustomersFacade } from '../customers/customers.facade';
 import { ProductsFacade } from '../catalog/products.facade';
 import { OrdersFacade } from './orders.facade';
-import { OrderLookup, msg } from './order-ui';
+import { OrderLookup, dateOf, isoOfDate, msg } from './order-ui';
 
 const blank = (): OrderItem => ({ productId: '', qty: 1, unitPrice: 0 });
 
 /** New / edit order modal. Pure rules live in domain/orders/order.ts. */
 @Component({
   selector: 'app-order-form',
-  imports: [Modal, TPipe, KwdPipe, Icon],
+  imports: [Alert, Modal, TPipe, KwdPipe, ...MATERIAL_UI],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-modal [heading]="(order() ? 'orders.form.editTitle' : 'orders.form.newTitle') | t" [wide]="true" (closed)="closed.emit()">
       <form class="stack" (submit)="$event.preventDefault(); submit()" id="order-form">
         <div class="grid2">
-          <label class="field">{{ 'orders.form.customer' | t }}
-            <select [value]="customerId()" (change)="customerId.set(val($event))">
-              <option value="">{{ 'orders.form.pickCustomer' | t }}</option>
-              @for (c of customers.items(); track c.id) { @if (c.status === 'active' || c.id === customerId()) { <option [value]="c.id" [selected]="c.id === customerId()">{{ c.name }}</option> } }
-            </select>
-          </label>
-          <label class="field">{{ 'orders.form.site' | t }}
-            <input type="text" [value]="site()" (input)="site.set(val($event))" />
-          </label>
-          <label class="field">{{ 'orders.form.due' | t }}
-            <input type="date" [value]="dueDate()" (input)="dueDate.set(val($event))" />
-          </label>
-          <label class="field">{{ 'orders.form.notes' | t }}
-            <input type="text" [value]="notes()" (input)="notes.set(val($event))" />
-          </label>
+          <mat-form-field>
+            <mat-label>{{ 'orders.form.customer' | t }}</mat-label>
+            <mat-select [value]="customerId()" (selectionChange)="customerId.set($event.value)">
+              <mat-option value="">{{ 'orders.form.pickCustomer' | t }}</mat-option>
+              @for (c of customers.items(); track c.id) { @if (c.status === 'active' || c.id === customerId()) { <mat-option [value]="c.id">{{ c.name }}</mat-option> } }
+            </mat-select>
+          </mat-form-field>
+          <mat-form-field>
+            <mat-label>{{ 'orders.form.site' | t }}</mat-label>
+            <input matInput type="text" [value]="site()" (input)="site.set(val($event))" />
+          </mat-form-field>
+          <mat-form-field>
+            <mat-label>{{ 'orders.form.due' | t }}</mat-label>
+            <input matInput [matDatepicker]="dp" [value]="dueDateObj()" (dateChange)="dueDate.set(isoOf($event.value))" />
+            <mat-datepicker-toggle matIconSuffix [for]="dp" />
+            <mat-datepicker #dp />
+          </mat-form-field>
+          <mat-form-field>
+            <mat-label>{{ 'orders.form.notes' | t }}</mat-label>
+            <input matInput type="text" [value]="notes()" (input)="notes.set(val($event))" />
+          </mat-form-field>
         </div>
 
         <div>
           <h3>{{ 'orders.form.items' | t }}</h3>
           <div class="tbl">
-            <table>
-              <thead><tr>
-                <th>{{ 'orders.form.product' | t }}</th><th>{{ 'orders.form.color' | t }}</th><th>{{ 'common.qty' | t }}</th>
-                <th>{{ 'orders.form.unit' | t }}</th><th class="num">{{ 'orders.form.line' | t }}</th><th><span class="sr-only">{{ 'common.actions' | t }}</span></th>
-              </tr></thead>
-              <tbody>
-                @for (l of lines(); track $index; let i = $index) {
-                  <tr>
-                    <td class="wrap">
-                      <select [attr.aria-label]="'orders.form.product' | t" (change)="pickProduct(i, val($event))">
-                        <option value="">{{ 'orders.form.pickProduct' | t }}</option>
-                        @for (p of products.items(); track p.id) {
-                          @if (p.active || p.id === l.productId) { <option [value]="p.id" [selected]="p.id === l.productId">{{ lookup.productName(p.id) }} ({{ 'type.' + p.type | t }})</option> }
-                        }
-                      </select>
-                    </td>
-                    <td>
-                      <select [attr.aria-label]="'orders.form.color' | t" [disabled]="!l.productId" (change)="patch(i, { color: val($event) })">
-                        @for (c of colorsOf(l.productId); track c) { <option [value]="c" [selected]="c === l.color">{{ 'color.' + c | t }}</option> }
-                      </select>
-                    </td>
-                    <td class="qty"><input type="number" min="1" step="1" [value]="l.qty" [attr.aria-label]="'common.qty' | t" (input)="patch(i, { qty: +val($event) })" /></td>
-                    <td class="price"><input type="number" min="0" step="0.001" [value]="l.unitPrice" [attr.aria-label]="'orders.form.unit' | t" (input)="patch(i, { unitPrice: +val($event) })" /></td>
-                    <td class="num">{{ l.qty * l.unitPrice | kwd }}</td>
-                    <td><button class="icon-btn" type="button" [attr.aria-label]="'orders.form.removeLine' | t" [disabled]="lines().length < 2" (click)="removeLine(i)"><app-icon name="close" [size]="16" /></button></td>
-                  </tr>
-                }
-              </tbody>
+            <table mat-table [dataSource]="lines()" [trackBy]="byIndex">
+              <ng-container matColumnDef="product">
+                <th mat-header-cell *matHeaderCellDef>{{ 'orders.form.product' | t }}</th>
+                <td mat-cell *matCellDef="let l; let i = index" class="wrap">
+                  <mat-form-field subscriptSizing="dynamic">
+                    <mat-select [aria-label]="'orders.form.product' | t" [value]="l.productId" (selectionChange)="pickProduct(i, $event.value)">
+                      <mat-option value="">{{ 'orders.form.pickProduct' | t }}</mat-option>
+                      @for (p of products.items(); track p.id) {
+                        @if (p.active || p.id === l.productId) { <mat-option [value]="p.id">{{ lookup.productName(p.id) }} ({{ 'type.' + p.type | t }})</mat-option> }
+                      }
+                    </mat-select>
+                  </mat-form-field>
+                </td>
+              </ng-container>
+              <ng-container matColumnDef="color">
+                <th mat-header-cell *matHeaderCellDef>{{ 'orders.form.color' | t }}</th>
+                <td mat-cell *matCellDef="let l; let i = index">
+                  <mat-form-field subscriptSizing="dynamic">
+                    <mat-select [aria-label]="'orders.form.color' | t" [disabled]="!l.productId" [value]="l.color" (selectionChange)="patch(i, { color: $event.value })">
+                      @for (c of colorsOf(l.productId); track c) { <mat-option [value]="c">{{ 'color.' + c | t }}</mat-option> }
+                    </mat-select>
+                  </mat-form-field>
+                </td>
+              </ng-container>
+              <ng-container matColumnDef="qty">
+                <th mat-header-cell *matHeaderCellDef>{{ 'common.qty' | t }}</th>
+                <td mat-cell *matCellDef="let l; let i = index" class="qty">
+                  <mat-form-field subscriptSizing="dynamic"><input matInput type="number" min="1" step="1" [value]="l.qty" [attr.aria-label]="'common.qty' | t" (input)="patch(i, { qty: +val($event) })" /></mat-form-field>
+                </td>
+              </ng-container>
+              <ng-container matColumnDef="unit">
+                <th mat-header-cell *matHeaderCellDef>{{ 'orders.form.unit' | t }}</th>
+                <td mat-cell *matCellDef="let l; let i = index" class="price">
+                  <mat-form-field subscriptSizing="dynamic"><input matInput type="number" min="0" step="0.001" [value]="l.unitPrice" [attr.aria-label]="'orders.form.unit' | t" (input)="patch(i, { unitPrice: +val($event) })" /></mat-form-field>
+                </td>
+              </ng-container>
+              <ng-container matColumnDef="line">
+                <th mat-header-cell *matHeaderCellDef class="num">{{ 'orders.form.line' | t }}</th>
+                <td mat-cell *matCellDef="let l" class="num">{{ l.qty * l.unitPrice | kwd }}</td>
+              </ng-container>
+              <ng-container matColumnDef="act">
+                <th mat-header-cell *matHeaderCellDef><span class="sr-only">{{ 'common.actions' | t }}</span></th>
+                <td mat-cell *matCellDef="let l; let i = index"><button matIconButton type="button" [attr.aria-label]="'orders.form.removeLine' | t" [disabled]="lines().length < 2" (click)="removeLine(i)"><mat-icon svgIcon="close" /></button></td>
+              </ng-container>
+              <tr mat-header-row *matHeaderRowDef="cols"></tr>
+              <tr mat-row *matRowDef="let l; columns: cols"></tr>
             </table>
           </div>
           <div class="row" style="justify-content: space-between; margin-block-start: .8rem">
-            <button class="btn sm" type="button" (click)="addLine()"><app-icon name="plus" [size]="14" />{{ 'orders.form.addLine' | t }}</button>
+            <button matButton="outlined" type="button" (click)="addLine()"><mat-icon svgIcon="plus" />{{ 'orders.form.addLine' | t }}</button>
             <b>{{ 'orders.form.total' | t }}: {{ total() | kwd }}</b>
           </div>
         </div>
 
         @if (errors().length && tried()) {
-          <p class="alert bad" role="alert">
+          <app-alert kind="bad">
             @for (e of errors(); track e) { <span class="blk">{{ 'orders.err.' + e | t }}</span> }
-          </p>
+          </app-alert>
         }
       </form>
       <ng-container foot>
-        <button class="btn" type="button" (click)="closed.emit()">{{ 'common.cancel' | t }}</button>
-        <button class="btn primary" type="submit" form="order-form" [disabled]="saving()">{{ 'common.save' | t }}</button>
+        <button matButton="outlined" type="button" (click)="closed.emit()">{{ 'common.cancel' | t }}</button>
+        <button matButton="filled" type="submit" form="order-form" [disabled]="saving()">{{ 'common.save' | t }}</button>
       </ng-container>
     </app-modal>`,
   styles: `
     .blk { display: block; }
     td.qty { inline-size: 90px; } td.price { inline-size: 130px; }
-    td select, td input { min-inline-size: 90px; }
+    td mat-form-field { min-inline-size: 110px; }
   `,
 })
 export class OrderForm implements OnInit {
@@ -115,6 +139,10 @@ export class OrderForm implements OnInit {
   protected readonly tried = signal(false);
   protected readonly saving = signal(false);
 
+  protected readonly cols = ['product', 'color', 'qty', 'unit', 'line', 'act'];
+  protected readonly dueDateObj = computed(() => dateOf(this.dueDate()));
+  protected readonly isoOf = isoOfDate;
+  protected readonly byIndex = (i: number): number => i;
   protected readonly total = computed(() => draftTotal(this.lines()));
   protected readonly errors = computed<DraftError[]>(() => validateDraft(this.draft()));
 

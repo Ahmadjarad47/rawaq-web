@@ -4,7 +4,7 @@ import { Toast } from '../../../core/toast.service';
 import {
   OverrideState, PERM_ACTIONS, PERM_MODULES, PermKey, UserStatus, effectivePermissions, initialsOf, overrideOf, permKey,
 } from '../../../domain/users/user';
-import { Confirm, Icon, Modal, Pill, PillKind, TPipe } from '../../../shared/ui';
+import { Alert, Confirm, MATERIAL_UI, Modal, Pill, PillKind, TPipe, tableSource } from '../../../shared/ui';
 import { STATUS_KIND } from './users-tab';
 import { UsersFacade } from './users.facade';
 import { copyText } from './users.util';
@@ -13,7 +13,7 @@ type DTab = 'profile' | 'permissions' | 'security' | 'activity' | 'sessions';
 
 @Component({
   selector: 'app-user-detail',
-  imports: [Modal, Pill, Icon, TPipe],
+  imports: [Modal, Pill, Alert, TPipe, ...MATERIAL_UI],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './users.shared.scss',
   template: `
@@ -27,13 +27,12 @@ type DTab = 'profile' | 'permissions' | 'security' | 'activity' | 'sessions';
             <small dir="ltr">{{ u.email }}</small>
           </span>
         </div>
-        <div class="tabs tabs-inner" role="tablist">
+        <mat-tab-group [selectedIndex]="tabs().indexOf(tab())" (selectedIndexChange)="tab.set(tabs()[$event])" animationDuration="0ms" [attr.aria-label]="i18n.pick(u.name, u.nameEn)">
           @for (t of tabs(); track t) {
-            <button class="tab" [class.on]="tab() === t" type="button" role="tab" [attr.aria-selected]="tab() === t" (click)="tab.set(t)">{{ 'users.tab.' + t | t }}</button>
-          }
-        </div>
-
-        @switch (tab()) {
+            <mat-tab [label]="'users.tab.' + t | t">
+              <ng-template matTabContent>
+                <div class="tab-body">
+        @switch (t) {
           @case ('profile') {
             <div class="kvs">
               <div><small>{{ 'users.nameAr' | t }}</small><b>{{ u.name }}</b></div>
@@ -50,74 +49,78 @@ type DTab = 'profile' | 'permissions' | 'security' | 'activity' | 'sessions';
             </div>
             @if (f.canEdit()) {
               <div class="row" style="margin-block-start: 1rem">
-                <button class="btn" type="button" (click)="edit.emit(u.id)">{{ 'common.edit' | t }}</button>
-                @if (u.status === 'active' || u.status === 'invited') { <button class="btn danger" type="button" (click)="setStatus('suspended')">{{ 'users.suspend' | t }}</button> }
-                @if (u.status === 'suspended') { <button class="btn" type="button" (click)="setStatus('active')">{{ 'users.activate' | t }}</button> }
-                @if (f.canDelete()) { <button class="btn danger" type="button" (click)="remove()">{{ 'common.delete' | t }}</button> }
+                <button matButton="outlined" type="button" (click)="edit.emit(u.id)">{{ 'common.edit' | t }}</button>
+                @if (u.status === 'active' || u.status === 'invited') { <button matButton="outlined" class="danger" type="button" (click)="setStatus('suspended')">{{ 'users.suspend' | t }}</button> }
+                @if (u.status === 'suspended') { <button matButton="outlined" type="button" (click)="setStatus('active')">{{ 'users.activate' | t }}</button> }
+                @if (f.canDelete()) { <button matButton="outlined" class="danger" type="button" (click)="remove()">{{ 'common.delete' | t }}</button> }
               </div>
             }
           }
           @case ('permissions') {
             <p class="muted" style="margin-block-end: .6rem">{{ 'users.permHint' | t: { role: f.roleName(u.roleId) } }}</p>
             <div class="tbl">
-              <table class="matrix">
-                <thead><tr><th>{{ 'users.module' | t }}</th>@for (a of actions; track a) { <th>{{ 'users.action.' + a | t }}</th> }<th>{{ 'users.effective' | t }}</th></tr></thead>
-                <tbody>
-                  @for (m of modules; track m) {
-                    <tr>
-                      <td><b>{{ 'nav.' + m | t }}</b></td>
-                      @for (a of actions; track a) {
-                        <td>
-                          <span class="cell">
-                            <i class="dot" [class.eff-on]="eff().has(key(m, a))" [class.eff-off]="!eff().has(key(m, a))" [title]="(eff().has(key(m, a)) ? 'users.effAllowed' : 'users.effDenied') | t"></i>
-                            <select [value]="ov(m, a)" [disabled]="!f.canManageRoles()" (change)="setOv(key(m, a), $any($event.target).value)" [attr.aria-label]="('nav.' + m | t) + ' ' + ('users.action.' + a | t)">
-                              <option value="inherit" [selected]="ov(m, a) === 'inherit'">{{ roleHas(key(m, a)) ? '✓' : '·' }} {{ 'users.ov.inherit' | t }}</option>
-                              <option value="allow" [selected]="ov(m, a) === 'allow'">{{ 'users.ov.allow' | t }}</option>
-                              <option value="deny" [selected]="ov(m, a) === 'deny'">{{ 'users.ov.deny' | t }}</option>
-                            </select>
-                          </span>
-                        </td>
-                      }
-                      <td><b class="mono">{{ effCount(m) }}/{{ actions.length }}</b></td>
-                    </tr>
-                  }
-                </tbody>
+              <table mat-table [dataSource]="modules" class="matrix">
+                <ng-container matColumnDef="module">
+                  <th mat-header-cell *matHeaderCellDef>{{ 'users.module' | t }}</th>
+                  <td mat-cell *matCellDef="let m"><b>{{ 'nav.' + m | t }}</b></td>
+                </ng-container>
+                @for (a of actions; track a) {
+                  <ng-container [matColumnDef]="a">
+                    <th mat-header-cell *matHeaderCellDef>{{ 'users.action.' + a | t }}</th>
+                    <td mat-cell *matCellDef="let m">
+                      <span class="cell">
+                        <i class="dot" [class.eff-on]="eff().has(key(m, a))" [class.eff-off]="!eff().has(key(m, a))" [matTooltip]="(eff().has(key(m, a)) ? 'users.effAllowed' : 'users.effDenied') | t"></i>
+                        <mat-select class="ov" [value]="ov(m, a)" [disabled]="!f.canManageRoles()" (selectionChange)="setOv(key(m, a), $event.value)" [aria-label]="('nav.' + m | t) + ' ' + ('users.action.' + a | t)">
+                          <mat-option value="inherit">{{ roleHas(key(m, a)) ? '✓' : '·' }} {{ 'users.ov.inherit' | t }}</mat-option>
+                          <mat-option value="allow">{{ 'users.ov.allow' | t }}</mat-option>
+                          <mat-option value="deny">{{ 'users.ov.deny' | t }}</mat-option>
+                        </mat-select>
+                      </span>
+                    </td>
+                  </ng-container>
+                }
+                <ng-container matColumnDef="eff">
+                  <th mat-header-cell *matHeaderCellDef>{{ 'users.effective' | t }}</th>
+                  <td mat-cell *matCellDef="let m"><b class="mono">{{ effCount(m) }}/{{ actions.length }}</b></td>
+                </ng-container>
+                <tr mat-header-row *matHeaderRowDef="matrixCols"></tr>
+                <tr mat-row *matRowDef="let m; columns: matrixCols"></tr>
               </table>
             </div>
           }
           @case ('security') {
             <div class="secgrid">
               <div class="sec">
-                <h3><app-icon name="key" [size]="18" />{{ 'users.sec.password' | t }}</h3>
+                <h3><mat-icon svgIcon="key" />{{ 'users.sec.password' | t }}</h3>
                 <small class="muted">{{ 'users.sec.passwordHint' | t }}</small>
                 @if (temp()) {
-                  <div class="alert ok">
+                  <app-alert kind="ok">
                     <small>{{ 'users.sec.tempOnce' | t }}</small>
-                    <div class="pwbox"><code>{{ temp() }}</code><button class="btn sm" type="button" (click)="copy()">{{ 'users.copy' | t }}</button></div>
-                  </div>
+                    <div class="pwbox"><code>{{ temp() }}</code><button matButton="outlined" type="button" (click)="copy()">{{ 'users.copy' | t }}</button></div>
+                  </app-alert>
                 }
                 @if (f.canEdit()) {
-                  <button class="btn" type="button" (click)="resetPwd()">{{ 'users.sec.reset' | t }}</button>
-                  <label class="chk-line"><input type="checkbox" [checked]="!!u.mustChangePassword" (change)="force($any($event.target).checked)" /> {{ 'users.sec.force' | t }}</label>
+                  <button matButton="outlined" type="button" (click)="resetPwd()">{{ 'users.sec.reset' | t }}</button>
+                  <mat-slide-toggle [checked]="!!u.mustChangePassword" (change)="force($event.checked)">{{ 'users.sec.force' | t }}</mat-slide-toggle>
                 }
               </div>
               <div class="sec">
-                <h3><app-icon name="shield" [size]="18" />{{ 'users.sec.mfa' | t }}</h3>
+                <h3><mat-icon svgIcon="shield" />{{ 'users.sec.mfa' | t }}</h3>
                 <small class="muted">{{ (u.mfaEnabled ? 'users.mfa.on' : 'users.mfa.off') | t }}</small>
-                @if (f.canEdit()) { <button class="btn" type="button" (click)="toggleMfa()">{{ (u.mfaEnabled ? 'users.sec.mfaDisable' : 'users.sec.mfaEnable') | t }}</button> }
+                @if (f.canEdit()) { <button matButton="outlined" type="button" (click)="toggleMfa()">{{ (u.mfaEnabled ? 'users.sec.mfaDisable' : 'users.sec.mfaEnable') | t }}</button> }
               </div>
               <div class="sec">
-                <h3><app-icon name="lock" [size]="18" />{{ 'users.sec.account' | t }}</h3>
+                <h3><mat-icon svgIcon="lock" />{{ 'users.sec.account' | t }}</h3>
                 <small class="muted">{{ 'users.failedLogins' | t }}: {{ u.failedLogins }}</small>
                 @if (u.status === 'locked') {
-                  <div class="alert bad">{{ 'users.sec.lockedMsg' | t }}</div>
-                  @if (f.canEdit()) { <button class="btn" type="button" (click)="unlock()">{{ 'users.sec.unlock' | t }}</button> }
+                  <app-alert kind="bad">{{ 'users.sec.lockedMsg' | t }}</app-alert>
+                  @if (f.canEdit()) { <button matButton="outlined" type="button" (click)="unlock()">{{ 'users.sec.unlock' | t }}</button> }
                 } @else { <small class="muted">{{ 'users.sec.notLocked' | t }}</small> }
               </div>
               <div class="sec">
-                <h3><app-icon name="logout" [size]="18" />{{ 'users.tab.sessions' | t }}</h3>
+                <h3><mat-icon svgIcon="logout" />{{ 'users.tab.sessions' | t }}</h3>
                 <small class="muted">{{ 'users.sec.sessionsN' | t: { n: sessions().length } }}</small>
-                @if (f.canEdit()) { <button class="btn danger" type="button" [disabled]="!revocable()" (click)="revokeAll()">{{ 'users.sec.revokeAll' | t }}</button> }
+                @if (f.canEdit()) { <button matButton="outlined" class="danger" type="button" [disabled]="!revocable()" (click)="revokeAll()">{{ 'users.sec.revokeAll' | t }}</button> }
               </div>
             </div>
           }
@@ -134,23 +137,40 @@ type DTab = 'profile' | 'permissions' | 'security' | 'activity' | 'sessions';
           @case ('sessions') {
             @if (!sessions().length) { <p class="muted">{{ 'users.noSessions' | t }}</p> }
             @else {
-              <div class="tbl"><table>
-                <thead><tr><th>{{ 'users.sess.device' | t }}</th><th>{{ 'users.sess.ip' | t }}</th><th>{{ 'users.sess.started' | t }}</th><th>{{ 'users.sess.lastSeen' | t }}</th><th></th></tr></thead>
-                <tbody>
-                  @for (s of sessions(); track s.id) {
-                    <tr>
-                      <td>{{ s.device }} · {{ s.browser }}<br /><small class="muted">{{ s.location }}</small></td><td dir="ltr" class="mono">{{ s.ip }}</td>
-                      <td class="mono">{{ f.dt(s.startedAt) }}</td><td class="mono">{{ f.dt(s.lastSeenAt) }}</td>
-                      <td>@if (s.id === f.auth.currentSessionId()) { <app-pill kind="ok">{{ 'users.sess.current' | t }}</app-pill> }
-                        @else if (f.canEdit()) { <button class="btn sm danger" type="button" (click)="revoke(s.id)">{{ 'users.sess.revoke' | t }}</button> }</td>
-                    </tr>
-                  }
-                </tbody>
+              <div class="tbl"><table mat-table [dataSource]="sessions()">
+                <ng-container matColumnDef="device">
+                  <th mat-header-cell *matHeaderCellDef>{{ 'users.sess.device' | t }}</th>
+                  <td mat-cell *matCellDef="let s">{{ s.device }} · {{ s.browser }}<br /><small class="muted">{{ s.location }}</small></td>
+                </ng-container>
+                <ng-container matColumnDef="ip">
+                  <th mat-header-cell *matHeaderCellDef>{{ 'users.sess.ip' | t }}</th>
+                  <td mat-cell *matCellDef="let s" dir="ltr" class="mono">{{ s.ip }}</td>
+                </ng-container>
+                <ng-container matColumnDef="started">
+                  <th mat-header-cell *matHeaderCellDef>{{ 'users.sess.started' | t }}</th>
+                  <td mat-cell *matCellDef="let s" class="mono">{{ f.dt(s.startedAt) }}</td>
+                </ng-container>
+                <ng-container matColumnDef="seen">
+                  <th mat-header-cell *matHeaderCellDef>{{ 'users.sess.lastSeen' | t }}</th>
+                  <td mat-cell *matCellDef="let s" class="mono">{{ f.dt(s.lastSeenAt) }}</td>
+                </ng-container>
+                <ng-container matColumnDef="act">
+                  <th mat-header-cell *matHeaderCellDef></th>
+                  <td mat-cell *matCellDef="let s">@if (s.id === f.auth.currentSessionId()) { <app-pill kind="ok">{{ 'users.sess.current' | t }}</app-pill> }
+                    @else if (f.canEdit()) { <button matButton="outlined" class="danger" type="button" (click)="revoke(s.id)">{{ 'users.sess.revoke' | t }}</button> }</td>
+                </ng-container>
+                <tr mat-header-row *matHeaderRowDef="sessionCols"></tr>
+                <tr mat-row *matRowDef="let s; columns: sessionCols"></tr>
               </table></div>
             }
           }
         }
-        <button foot class="btn" type="button" (click)="closed.emit()">{{ 'common.close' | t }}</button>
+                </div>
+              </ng-template>
+            </mat-tab>
+          }
+        </mat-tab-group>
+        <button foot matButton="filled" type="button" (click)="closed.emit()">{{ 'common.close' | t }}</button>
       </app-modal>
     }`,
 })
@@ -167,6 +187,8 @@ export class UserDetail {
 
   protected readonly modules = PERM_MODULES;
   protected readonly actions = PERM_ACTIONS;
+  protected readonly matrixCols = ['module', ...PERM_ACTIONS, 'eff'];
+  protected readonly sessionCols = ['device', 'ip', 'started', 'seen', 'act'];
   protected readonly initials = initialsOf;
   protected readonly tab = signal<DTab>('profile');
   protected readonly temp = signal('');

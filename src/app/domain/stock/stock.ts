@@ -1,5 +1,7 @@
 import { IsoDate } from '../shared/dates';
-export type StockCategory = 'profile' | 'board' | 'hardware' | 'glass' | 'finish' | 'packaging';
+/** id of a stock category (master data; label key `stock.cat.<id>`) */
+export type StockCategory = string;
+/** active stock categories in display order; refreshed in place from master data */
 export const STOCK_CATEGORIES: StockCategory[] = ['profile', 'board', 'hardware', 'glass', 'finish', 'packaging'];
 export interface StockItem {
   id: string; name: string; category: StockCategory; unit: string;

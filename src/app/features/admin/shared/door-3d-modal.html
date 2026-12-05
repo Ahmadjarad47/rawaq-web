@@ -5,13 +5,11 @@
     <app-door-viewer [spec]="live()" [(mode)]="mode" height="min(70vh, 560px)" [autoRotate]="true" [installButton]="allowInstall()" [label]="viewerLabel()" />
 
     @if (swatches().length > 1) {
-      <div class="d3-sw" role="radiogroup" [attr.aria-label]="'door3d.colors' | t">
+      <mat-button-toggle-group class="d3-sw" [value]="color()" (change)="color.set($event.value)" [attr.aria-label]="'door3d.colors' | t">
         @for (c of swatches(); track c.id) {
-          <button type="button" role="radio" class="sw" [attr.aria-checked]="color() === c.id" [class.on]="color() === c.id" (click)="color.set(c.id)">
-            <i [style.background]="c.hex" aria-hidden="true"></i>{{ 'color.' + c.id | t }}
-          </button>
+          <mat-button-toggle [value]="c.id"><i class="sw-dot" [style.background]="c.hex" aria-hidden="true"></i>{{ 'color.' + c.id | t }}</mat-button-toggle>
         }
-      </div>
+      </mat-button-toggle-group>
     }
 
     <dl class="kv d3-kv" [attr.aria-label]="'door3d.specs' | t">
@@ -25,11 +23,11 @@
 
   <ng-container foot>
     @if (allowInstall()) {
-      <button class="btn" type="button" [attr.aria-pressed]="installing()" (click)="toggleInstall()">
-        <app-icon name="cube" [size]="16" /> {{ (installing() ? 'door3d.exitInstall' : 'door3d.install') | t }}
+      <button matButton="outlined" type="button" [attr.aria-pressed]="installing()" (click)="toggleInstall()">
+        <mat-icon svgIcon="cube" /> {{ (installing() ? 'door3d.exitInstall' : 'door3d.install') | t }}
       </button>
     }
     <span class="grow"></span>
-    <button class="btn primary" type="button" (click)="closed.emit()">{{ 'door3d.close' | t }}</button>
+    <button matButton="filled" type="button" (click)="closed.emit()">{{ 'door3d.close' | t }}</button>
   </ng-container>
 </app-modal>

@@ -2,7 +2,7 @@
 
 export const PERM_MODULES = [
   'dashboard', 'quotes', 'orders', 'customers', 'catalog', 'contacts', 'stock', 'bom',
-  'purchasing', 'vouchers', 'production', 'quality', 'delivery', 'accounting', 'assistant', 'users',
+  'purchasing', 'vouchers', 'production', 'quality', 'delivery', 'accounting', 'assistant', 'users', 'setup',
 ] as const;
 export const PERM_ACTIONS = ['view', 'create', 'edit', 'delete', 'approve', 'export'] as const;
 export type PermModule = (typeof PERM_MODULES)[number];

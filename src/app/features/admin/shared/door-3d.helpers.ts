@@ -1,5 +1,5 @@
 /** Pure helpers for the admin 3D screens (no Angular). */
-import { DOOR_COLORS, DoorColorId, DoorFamily, DoorType, Product } from '../../../domain/catalog/product';
+import { DOOR_COLORS, DoorColorId, FamilyId as DoorFamily, DoorType, Product, shapeOf, materialOf } from '../../../domain/catalog/product';
 import { Order, OrderItem, isActive } from '../../../domain/orders/order';
 import { DOOR_LIMITS, DoorSpec, ProductLike, specFromOrderItem, specFromProduct } from '../../../shared/three/door-spec';
 

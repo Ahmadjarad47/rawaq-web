@@ -1,0 +1,199 @@
+// Angular Material (M3) theme for the ADMIN area only. Loaded lazily by the admin route (core/ui/material-styles.ts),
+// never by the public site. Palette generated from the Rawaq brass/charcoal tokens (see _theme-colors.scss).
+@use '@angular/material' as mat;
+@use 'theme-colors' as rc;
+
+html {
+  @include mat.theme(
+    (
+      color: (
+        theme-type: color-scheme,
+        primary: rc.$primary-palette,
+        tertiary: rc.$tertiary-palette,
+      ),
+      typography: (
+        plain-family: ('Tajawal', 'Segoe UI', Tahoma, sans-serif),
+        brand-family: ('Noto Kufi Arabic', 'Tajawal', 'Segoe UI', Tahoma, sans-serif),
+        bold-weight: 700,
+        medium-weight: 500,
+        regular-weight: 400,
+      ),
+      density: -1,
+    )
+  );
+}
+
+// Make Material surfaces agree with the existing Rawaq tokens (light + dark follow html[data-theme]).
+html {
+  @include mat.theme-overrides(
+    (
+      primary: var(--brass),
+      on-primary: #fff,
+      primary-container: var(--brass-s),
+      on-primary-container: var(--brass-ink),
+      surface: var(--card),
+      on-surface: var(--ink),
+      on-surface-variant: var(--mut),
+      surface-container-lowest: var(--card),
+      surface-container-low: var(--card),
+      surface-container: var(--card),
+      surface-container-high: var(--card),
+      surface-container-highest: var(--th),
+      surface-variant: var(--th),
+      background: var(--bg),
+      on-background: var(--ink),
+      outline: var(--line),
+      outline-variant: var(--line-soft),
+      error: var(--bad),
+      error-container: var(--bad-s),
+      scrim: #000,
+    )
+  );
+  &[data-theme='dark'] {
+    @include mat.theme-overrides((on-primary: #1b1718));
+  }
+}
+
+// Rawaq look on top of the M3 defaults: 12px radius cards, brass focus ring, Tajawal everywhere.
+body {
+  font-family: var(--fb);
+}
+.mat-mdc-card {
+  --mat-card-elevated-container-shape: var(--r);
+  --mat-card-outlined-container-shape: var(--r);
+  --mat-card-outlined-outline-color: var(--line);
+}
+.mat-mdc-dialog-container {
+  --mat-dialog-container-shape: 16px;
+}
+.mat-mdc-snack-bar-container {
+  --mat-snack-bar-container-shape: 12px;
+}
+
+// ---- neutralise the legacy global control styles inside Material controls (styles/_base.scss styles bare input/select/textarea)
+.mat-mdc-form-field input,
+.mat-mdc-form-field textarea,
+.mat-mdc-form-field select,
+.mat-mdc-select input,
+.mat-mdc-paginator input,
+.mat-mdc-checkbox input,
+.mat-mdc-radio-button input,
+.mat-mdc-slide-toggle input {
+  min-block-size: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  padding-block: 0;
+  padding-inline: 0;
+}
+.mat-mdc-checkbox input, .mat-mdc-radio-button input, .mat-mdc-slide-toggle input { inline-size: var(--mdc-checkbox-state-layer-size, 40px); min-block-size: 0; }
+.mat-mdc-form-field input:focus,
+.mat-mdc-form-field textarea:focus { box-shadow: none; }
+.mat-mdc-form-field { inline-size: 100%; }
+.mat-mdc-form-field-subscript-wrapper { font-size: .78rem; }
+
+// ---- dialogs: phone bottom sheet
+.rq-dialog .mat-mdc-dialog-surface { display: flex; flex-direction: column; overflow: hidden; }
+.rq-dialog .mat-mdc-dialog-content { max-block-size: none; flex: 1 1 auto; }
+@media (max-width: 640px) {
+  .cdk-global-overlay-wrapper:has(.rq-dialog:not(.rq-confirm)) { align-items: flex-end !important; }
+  .cdk-overlay-pane.rq-dialog:not(.rq-confirm) { inline-size: 100vw !important; max-inline-size: 100vw !important; }
+  .rq-dialog:not(.rq-confirm) .mat-mdc-dialog-container { --mat-dialog-container-shape: 18px 18px 0 0; }
+  .rq-dialog:not(.rq-confirm) .mat-mdc-dialog-surface { max-block-size: 92dvh; }
+  .rq-dialog-full .mat-mdc-dialog-container { block-size: 92dvh; }
+}
+
+// ---- snackbar (toast)
+.rq-toast { --mat-snack-bar-container-color: var(--dark); --mat-snack-bar-supporting-text-color: #fff; text-align: center; }
+html[data-theme='dark'] .rq-toast { --mat-snack-bar-container-color: var(--brass); --mat-snack-bar-supporting-text-color: #1b1718; }
+
+// ---- page-level cards use the same 12px radius / shadow as before
+.mat-mdc-card { box-shadow: var(--sh); }
+
+// ---- user menu rows (avatar + two-line name)
+.rq-umenu .mat-mdc-menu-item-text { display: flex; align-items: center; gap: .6rem; }
+.rq-umenu .uav { inline-size: 28px; block-size: 28px; border-radius: 50%; display: grid; place-items: center; color: #fff; font: 700 .72rem var(--fh); flex: none; }
+.rq-umenu .uname { display: grid; line-height: 1.25; }
+.rq-umenu .uname b { font-size: .86rem; font-weight: 600; }
+.rq-umenu .uname small { color: var(--mut); font-size: .74rem; }
+
+// ---- pills (mat-chip tinted by kind)
+.rq-pill.mat-mdc-chip {
+  --mat-chip-container-height: 24px;
+  --mat-chip-container-shape-radius: 99px;
+  --mat-chip-label-text-size: .78rem;
+  --mat-chip-label-text-weight: 600;
+  --mat-chip-elevated-container-color: var(--line-soft);
+  --mat-chip-label-text-color: var(--mut);
+  --mat-chip-with-avatar-avatar-size: 0;
+  pointer-events: none;
+  white-space: nowrap;
+}
+.rq-pill.mat-mdc-chip .mdc-evolution-chip__action { padding-inline: 10px; }
+.rq-pill.warn { --mat-chip-elevated-container-color: var(--warn-s); --mat-chip-label-text-color: #8a5a0b; }
+.rq-pill.info { --mat-chip-elevated-container-color: var(--info-s); --mat-chip-label-text-color: #1f5a8c; }
+.rq-pill.ok { --mat-chip-elevated-container-color: var(--ok-s); --mat-chip-label-text-color: #1f6b49; }
+.rq-pill.bad { --mat-chip-elevated-container-color: var(--bad-s); --mat-chip-label-text-color: #a33a31; }
+html[data-theme='dark'] .rq-pill.warn { --mat-chip-label-text-color: #f0c466; }
+html[data-theme='dark'] .rq-pill.info { --mat-chip-label-text-color: #8cc0ee; }
+html[data-theme='dark'] .rq-pill.ok { --mat-chip-label-text-color: #7fd3a8; }
+html[data-theme='dark'] .rq-pill.bad { --mat-chip-label-text-color: #f09a90; }
+
+// ---- app-alert
+.rq-alert { display: flex; gap: .7rem; align-items: flex-start; padding: .75rem 1rem; border-radius: 12px; border: 1px solid var(--line); background: var(--th); font-size: .92rem; }
+.rq-alert mat-icon { flex: none; inline-size: 20px; block-size: 20px; margin-block-start: 2px; }
+.rq-alert.info { background: var(--info-s); border-color: transparent; color: #1f5a8c; }
+.rq-alert.ok { background: var(--ok-s); border-color: transparent; color: #1f6b49; }
+.rq-alert.warn { background: var(--warn-s); border-color: transparent; color: #8a5a0b; }
+.rq-alert.bad { background: var(--bad-s); border-color: transparent; color: #a33a31; }
+html[data-theme='dark'] .rq-alert.info { color: #8cc0ee; }
+html[data-theme='dark'] .rq-alert.ok { color: #7fd3a8; }
+html[data-theme='dark'] .rq-alert.warn { color: #f0c466; }
+html[data-theme='dark'] .rq-alert.bad { color: #f09a90; }
+
+// ---- mat-table on the legacy .tbl look (phone card layout keys off tr/td, which mat-table keeps)
+.tbl table.mat-mdc-table { --mat-table-row-item-container-height: 52px; --mat-table-header-container-height: 46px; --mat-table-background-color: transparent; background: transparent; }
+.tbl .mat-mdc-header-row { background: var(--th); }
+.tbl th.mat-mdc-header-cell { font: 600 .8rem var(--fb); color: var(--mut); white-space: nowrap; }
+.tbl td.mat-mdc-cell { white-space: nowrap; font-size: .92rem; }
+.tbl td.mat-mdc-cell.wrap { white-space: normal; min-inline-size: 190px; }
+.tbl th.num, .tbl td.num { text-align: end; }
+.tbl th.num .mat-sort-header-container { justify-content: flex-end; }
+.tbl tr.mat-mdc-row.click { cursor: pointer; }
+.tbl tr.mat-mdc-row.click:hover td { background: var(--th); }
+.tbl .mat-mdc-row:last-child td { border-block-end: 0; }
+.tbl .mat-sort-header-container { gap: 2px; }
+
+// ---- KPI cards
+mat-card.kpi.mat-mdc-card { padding: 1.15rem 1.3rem; display: grid; gap: .15rem; align-content: start; }
+mat-card.kpi.main { background: var(--dark); color: #fff; border-color: var(--dark); }
+mat-card.kpi.accent { background: var(--brass-s); border-color: var(--brass); }
+
+// ---- danger buttons, dense toolbar fields, toggle groups with counters
+.mat-mdc-button-base.danger { --mat-button-outlined-label-text-color: var(--bad); --mat-button-outlined-outline-color: var(--bad); --mat-button-text-label-text-color: var(--bad); --mat-button-filled-container-color: var(--bad); }
+.toolbar .mat-mdc-form-field, .grid2 .mat-mdc-form-field, td .mat-mdc-form-field { --mat-form-field-container-height: 44px; --mat-form-field-container-vertical-padding: 10px; }
+.toolbar .mat-mdc-form-field { inline-size: auto; min-inline-size: 180px; }
+mat-button-toggle-group.filters { flex-wrap: wrap; }
+mat-button-toggle-group b { margin-inline-start: .4rem; opacity: .7; font-weight: 600; }
+.mat-mdc-form-field .mat-mdc-select-value, .mat-mdc-select-min-line { font-size: .95rem; }
+@media (max-width: 640px) {
+  mat-button-toggle-group.filters { inline-size: max-content; }
+  .tbl td .mat-mdc-form-field { inline-size: 60%; }
+}
+
+// ---- phones: mat-table rows become stacked cards (the layout comes from _base.scss; mat-table's fixed heights must go)
+@media (max-width: 640px) {
+  .tbl table.mat-mdc-table { --mat-table-row-item-container-height: auto; --mat-table-header-container-height: auto; display: block; }
+  .tbl tr.mat-mdc-row, .tbl tr.mat-mdc-footer-row { block-size: auto; height: auto; display: block; }
+  .tbl td.mat-mdc-cell, .tbl td.mat-mdc-footer-cell { block-size: auto; height: auto; min-block-size: 0; }
+  .tbl .mat-mdc-header-row { display: none; }
+  .tbl td.mat-mdc-cell:first-of-type, .tbl td.mat-mdc-cell:last-of-type { padding-inline: 0; }
+}
+
+// absolutely-positioned helpers inside tables (sort-header live regions, visually-hidden text) must not widen the page
+.tbl, .page.flush { position: relative; }
+
+// grid/flex children default to min-width:auto, so a wide tab header or table would stretch the whole page instead of scrolling
+.stack { grid-template-columns: minmax(0, 1fr); }
+.stack > *, mat-tab-group, .mat-mdc-tab-header { min-inline-size: 0; max-inline-size: 100%; }

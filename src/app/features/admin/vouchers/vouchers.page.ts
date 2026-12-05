@@ -1,10 +1,12 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal, viewChild } from '@angular/core';
 import { ActivityFacade } from '../../../core/activity.facade';
 import { I18n } from '../../../core/i18n/i18n.service';
 import { Toast } from '../../../core/toast.service';
 import { Voucher, VoucherStatus } from '../../../domain/vouchers/voucher';
 import { Shortage } from '../../../domain/vouchers/voucher-rules';
-import { Confirm, Empty, FDatePipe, Icon, PageHead, Pill, PillKind, TPipe } from '../../../shared/ui';
+import { MatPaginator } from '@angular/material/paginator';
+import { MatSort } from '@angular/material/sort';
+import { Alert, Confirm, Empty, FDatePipe, MATERIAL_UI, PageHead, Pill, PillKind, TPipe, tableSource } from '../../../shared/ui';
 import { OrdersFacade } from '../orders/orders.facade';
 import { StockFacade } from '../stock/stock.facade';
 import { VoucherDraft, VoucherForm } from './voucher-form';
@@ -16,7 +18,7 @@ type Tab = 'all' | VoucherStatus;
 
 @Component({
   selector: 'app-vouchers-page',
-  imports: [PageHead, Empty, Icon, Pill, TPipe, FDatePipe, VoucherForm, VoucherSheet],
+  imports: [...MATERIAL_UI, Alert, PageHead, Empty, Pill, TPipe, FDatePipe, VoucherForm, VoucherSheet],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './vouchers.page.html',
 })
@@ -43,6 +45,14 @@ export default class Page {
   });
   protected readonly list = computed(() =>
     this.all().filter((v) => this.tab() === 'all' || v.status === this.tab()).slice().sort((a, b) => b.no.localeCompare(a.no)));
+
+  protected readonly cols = ['no', 'order', 'date', 'lines', 'status', 'actions'];
+  protected readonly sort = viewChild(MatSort);
+  protected readonly pager = viewChild(MatPaginator);
+  protected readonly ds = tableSource(this.list, {
+    sort: this.sort, paginator: this.pager,
+    accessors: { order: (v) => this.orderLabel(v), lines: (v) => v.lines.length, status: (v) => this.i18n.t('vouchers.status.' + v.status) },
+  });
 
   constructor() {
     inject(I18n).add(MESSAGES);

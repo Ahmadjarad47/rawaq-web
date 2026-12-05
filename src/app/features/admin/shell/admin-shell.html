@@ -1,75 +1,73 @@
-<div class="shell" appSmoothScroll>
-  <aside class="side" [class.open]="open()">
+<mat-sidenav-container class="shell" appSmoothScroll>
+  <mat-sidenav
+    class="side"
+    [mode]="mobile() ? 'over' : 'side'"
+    [opened]="!mobile() || open()"
+    [fixedInViewport]="true"
+    (closedStart)="open.set(false)"
+    [attr.aria-label]="'brand.name' | t"
+  >
     <div class="brand">
       <img src="logo.jpg" [alt]="'brand.name' | t" />
-      <button class="icon-btn close" type="button" (click)="open.set(false)" aria-label="close"><app-icon name="close" /></button>
+      @if (mobile()) {
+        <button matIconButton type="button" class="close" (click)="open.set(false)" aria-label="close"><mat-icon svgIcon="close" /></button>
+      }
     </div>
-    <nav>
+    <mat-nav-list class="nav">
       @for (g of groups(); track g.key) {
-        <div class="grp">{{ g.key | t }}</div>
+        <div class="grp" mat-subheader>{{ g.key | t }}</div>
         @for (n of g.items; track n.path) {
-          <a class="nav-item" [routerLink]="n.path" routerLinkActive="active" (click)="open.set(false)">
-            <app-icon [name]="n.icon" />{{ n.key | t }}
+          <a mat-list-item [routerLink]="n.path" routerLinkActive #rla="routerLinkActive" [activated]="rla.isActive" (click)="mobile() && open.set(false)">
+            <mat-icon matListItemIcon [svgIcon]="n.icon" />
+            <span matListItemTitle>{{ n.key | t }}</span>
           </a>
         }
       }
-    </nav>
+    </mat-nav-list>
+    <mat-divider />
     <div class="foot">
-      <a class="btn sm" routerLink="/"><app-icon name="site" [size]="16" />{{ 'nav.website' | t }}</a>
-      <button class="btn sm" type="button" (click)="i18n.toggle()">{{ 'lang.switch' | t }}</button>
-      <button class="btn sm" type="button" (click)="theme.toggle()">
-        <app-icon [name]="theme.mode() === 'light' ? 'moon' : 'sun'" [size]="16" />{{ (theme.mode() === 'light' ? 'theme.dark' : 'theme.light') | t }}
+      <a matButton="text" routerLink="/"><mat-icon svgIcon="site" />{{ 'nav.website' | t }}</a>
+      <button matButton="text" type="button" (click)="i18n.toggle()">{{ 'lang.switch' | t }}</button>
+      <button matButton="text" type="button" (click)="theme.toggle()">
+        <mat-icon [svgIcon]="theme.mode() === 'light' ? 'moon' : 'sun'" />{{ (theme.mode() === 'light' ? 'theme.dark' : 'theme.light') | t }}
       </button>
-      <button class="btn sm ghost" type="button" (click)="reset()">{{ 'common.reset' | t }}</button>
+      <button matButton="text" type="button" class="reset" (click)="reset()">{{ 'common.reset' | t }}</button>
     </div>
-  </aside>
-  @if (open()) { <div class="scrim" (click)="open.set(false)"></div> }
-  <div class="main">
-    <header class="top">
-      <button class="icon-btn burger" type="button" (click)="open.set(true)" aria-label="menu"><app-icon name="menu" /></button>
-      <span class="muted">{{ today() }}</span>
+  </mat-sidenav>
+
+  <mat-sidenav-content class="main">
+    <mat-toolbar class="top">
+      @if (mobile()) {
+        <button matIconButton type="button" (click)="open.set(true)" aria-label="menu"><mat-icon svgIcon="menu" /></button>
+      }
+      <span class="muted date">{{ today() }}</span>
       <span class="grow"></span>
-      <span class="demo">{{ 'common.demo' | t }}</span>
+      <mat-chip-set class="demo" aria-label="demo"><mat-chip disableRipple>{{ 'common.demo' | t }}</mat-chip></mat-chip-set>
       @if (auth.currentUser(); as me) {
-        <div class="umenu">
-          <button class="ubtn" type="button" (click)="menuOpen.set(!menuOpen())" [attr.aria-expanded]="menuOpen()" aria-haspopup="menu" [attr.aria-label]="'menu.account' | t">
-            <span class="uav" [style.background]="me.avatarColor" aria-hidden="true">{{ initials(me.name) }}</span>
-            <span class="uname"><b>{{ i18n.pick(me.name, me.nameEn) }}</b><small>{{ roleName() }}</small></span>
-          </button>
-          @if (menuOpen()) {
-            <div class="udrop" role="menu">
-              <button type="button" role="menuitem" (click)="profile()"><app-icon name="user" [size]="17" />{{ 'menu.profile' | t }}</button>
-              @if (switchable().length) {
-                <div class="usw">{{ 'menu.switch' | t }}</div>
-                <div class="uswl">
-                  @for (u of switchable(); track u.id) {
-                    <button type="button" role="menuitem" (click)="switchTo(u.id)">
-                      <span class="uav sm" [style.background]="u.avatarColor" aria-hidden="true">{{ initials(u.name) }}</span>
-                      <span class="uname"><b>{{ i18n.pick(u.name, u.nameEn) }}</b><small>{{ role(u.roleId) }}</small></span>
-                    </button>
-                  }
-                </div>
+        <button type="button" class="ubtn" [matMenuTriggerFor]="umenu" [attr.aria-label]="'menu.account' | t">
+          <span class="uav" [style.background]="me.avatarColor" aria-hidden="true">{{ initials(me.name) }}</span>
+          <span class="uname"><b>{{ i18n.pick(me.name, me.nameEn) }}</b><small>{{ roleName() }}</small></span>
+          <mat-icon svgIcon="chevron-down" class="chev" />
+        </button>
+        <mat-menu #umenu="matMenu" class="rq-umenu" xPosition="before">
+          <button mat-menu-item type="button" (click)="profile()"><mat-icon svgIcon="user" />{{ 'menu.profile' | t }}</button>
+          @if (switchable().length) {
+            <mat-divider />
+            <div class="usw" mat-subheader>{{ 'menu.switch' | t }}</div>
+            <div class="uswl">
+              @for (u of switchable(); track u.id) {
+                <button mat-menu-item type="button" (click)="switchTo(u.id)">
+                  <span class="uav sm" [style.background]="u.avatarColor" aria-hidden="true">{{ initials(u.name) }}</span>
+                  <span class="uname"><b>{{ i18n.pick(u.name, u.nameEn) }}</b><small>{{ role(u.roleId) }}</small></span>
+                </button>
               }
-              <button type="button" role="menuitem" class="out" (click)="logout()"><app-icon name="logout" [size]="17" />{{ 'menu.logout' | t }}</button>
             </div>
           }
-        </div>
+          <mat-divider />
+          <button mat-menu-item type="button" class="out" (click)="logout()"><mat-icon svgIcon="logout" />{{ 'menu.logout' | t }}</button>
+        </mat-menu>
       }
-    </header>
+    </mat-toolbar>
     <main class="content"><router-outlet /></main>
-  </div>
-</div>
-
-@if (confirm.pending(); as c) {
-  <div class="m-root confirm-root" animate.leave="m-leave" (keydown.escape)="confirm.answer(false)">
-    <div class="m-scrim" (mousedown)="confirm.answer(false)" aria-hidden="true"></div>
-    <div class="modal confirm" role="alertdialog" aria-modal="true" [attr.aria-label]="c.message">
-      <div class="modal-body"><p>{{ c.message }}</p></div>
-      <div class="modal-foot">
-        <button class="btn" type="button" (click)="confirm.answer(false)">{{ 'common.cancel' | t }}</button>
-        <button class="btn primary" type="button" autofocus (click)="confirm.answer(true)">{{ 'common.confirm' | t }}</button>
-      </div>
-    </div>
-  </div>
-}
-@if (toast.message(); as m) { <div class="toast" role="status" animate.enter="t-enter" animate.leave="t-leave">{{ m }}</div> }
+  </mat-sidenav-content>
+</mat-sidenav-container>

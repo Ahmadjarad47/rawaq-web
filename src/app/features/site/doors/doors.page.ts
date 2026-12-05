@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, ElementRef, Injector, computed, effect, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { I18n } from '../../../core/i18n/i18n.service';
-import { DOOR_COLORS, DOOR_FAMILIES, DoorFamily, DoorType } from '../../../domain/catalog/product';
+import { DOOR_COLORS, DOOR_TYPES, DoorType, FAMILY_IDS, FamilyId as DoorFamily } from '../../../domain/catalog/product';
 import { Motion, Reveal, RevealGroup, morphList } from '../../../shared/motion';
 import { TPipe } from '../../../shared/pipes/t.pipe';
 import { KwdPipe } from '../../../shared/pipes/kwd.pipe';
@@ -29,8 +29,8 @@ export default class DoorsPage {
 
   protected readonly typeSel = signal<'all' | DoorType>('all');
   protected readonly famSel = signal<'all' | DoorFamily>('all');
-  protected readonly families = DOOR_FAMILIES;
-  protected readonly types: DoorType[] = ['PVC', 'WPVC'];
+  protected readonly families = FAMILY_IDS;
+  protected readonly types: DoorType[] = DOOR_TYPES;
   protected readonly list = computed(() =>
     this.products.items().filter((p) => p.active && (this.typeSel() === 'all' || p.type === this.typeSel()) && (this.famSel() === 'all' || p.family === this.famSel())));
 
@@ -38,10 +38,12 @@ export default class DoorsPage {
     void this.products.load();
     effect(() => {
       const t = this.type(), f = this.family();
-      if (t === 'PVC' || t === 'WPVC') this.typeSel.set(t);
-      if (f && (DOOR_FAMILIES as string[]).includes(f)) this.famSel.set(f as DoorFamily);
+      if (t && DOOR_TYPES.includes(t)) this.typeSel.set(t);
+      if (f && FAMILY_IDS.includes(f)) this.famSel.set(f as DoorFamily);
     });
   }
+  protected readonly filtered = computed(() => this.typeSel() !== 'all' || this.famSel() !== 'all');
+  protected reset(): void { if (this.filtered()) this.morph(() => { this.typeSel.set('all'); this.famSel.set('all'); }); }
   protected setType(v: 'all' | DoorType): void { if (this.typeSel() !== v) this.morph(() => this.typeSel.set(v)); }
   protected setFam(v: 'all' | DoorFamily): void { if (this.famSel() !== v) this.morph(() => this.famSel.set(v)); }
   private morph(update: () => void): void { morphList(this.host.nativeElement, '.model', update, this.injector, this.motion.reduced()); }

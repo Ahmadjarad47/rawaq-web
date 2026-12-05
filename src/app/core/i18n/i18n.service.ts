@@ -16,6 +16,8 @@ export class I18n {
   readonly dir = computed(() => (this.lang() === 'ar' ? 'rtl' : 'ltr'));
   readonly locale = computed(() => (this.lang() === 'ar' ? 'ar-KW' : 'en-GB'));
   private readonly dict = signal<Messages>({ ar: {}, en: {} });
+  /** labels edited at runtime (master data); they win over every static message */
+  private readonly overrides = signal<Messages>({ ar: {}, en: {} });
 
   private readonly doc = inject(DOCUMENT);
   constructor() {
@@ -27,10 +29,13 @@ export class I18n {
   }
   /** Features register their own messages (merged, later wins). */
   add(m: Messages): void { this.dict.update((d) => ({ ar: { ...d.ar, ...m.ar }, en: { ...d.en, ...m.en } })); }
+  /** replaces the runtime layer (used by master data) */
+  setOverrides(m: Messages): void { this.overrides.set(m); }
   toggle(): void { this.lang.update((l) => (l === 'ar' ? 'en' : 'ar')); }
   t(key: string, params?: Record<string, string | number>): string {
     const d = this.dict();
-    let s = d[this.lang()][key] ?? d.ar[key] ?? key;
+    const o = this.overrides();
+    let s = o[this.lang()][key] ?? d[this.lang()][key] ?? o.ar[key] ?? d.ar[key] ?? key;
     if (params) for (const [k, v] of Object.entries(params)) s = s.replaceAll(`{${k}}`, String(v));
     return s;
   }

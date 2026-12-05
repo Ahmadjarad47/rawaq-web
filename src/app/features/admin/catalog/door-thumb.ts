@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
-import { DOOR_COLORS, DoorColorId, DoorFamily } from '../../../domain/catalog/product';
+import { DOOR_COLORS, DoorColorId, DoorFamily, shapeOf } from '../../../domain/catalog/product';
 
 /** CSS-only door drawing: colored leaf + panel/engraving lines per family. */
 @Component({
@@ -35,8 +35,10 @@ import { DOOR_COLORS, DoorColorId, DoorFamily } from '../../../domain/catalog/pr
     .sliding .knob { inset-inline-end: auto; inset-inline-start: 44%; }`,
 })
 export class DoorThumb {
-  readonly family = input.required<DoorFamily>();
-  readonly colors = input<DoorColorId[]>([]);
+  /** any family id; drawn with the shape it maps to */
+  readonly familyId = input.required<string>({ alias: 'family' });
+  protected readonly family = computed<DoorFamily>(() => shapeOf(this.familyId()));
+  readonly colors = input<string[]>([]);
   readonly width = input(90);
   readonly height = input(210);
   protected readonly ratio = computed(() => `${this.width() || 90} / ${this.height() || 210}`);

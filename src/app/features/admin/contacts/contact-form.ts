@@ -1,31 +1,43 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal } from '@angular/core';
+import { TextFieldModule } from '@angular/cdk/text-field';
 import { Contact } from '../../../domain/contacts/contact';
 import { newId, today } from '../../../domain/shared/dates';
 import { I18n } from '../../../core/i18n/i18n.service';
-import { Modal, TPipe } from '../../../shared/ui';
+import { Alert, MATERIAL_UI, Modal, TPipe } from '../../../shared/ui';
 
 @Component({
   selector: 'app-contact-form',
-  imports: [Modal, TPipe],
+  imports: [...MATERIAL_UI, TextFieldModule, Alert, Modal, TPipe],
+  styles: `mat-form-field { inline-size: 100%; }`,
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-modal [heading]="(contact() ? 'contacts.edit' : 'contacts.new') | t" (closed)="cancel.emit()">
       <form class="grid2" (submit)="$event.preventDefault(); submit()" id="contact-form">
-        <label class="field">{{ 'common.name' | t }}
-          <input [value]="name()" (input)="name.set($any($event.target).value)" required /></label>
-        <label class="field">{{ 'common.phone' | t }}
-          <input type="tel" dir="ltr" [value]="phone()" (input)="phone.set($any($event.target).value)" placeholder="+965 9XXX XXXX" required /></label>
-        <label class="field">{{ 'contacts.role' | t }}
-          <input [value]="role()" (input)="role.set($any($event.target).value)" /></label>
-        <label class="field">{{ 'contacts.company' | t }}
-          <input [value]="company()" (input)="company.set($any($event.target).value)" /></label>
-        <label class="field span2">{{ 'common.notes' | t }}
-          <textarea rows="3" [value]="notes()" (input)="notes.set($any($event.target).value)"></textarea></label>
-        @if (error()) { <p class="alert bad span2" role="alert">{{ error() }}</p> }
+        <mat-form-field>
+          <mat-label>{{ 'common.name' | t }}</mat-label>
+          <input matInput [value]="name()" (input)="name.set($any($event.target).value)" required />
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label>{{ 'common.phone' | t }}</mat-label>
+          <input matInput type="tel" dir="ltr" [value]="phone()" (input)="phone.set($any($event.target).value)" placeholder="+965 9XXX XXXX" required />
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label>{{ 'contacts.role' | t }}</mat-label>
+          <input matInput [value]="role()" (input)="role.set($any($event.target).value)" />
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label>{{ 'contacts.company' | t }}</mat-label>
+          <input matInput [value]="company()" (input)="company.set($any($event.target).value)" />
+        </mat-form-field>
+        <mat-form-field class="span2">
+          <mat-label>{{ 'common.notes' | t }}</mat-label>
+          <textarea matInput cdkTextareaAutosize cdkAutosizeMinRows="3" [value]="notes()" (input)="notes.set($any($event.target).value)"></textarea>
+        </mat-form-field>
+        @if (error()) { <app-alert kind="bad" class="span2">{{ error() }}</app-alert> }
       </form>
       <ng-container foot>
-        <button class="btn ghost" type="button" (click)="cancel.emit()">{{ 'common.cancel' | t }}</button>
-        <button class="btn primary" type="submit" form="contact-form">{{ 'common.save' | t }}</button>
+        <button matButton="text" type="button" (click)="cancel.emit()">{{ 'common.cancel' | t }}</button>
+        <button matButton="filled" type="submit" form="contact-form">{{ 'common.save' | t }}</button>
       </ng-container>
     </app-modal>`,
 })

@@ -1,20 +1,31 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, HostListener, afterNextRender, computed, inject, signal } from '@angular/core';
+import { BreakpointObserver } from '@angular/cdk/layout';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, afterNextRender, computed, inject, signal } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { MatButtonModule } from '@angular/material/button';
+import { MatChipsModule } from '@angular/material/chips';
+import { MatDividerModule } from '@angular/material/divider';
+import { MatIconModule } from '@angular/material/icon';
+import { MatListModule } from '@angular/material/list';
+import { MatMenuModule } from '@angular/material/menu';
+import { MatSidenavModule } from '@angular/material/sidenav';
+import { MatToolbarModule } from '@angular/material/toolbar';
+import { map } from 'rxjs';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { AuthService } from '../../../core/auth/auth.service';
 import { UsersStore, RolesStore } from '../../../core/auth/users.stores';
 import { I18n } from '../../../core/i18n/i18n.service';
 import { Theme } from '../../../core/theme/theme.service';
-import { Toast } from '../../../core/toast.service';
 import { resetMockData } from '../../../data/mock/local-repository';
-import { PermModule, initialsOf } from '../../../domain/users/user';
-import { Confirm, Icon, TPipe } from '../../../shared/ui';
+import { initialsOf } from '../../../domain/users/user';
+import { Confirm, TPipe } from '../../../shared/ui';
 import { SmoothScroll } from '../../../shared/motion';
-import { NAV } from '../nav';
+import { NAV, permOf } from '../nav';
+import { MESSAGES as SETUP_MESSAGES } from '../setup/setup.i18n';
 import { autoLabelTables } from '../../../shared/ui/table-labels';
 
 @Component({
   selector: 'app-admin-shell',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, Icon, TPipe, SmoothScroll],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, TPipe, SmoothScroll, MatSidenavModule, MatToolbarModule, MatListModule, MatIconModule, MatButtonModule, MatMenuModule, MatChipsModule, MatDividerModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './admin-shell.html',
   styleUrl: './admin-shell.scss',
@@ -22,18 +33,17 @@ import { autoLabelTables } from '../../../shared/ui/table-labels';
 export class AdminShell {
   protected readonly i18n = inject(I18n);
   protected readonly theme = inject(Theme);
-  protected readonly toast = inject(Toast);
   protected readonly confirm = inject(Confirm);
   protected readonly auth = inject(AuthService);
   private readonly router = inject(Router);
   private readonly usersStore = inject(UsersStore);
   private readonly rolesStore = inject(RolesStore);
   protected readonly open = signal(false);
-  protected readonly menuOpen = signal(false);
+  protected readonly mobile = toSignal(inject(BreakpointObserver).observe('(max-width: 900px)').pipe(map((r) => r.matches)), { initialValue: false });
   protected readonly initials = initialsOf;
   protected readonly groups = computed(() =>
-    (['main', 'sales', 'factory', 'finance', 'admin'] as const)
-      .map((g) => ({ key: `nav.group.${g}`, items: NAV.filter((n) => n.group === g && this.auth.can(`${n.path as PermModule}.view`)) }))
+    (['main', 'sales', 'factory', 'finance', 'setup', 'site', 'admin'] as const)
+      .map((g) => ({ key: `nav.group.${g}`, items: NAV.filter((n) => n.group === g && this.auth.can(`${permOf(n)}.view`)) }))
       .filter((g) => g.items.length));
   protected readonly today = computed(() =>
     new Intl.DateTimeFormat(this.i18n.locale() + '-u-nu-latn', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(new Date()));
@@ -43,29 +53,22 @@ export class AdminShell {
   protected role(id: string): string { const r = this.rolesStore.byId(id); return r ? this.i18n.pick(r.name, r.nameEn) : ''; }
 
   constructor() {
+    this.i18n.add(SETUP_MESSAGES);
     // phones: label table cells from their headers so the stacked-card layout can show "column: value"
     const host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
     const destroyRef = inject(DestroyRef);
     afterNextRender(() => { const stop = autoLabelTables(host); destroyRef.onDestroy(stop); });
   }
 
-  @HostListener('document:click', ['$event']) onDocClick(e: Event): void {
-    if (this.menuOpen() && !(e.target as HTMLElement | null)?.closest?.('.umenu')) this.menuOpen.set(false);
-  }
-  @HostListener('document:keydown.escape') onEsc(): void { this.menuOpen.set(false); }
-
   protected profile(): void {
-    this.menuOpen.set(false);
     void this.router.navigate(['/admin/users'], { queryParams: { open: this.auth.currentUser()?.id } });
   }
   protected async switchTo(id: string): Promise<void> {
-    this.menuOpen.set(false);
     await this.auth.switchUser(id);
-    const first = NAV.find((n) => this.auth.can(`${n.path as PermModule}.view`));
+    const first = NAV.find((n) => this.auth.can(`${permOf(n)}.view`));
     await this.router.navigateByUrl(first ? '/admin/' + first.path : '/admin/login');
   }
   protected async logout(): Promise<void> {
-    this.menuOpen.set(false);
     await this.auth.logout();
     await this.router.navigateByUrl('/admin/login');
   }

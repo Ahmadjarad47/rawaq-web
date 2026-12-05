@@ -3,52 +3,50 @@ import { I18n } from '../../../core/i18n/i18n.service';
 import { Toast } from '../../../core/toast.service';
 import { newId } from '../../../domain/shared/dates';
 import { ALL_PERMS, PERM_ACTIONS, PERM_MODULES, PermAction, PermKey, PermModule, Role, permKey } from '../../../domain/users/user';
-import { Modal, TPipe } from '../../../shared/ui';
+import { Alert, MATERIAL_UI, Modal, TPipe } from '../../../shared/ui';
 import { UsersFacade } from './users.facade';
 
 @Component({
   selector: 'app-role-form',
-  imports: [Modal, TPipe],
+  imports: [Modal, TPipe, Alert, ...MATERIAL_UI],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './users.shared.scss',
   template: `
     <app-modal [heading]="(isNew() ? 'users.role.new' : 'users.role.edit') | t" [wide]="true" (closed)="cancel.emit()">
       <form class="stack-sm" (submit)="$event.preventDefault(); submit()" id="role-form" novalidate>
         <div class="grid2">
-          <label class="field">{{ 'users.nameAr' | t }} *<input [value]="name()" (input)="name.set($any($event.target).value)" required /></label>
-          <label class="field">{{ 'users.nameEn' | t }} *<input dir="ltr" [value]="nameEn()" (input)="nameEn.set($any($event.target).value)" required /></label>
-          <label class="field span2">{{ 'users.role.desc' | t }}<input [value]="description()" (input)="description.set($any($event.target).value)" /></label>
-          <label class="field">{{ 'users.role.color' | t }}<input type="color" [value]="color()" (input)="color.set($any($event.target).value)" /></label>
+          <mat-form-field><mat-label>{{ 'users.nameAr' | t }}</mat-label><input matInput [value]="name()" (input)="name.set(val($event))" required /></mat-form-field>
+          <mat-form-field><mat-label>{{ 'users.nameEn' | t }}</mat-label><input matInput dir="ltr" [value]="nameEn()" (input)="nameEn.set(val($event))" required /></mat-form-field>
+          <mat-form-field class="span2"><mat-label>{{ 'users.role.desc' | t }}</mat-label><input matInput [value]="description()" (input)="description.set(val($event))" /></mat-form-field>
+          <mat-form-field><mat-label>{{ 'users.role.color' | t }}</mat-label><input matInput type="color" [value]="color()" (input)="color.set(val($event))" /></mat-form-field>
         </div>
         <h3>{{ 'users.role.matrix' | t }} <small class="muted">({{ perms().size }}/{{ total }})</small></h3>
-        @if (locked()) { <p class="alert">{{ 'users.role.ownerLocked' | t }}</p> }
+        @if (locked()) { <app-alert kind="info">{{ 'users.role.ownerLocked' | t }}</app-alert> }
         <div class="tbl">
-          <table class="matrix">
-            <thead><tr>
-              <th>{{ 'users.module' | t }}</th>
-              @for (a of actions; track a) {
-                <th><label class="cell"><input type="checkbox" [disabled]="locked()" [checked]="colAll(a)" (change)="setCol(a, $any($event.target).checked)" [attr.aria-label]="'users.selectColumn' | t: { name: ('users.action.' + a | t) }" />{{ 'users.action.' + a | t }}</label></th>
-              }
-              <th>{{ 'users.all' | t }}</th>
-            </tr></thead>
-            <tbody>
-              @for (m of modules; track m) {
-                <tr>
-                  <td><b>{{ 'nav.' + m | t }}</b></td>
-                  @for (a of actions; track a) {
-                    <td><input type="checkbox" [disabled]="locked()" [checked]="perms().has(key(m, a))" (change)="set(key(m, a), $any($event.target).checked)" [attr.aria-label]="('nav.' + m | t) + ' ' + ('users.action.' + a | t)" /></td>
-                  }
-                  <td><input type="checkbox" [disabled]="locked()" [checked]="rowAll(m)" (change)="setRow(m, $any($event.target).checked)" [attr.aria-label]="'users.selectRow' | t: { name: ('nav.' + m | t) }" /></td>
-                </tr>
-              }
-            </tbody>
+          <table mat-table [dataSource]="modules" class="matrix">
+            <ng-container matColumnDef="module">
+              <th mat-header-cell *matHeaderCellDef>{{ 'users.module' | t }}</th>
+              <td mat-cell *matCellDef="let m"><b>{{ 'nav.' + m | t }}</b></td>
+            </ng-container>
+            @for (a of actions; track a) {
+              <ng-container [matColumnDef]="a">
+                <th mat-header-cell *matHeaderCellDef><mat-checkbox [disabled]="locked()" [checked]="colAll(a)" (change)="setCol(a, $event.checked)" [aria-label]="'users.selectColumn' | t: { name: ('users.action.' + a | t) }">{{ 'users.action.' + a | t }}</mat-checkbox></th>
+                <td mat-cell *matCellDef="let m"><mat-checkbox [disabled]="locked()" [checked]="perms().has(key(m, a))" (change)="set(key(m, a), $event.checked)" [aria-label]="('nav.' + m | t) + ' ' + ('users.action.' + a | t)" /></td>
+              </ng-container>
+            }
+            <ng-container matColumnDef="all">
+              <th mat-header-cell *matHeaderCellDef>{{ 'users.all' | t }}</th>
+              <td mat-cell *matCellDef="let m"><mat-checkbox [disabled]="locked()" [checked]="rowAll(m)" (change)="setRow(m, $event.checked)" [aria-label]="'users.selectRow' | t: { name: ('nav.' + m | t) }" /></td>
+            </ng-container>
+            <tr mat-header-row *matHeaderRowDef="cols"></tr>
+            <tr mat-row *matRowDef="let m; columns: cols"></tr>
           </table>
         </div>
-        @if (error()) { <p class="alert bad" role="alert">{{ error() }}</p> }
+        @if (error()) { <app-alert kind="bad">{{ error() }}</app-alert> }
       </form>
       <ng-container foot>
-        <button class="btn ghost" type="button" (click)="cancel.emit()">{{ 'common.cancel' | t }}</button>
-        <button class="btn primary" type="submit" form="role-form" [disabled]="!f.canManageRoles()">{{ 'common.save' | t }}</button>
+        <button matButton="text" type="button" (click)="cancel.emit()">{{ 'common.cancel' | t }}</button>
+        <button matButton="filled" type="submit" form="role-form" [disabled]="!f.canManageRoles()">{{ 'common.save' | t }}</button>
       </ng-container>
     </app-modal>`,
 })
@@ -63,6 +61,7 @@ export class RoleForm implements OnInit {
 
   protected readonly modules = PERM_MODULES;
   protected readonly actions = PERM_ACTIONS;
+  protected readonly cols = ['module', ...PERM_ACTIONS, 'all'];
   protected readonly total = ALL_PERMS.length;
   protected readonly key = permKey;
   protected readonly name = signal('');
@@ -84,6 +83,7 @@ export class RoleForm implements OnInit {
     const r = this.role();
     if (r) { this.name.set(r.name); this.nameEn.set(r.nameEn); this.description.set(r.description); this.color.set(r.color); this.perms.set(new Set(r.permissions)); }
   }
+  protected val(e: Event): string { return (e.target as HTMLInputElement).value; }
   protected set(k: PermKey, on: boolean): void { this.perms.update((s) => { const n = new Set(s); if (on) n.add(k); else n.delete(k); return n; }); }
   protected rowAll(m: PermModule): boolean { return this.actions.every((a) => this.perms().has(permKey(m, a))); }
   protected colAll(a: PermAction): boolean { return this.modules.every((m) => this.perms().has(permKey(m, a))); }

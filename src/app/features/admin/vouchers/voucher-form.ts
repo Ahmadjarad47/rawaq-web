@@ -3,7 +3,7 @@ import { I18n } from '../../../core/i18n/i18n.service';
 import { IsoDate, newId, today } from '../../../domain/shared/dates';
 import { Voucher, VoucherLine } from '../../../domain/vouchers/voucher';
 import { normalizeLines, voucherShortages } from '../../../domain/vouchers/voucher-rules';
-import { Icon, Modal, TPipe } from '../../../shared/ui';
+import { Alert, MATERIAL_UI, Modal, TPipe } from '../../../shared/ui';
 import { OrdersFacade } from '../orders/orders.facade';
 import { StockFacade } from '../stock/stock.facade';
 import { VouchersFacade } from './vouchers.facade';
@@ -12,52 +12,56 @@ export interface VoucherDraft { voucher: Voucher; issue: boolean; }
 
 @Component({
   selector: 'app-voucher-form',
-  imports: [Modal, Icon, TPipe],
+  imports: [...MATERIAL_UI, Alert, Modal, TPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     .line { display: grid; grid-template-columns: 1fr 130px auto; gap: .6rem; align-items: start; }
-    .line .hint { font-size: .8rem; color: var(--mut); margin-block-start: .2rem; }
-    .line .hint.bad { color: var(--bad); }
-    .lines { display: grid; gap: .8rem; }`,
+    .lines { display: grid; gap: .4rem; }
+    .lbl { font-weight: 600; }
+    .bad-hint { color: var(--bad); }`,
   template: `
     <app-modal [wide]="true" [heading]="(voucher() ? 'vouchers.edit' : 'vouchers.new') | t" (closed)="cancel.emit()">
       <form class="grid2" id="voucher-form" (submit)="$event.preventDefault()">
-        <label class="field">{{ 'vouchers.no' | t }}<input [value]="no()" readonly dir="ltr" /></label>
-        <label class="field">{{ 'common.date' | t }}
-          <input type="date" [value]="date()" (input)="date.set($any($event.target).value)" /></label>
-        <label class="field span2">{{ 'vouchers.order' | t }}
-          <select [value]="orderId()" (change)="orderId.set($any($event.target).value)">
-            <option value="" [selected]="!orderId()">{{ 'vouchers.noOrder' | t }}</option>
-            @for (o of orderOpts(); track o.id) { <option [value]="o.id" [selected]="o.id === orderId()">{{ o.id }} — {{ o.site }}</option> }
-          </select></label>
-        <div class="field span2"><span>{{ 'vouchers.lines' | t }}</span>
+        <mat-form-field><mat-label>{{ 'vouchers.no' | t }}</mat-label>
+          <input matInput [value]="no()" readonly dir="ltr" /></mat-form-field>
+        <mat-form-field><mat-label>{{ 'common.date' | t }}</mat-label>
+          <input matInput [matDatepicker]="dp" [value]="dateObj()" (dateChange)="setDate($event.value)" />
+          <mat-datepicker-toggle matIconSuffix [for]="dp" /><mat-datepicker #dp /></mat-form-field>
+        <mat-form-field class="span2"><mat-label>{{ 'vouchers.order' | t }}</mat-label>
+          <mat-select [value]="orderId()" (selectionChange)="orderId.set($event.value)">
+            <mat-option value="">{{ 'vouchers.noOrder' | t }}</mat-option>
+            @for (o of orderOpts(); track o.id) { <mat-option [value]="o.id">{{ o.id }} — {{ o.site }}</mat-option> }
+          </mat-select></mat-form-field>
+        <div class="field span2"><span class="lbl">{{ 'vouchers.lines' | t }}</span>
           <div class="lines">
             @for (l of lines(); track l.key; let i = $index) {
               <div class="line">
-                <div>
-                  <select [attr.aria-label]="'vouchers.item' | t" (change)="setItem(i, $any($event.target).value)">
-                    <option value="" [selected]="!l.itemId">{{ 'vouchers.pickItem' | t }}</option>
-                    @for (k of stockOpts(); track k.id) { <option [value]="k.id" [selected]="k.id === l.itemId">{{ k.name }}</option> }
-                  </select>
+                <mat-form-field>
+                  <mat-label>{{ 'vouchers.item' | t }}</mat-label>
+                  <mat-select [value]="l.itemId" (selectionChange)="setItem(i, $event.value)">
+                    <mat-option value="">{{ 'vouchers.pickItem' | t }}</mat-option>
+                    @for (k of stockOpts(); track k.id) { <mat-option [value]="k.id">{{ k.name }}</mat-option> }
+                  </mat-select>
                   @if (avail(l.itemId); as a) {
-                    <div class="hint" [class.bad]="l.qty > a.qty">{{ 'vouchers.available' | t: { n: i18n.number(a.qty), unit: a.unit } }}</div>
+                    <mat-hint [class.bad-hint]="l.qty > a.qty">{{ 'vouchers.available' | t: { n: i18n.number(a.qty), unit: a.unit } }}</mat-hint>
                   }
-                </div>
-                <input type="number" min="0" step="any" [attr.aria-label]="'common.qty' | t" [value]="l.qty" (input)="setQty(i, +$any($event.target).value)" />
-                <button class="icon-btn" type="button" [attr.aria-label]="'vouchers.removeLine' | t" (click)="removeLine(i)"><app-icon name="close" [size]="18" /></button>
+                </mat-form-field>
+                <mat-form-field><mat-label>{{ 'common.qty' | t }}</mat-label>
+                  <input matInput type="number" min="0" step="any" [value]="l.qty" (input)="setQty(i, +$any($event.target).value)" /></mat-form-field>
+                <button matIconButton type="button" [attr.aria-label]="'vouchers.removeLine' | t" (click)="removeLine(i)"><mat-icon svgIcon="close" /></button>
               </div>
             }
-            <div><button class="btn sm" type="button" (click)="addLine()"><app-icon name="plus" [size]="16" /> {{ 'vouchers.addLine' | t }}</button></div>
+            <div><button matButton="outlined" type="button" (click)="addLine()"><mat-icon svgIcon="plus" /> {{ 'vouchers.addLine' | t }}</button></div>
           </div></div>
-        <label class="field span2">{{ 'common.notes' | t }}
-          <input [value]="note()" (input)="note.set($any($event.target).value)" /></label>
-        @if (error()) { <p class="alert bad span2" role="alert">{{ error() }}</p> }
-        @for (s of shortLines(); track s) { <p class="alert bad span2">{{ s }}</p> }
+        <mat-form-field class="span2"><mat-label>{{ 'common.notes' | t }}</mat-label>
+          <input matInput [value]="note()" (input)="note.set($any($event.target).value)" /></mat-form-field>
+        @if (error()) { <app-alert kind="bad" class="span2">{{ error() }}</app-alert> }
+        @for (s of shortLines(); track s) { <app-alert kind="bad" class="span2">{{ s }}</app-alert> }
       </form>
       <ng-container foot>
-        <button class="btn ghost" type="button" (click)="cancel.emit()">{{ 'common.cancel' | t }}</button>
-        <button class="btn" type="button" (click)="submit(false)">{{ 'vouchers.saveDraft' | t }}</button>
-        <button class="btn primary" type="button" (click)="submit(true)">{{ 'vouchers.saveIssue' | t }}</button>
+        <button matButton="text" type="button" (click)="cancel.emit()">{{ 'common.cancel' | t }}</button>
+        <button matButton="outlined" type="button" (click)="submit(false)">{{ 'vouchers.saveDraft' | t }}</button>
+        <button matButton="filled" type="button" (click)="submit(true)">{{ 'vouchers.saveIssue' | t }}</button>
       </ng-container>
     </app-modal>`,
 })
@@ -92,6 +96,10 @@ export class VoucherForm implements OnInit {
       this.date.set(v.date); this.orderId.set(v.orderId ?? ''); this.note.set(v.note ?? '');
       this.lines.set(v.lines.map((l) => ({ ...l, key: newId('l') })));
     } else this.addLine();
+  }
+  protected readonly dateObj = computed(() => { const [y, m, d] = this.date().split('-').map(Number); return y && m && d ? new Date(y, m - 1, d) : null; });
+  protected setDate(d: Date | null): void {
+    this.date.set((d ? `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` : '') as IsoDate);
   }
   protected avail(id: string) { return this.stock.byId(id); }
   protected addLine(): void { this.lines.update((l) => [...l, { itemId: '', qty: 0, key: newId('l') }]); }

@@ -6,28 +6,32 @@ import { I18n } from '../../../core/i18n/i18n.service';
 import { Toast } from '../../../core/toast.service';
 import { DEMO_PASSWORD, PERM_MODULES, initialsOf } from '../../../domain/users/user';
 import { TPipe } from '../../../shared/ui';
+import { Alert } from '../../../shared/ui/alert';
+import { MATERIAL_UI } from '../../../shared/ui/material';
 
 @Component({
   selector: 'app-login-page',
-  imports: [TPipe, RouterLink],
+  imports: [TPipe, RouterLink, Alert, ...MATERIAL_UI],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './login.page.scss',
   template: `
     <main class="wrap">
-      <section class="card" aria-labelledby="login-title">
+      <mat-card appearance="outlined" class="card" aria-labelledby="login-title">
         <img src="logo.jpg" class="logo" alt="" />
         <h1 id="login-title">{{ 'auth.title' | t }}</h1>
         <p class="muted">{{ 'auth.sub' | t }}</p>
         <form (submit)="$event.preventDefault(); submit()" novalidate>
-          <label class="field">{{ 'auth.email' | t }}
-            <input type="email" dir="ltr" autocomplete="username" [value]="email()" (input)="email.set($any($event.target).value)" /></label>
-          <label class="field">{{ 'auth.password' | t }}
-            <span class="pwd">
-              <input [type]="show() ? 'text' : 'password'" dir="ltr" autocomplete="current-password" [value]="password()" (input)="password.set($any($event.target).value)" />
-              <button type="button" class="btn sm ghost" (click)="show.set(!show())">{{ (show() ? 'auth.hidePwd' : 'auth.showPwd') | t }}</button>
-            </span></label>
-          @if (error()) { <p class="alert bad" role="alert">{{ error() }}</p> }
-          <button class="btn primary submit" type="submit" [disabled]="busy()">{{ 'auth.submit' | t }}</button>
+          <mat-form-field>
+            <mat-label>{{ 'auth.email' | t }}</mat-label>
+            <input matInput type="email" dir="ltr" autocomplete="username" [value]="email()" (input)="email.set($any($event.target).value)" />
+          </mat-form-field>
+          <mat-form-field>
+            <mat-label>{{ 'auth.password' | t }}</mat-label>
+            <input matInput [type]="show() ? 'text' : 'password'" dir="ltr" autocomplete="current-password" [value]="password()" (input)="password.set($any($event.target).value)" />
+            <button matSuffix matButton="text" type="button" (click)="show.set(!show())">{{ (show() ? 'auth.hidePwd' : 'auth.showPwd') | t }}</button>
+          </mat-form-field>
+          @if (error()) { <app-alert kind="bad">{{ error() }}</app-alert> }
+          <button matButton="filled" class="submit" type="submit" [disabled]="busy()">{{ 'auth.submit' | t }}</button>
         </form>
         <div class="demo">
           <b>{{ 'auth.demoTitle' | t }}</b>
@@ -43,9 +47,9 @@ import { TPipe } from '../../../shared/ui';
         </div>
         <div class="foot-links">
           <a routerLink="/">{{ 'auth.backSite' | t }}</a>
-          <button type="button" class="btn sm ghost" (click)="i18n.toggle()">{{ 'lang.switch' | t }}</button>
+          <button matButton="text" type="button" (click)="i18n.toggle()">{{ 'lang.switch' | t }}</button>
         </div>
-      </section>
+      </mat-card>
     </main>`,
 })
 export default class LoginPage {

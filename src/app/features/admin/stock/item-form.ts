@@ -2,40 +2,54 @@ import { ChangeDetectionStrategy, Component, OnInit, computed, inject, input, ou
 import { I18n } from '../../../core/i18n/i18n.service';
 import { STOCK_CATEGORIES, StockCategory, StockItem } from '../../../domain/stock/stock';
 import { newId } from '../../../domain/shared/dates';
-import { Modal, TPipe } from '../../../shared/ui';
+import { Alert, MATERIAL_UI, Modal, TPipe } from '../../../shared/ui';
 
 @Component({
   selector: 'app-stock-item-form',
-  imports: [Modal, TPipe],
+  imports: [...MATERIAL_UI, Alert, Modal, TPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  styles: `.chk { display: flex; align-items: center; gap: .6rem; font-weight: 500; }`,
+  styles: `mat-form-field { inline-size: 100%; }`,
   template: `
     <app-modal [heading]="(item() ? 'stock.edit' : 'stock.new') | t" (closed)="cancel.emit()">
       <form class="grid2" id="stock-item-form" (submit)="$event.preventDefault(); submit()">
-        <label class="field span2">{{ 'common.name' | t }}
-          <input [value]="name()" (input)="name.set($any($event.target).value)" required /></label>
-        <label class="field">{{ 'stock.category' | t }}
-          <select [value]="category()" (change)="category.set($any($event.target).value)">
-            @for (c of cats; track c) { <option [value]="c" [selected]="c === category()">{{ 'stock.cat.' + c | t }}</option> }
-          </select></label>
-        <label class="field">{{ 'stock.unit' | t }}
-          <input [value]="unit()" (input)="unit.set($any($event.target).value)" required /></label>
+        <mat-form-field class="span2">
+          <mat-label>{{ 'common.name' | t }}</mat-label>
+          <input matInput [value]="name()" (input)="name.set($any($event.target).value)" required />
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label>{{ 'stock.category' | t }}</mat-label>
+          <mat-select [value]="category()" (selectionChange)="category.set($event.value)">
+            @for (c of cats; track c) { <mat-option [value]="c">{{ 'stock.cat.' + c | t }}</mat-option> }
+          </mat-select>
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label>{{ 'stock.unit' | t }}</mat-label>
+          <input matInput [value]="unit()" (input)="unit.set($any($event.target).value)" required />
+        </mat-form-field>
         @if (!item()) {
-          <label class="field">{{ 'common.qty' | t }}
-            <input type="number" min="0" [value]="qty()" (input)="qty.set(+$any($event.target).value)" /></label>
+          <mat-form-field>
+            <mat-label>{{ 'common.qty' | t }}</mat-label>
+            <input matInput type="number" min="0" [value]="qty()" (input)="qty.set(+$any($event.target).value)" />
+          </mat-form-field>
         }
-        <label class="field">{{ 'stock.min' | t }}
-          <input type="number" min="0" [value]="min()" (input)="min.set(+$any($event.target).value)" /></label>
-        <label class="field">{{ 'stock.cost' | t }}
-          <input type="number" min="0" step="0.001" [value]="cost()" (input)="cost.set(+$any($event.target).value)" /></label>
-        <label class="field">{{ 'stock.supplier' | t }}
-          <input [value]="supplier()" (input)="supplier.set($any($event.target).value)" /></label>
-        <label class="chk span2"><input type="checkbox" [checked]="active()" (change)="active.set($any($event.target).checked)" /> {{ 'common.active' | t }}</label>
-        @if (error()) { <p class="alert bad span2" role="alert">{{ error() }}</p> }
+        <mat-form-field>
+          <mat-label>{{ 'stock.min' | t }}</mat-label>
+          <input matInput type="number" min="0" [value]="min()" (input)="min.set(+$any($event.target).value)" />
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label>{{ 'stock.cost' | t }}</mat-label>
+          <input matInput type="number" min="0" step="0.001" [value]="cost()" (input)="cost.set(+$any($event.target).value)" />
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label>{{ 'stock.supplier' | t }}</mat-label>
+          <input matInput [value]="supplier()" (input)="supplier.set($any($event.target).value)" />
+        </mat-form-field>
+        <div class="chk span2"><mat-checkbox [checked]="active()" (change)="active.set($event.checked)">{{ 'common.active' | t }}</mat-checkbox></div>
+        @if (error()) { <app-alert kind="bad" class="span2">{{ error() }}</app-alert> }
       </form>
       <ng-container foot>
-        <button class="btn ghost" type="button" (click)="cancel.emit()">{{ 'common.cancel' | t }}</button>
-        <button class="btn primary" type="submit" form="stock-item-form">{{ 'common.save' | t }}</button>
+        <button matButton="text" type="button" (click)="cancel.emit()">{{ 'common.cancel' | t }}</button>
+        <button matButton="filled" type="submit" form="stock-item-form">{{ 'common.save' | t }}</button>
       </ng-container>
     </app-modal>`,
 })

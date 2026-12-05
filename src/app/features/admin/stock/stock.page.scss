@@ -1,5 +1,7 @@
 tr.off td { opacity: .6; }
-.bar { block-size: 4px; border-radius: 2px; background: var(--line-soft); margin-block-start: .3rem; min-inline-size: 70px; overflow: hidden; }
-.bar i { display: block; block-size: 100%; border-radius: 2px; background: var(--ok); }
-.bar i.low { background: var(--warn); }
-.bar i.out { background: var(--bad); }
+.bar { min-inline-size: 70px; margin-block-start: .3rem; --mat-progress-bar-active-indicator-height: 4px; --mat-progress-bar-track-height: 4px; --mat-progress-bar-active-indicator-color: var(--ok); --mat-progress-bar-track-color: var(--line-soft); }
+.bar.low { --mat-progress-bar-active-indicator-color: var(--warn); }
+.bar.out { --mat-progress-bar-active-indicator-color: var(--bad); }
+.cnt { margin-inline-start: .35rem; }
+.sm-field { inline-size: 200px; }
+.sm-field.search { inline-size: 260px; }

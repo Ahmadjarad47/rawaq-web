@@ -1,4 +1,4 @@
-import { DoorFamily, DoorType } from '../catalog/product';
+import { FamilyId as DoorFamily, DoorType } from '../catalog/product';
 import { IsoDate, addWorkDays } from '../shared/dates';
 import { BomUsage, DEFAULT_BOM, materialUsage } from './bom';
 

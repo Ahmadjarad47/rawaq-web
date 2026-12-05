@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, input, output, signal } from '@angular/core';
-import { Icon, Modal, Pill, TPipe } from '../../../shared/ui';
+import { Alert, MATERIAL_UI, Modal, Pill, TPipe } from '../../../shared/ui';
 import { I18n } from '../../../core/i18n/i18n.service';
 import { newId, today } from '../../../domain/shared/dates';
 import { DoorType } from '../../../domain/catalog/product';
@@ -10,31 +10,32 @@ import { ChecklistItem, Inspection, OUTCOMES, Outcome, checklistFor, countDefect
 
 @Component({
   selector: 'app-inspect-modal',
-  imports: [Modal, TPipe, Pill, Icon, Door3dModal],
+  imports: [...MATERIAL_UI, Alert, Modal, TPipe, Pill, Door3dModal],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     .items { display: grid; gap: .5rem; max-block-size: 46vh; overflow: auto; }
-    .it { border: 1px solid var(--line); border-radius: 10px; padding: .55rem .8rem; display: grid; gap: .45rem; }
+    .it { border: 1px solid var(--line); border-radius: 10px; padding: .35rem .8rem; display: grid; gap: .2rem; }
     .it.fail { border-color: var(--bad); background: var(--bad-s); }
-    .it label { display: flex; align-items: center; gap: .6rem; }
+    .it .top { display: flex; align-items: center; gap: .6rem; }
     .it small { color: var(--mut); margin-inline-start: auto; }
   `,
   template: `
     <app-modal [wide]="true" [heading]="'quality.inspectTitle' | t: { id: orderId() }" (closed)="closeInspect()">
       @if (door(); as d) {
-        <div class="row"><button class="btn sm" type="button" (click)="view3d.set(d)"><app-icon name="cube" [size]="16" /> {{ 'door3d.view' | t }}</button></div>
+        <div class="row"><button matButton="outlined" type="button" (click)="view3d.set(d)"><mat-icon svgIcon="cube" /> {{ 'door3d.view' | t }}</button></div>
       }
-      <label class="field">{{ 'quality.inspector' | t }}
-        <input [value]="inspector()" (input)="inspector.set($any($event.target).value)" /></label>
+      <mat-form-field><mat-label>{{ 'quality.inspector' | t }}</mat-label>
+        <input matInput [value]="inspector()" (input)="inspector.set($any($event.target).value)" /></mat-form-field>
       <div>
         <h3>{{ 'quality.checklist' | t }}</h3>
         <div class="items">
           @for (it of items(); track it.id) {
             <div class="it" [class.fail]="!passes()[it.id]">
-              <label><input type="checkbox" [checked]="passes()[it.id]" (change)="toggle(it.id, $any($event.target).checked)" />
-                <span>{{ label(it) }}</span><small>{{ 'quality.cat.' + it.category | t }}</small></label>
+              <div class="top"><mat-checkbox [checked]="passes()[it.id]" (change)="toggle(it.id, $event.checked)">{{ label(it) }}</mat-checkbox>
+                <small>{{ 'quality.cat.' + it.category | t }}</small></div>
               @if (!passes()[it.id]) {
-                <input [placeholder]="'quality.note' | t" [attr.aria-label]="'quality.note' | t" [value]="notes()[it.id] ?? ''" (input)="setNote(it.id, $any($event.target).value)" />
+                <mat-form-field subscriptSizing="dynamic"><mat-label>{{ 'quality.note' | t }}</mat-label>
+                  <input matInput [value]="notes()[it.id] ?? ''" (input)="setNote(it.id, $any($event.target).value)" /></mat-form-field>
               }
             </div>
           }
@@ -43,17 +44,15 @@ import { ChecklistItem, Inspection, OUTCOMES, Outcome, checklistFor, countDefect
       <div class="row">
         <span>{{ 'quality.defects' | t }}:</span> <app-pill [kind]="defects() ? 'bad' : 'ok'">{{ defects() }}</app-pill>
         <span class="grow"></span>
-        <div class="seg" role="group" [attr.aria-label]="'quality.outcome' | t">
-          @for (o of outcomes; track o) {
-            <button type="button" [class.on]="effective() === o" (click)="outcome.set(o)">{{ 'quality.outcome.' + o | t }}</button>
-          }
-        </div>
+        <mat-button-toggle-group [value]="effective()" (change)="outcome.set($event.value)" hideSingleSelectionIndicator [attr.aria-label]="'quality.outcome' | t">
+          @for (o of outcomes; track o) { <mat-button-toggle [value]="o">{{ 'quality.outcome.' + o | t }}</mat-button-toggle> }
+        </mat-button-toggle-group>
       </div>
       <p class="muted">{{ 'quality.outcomeHint.' + effective() | t }}</p>
-      @if (effective() === 'pass' && defects() > 0) { <p class="alert bad">{{ 'quality.passWithDefects' | t }}</p> }
+      @if (effective() === 'pass' && defects() > 0) { <app-alert kind="bad">{{ 'quality.passWithDefects' | t }}</app-alert> }
       <ng-container foot>
-        <button class="btn ghost" type="button" (click)="closed.emit()">{{ 'common.cancel' | t }}</button>
-        <button class="btn primary" type="button" [disabled]="effective() === 'pass' && defects() > 0 || !inspector().trim()" (click)="submit()">{{ 'quality.submit' | t }}</button>
+        <button matButton="text" type="button" (click)="closed.emit()">{{ 'common.cancel' | t }}</button>
+        <button matButton="filled" type="button" [disabled]="effective() === 'pass' && defects() > 0 || !inspector().trim()" (click)="submit()">{{ 'quality.submit' | t }}</button>
       </ng-container>
     </app-modal>
     @if (view3d(); as r) {

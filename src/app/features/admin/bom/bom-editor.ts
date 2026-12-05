@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { I18n } from '../../../core/i18n/i18n.service';
 import { Toast } from '../../../core/toast.service';
-import { Confirm, Empty, Icon, KwdPipe, TPipe } from '../../../shared/ui';
+import { Alert, Confirm, Empty, KwdPipe, MATERIAL_UI, Pill, TPipe } from '../../../shared/ui';
 import { Bom, BomLine, PROCESS_STAGES, ProcessStage, bomMaterialCost, lineCost, lineQty, processTotal } from '../../../domain/bom/bom';
 import { ProductsFacade } from '../catalog/products.facade';
 import { StockFacade } from '../stock/stock.facade';
@@ -13,7 +13,7 @@ import { registerDoor3dI18n } from '../shared/door-3d.i18n';
 
 @Component({
   selector: 'app-bom-editor',
-  imports: [Empty, Icon, KwdPipe, TPipe, Door3dModal],
+  imports: [...MATERIAL_UI, Alert, Empty, KwdPipe, Pill, TPipe, Door3dModal],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './bom-editor.html',
   styleUrl: './bom-editor.scss',
@@ -27,6 +27,9 @@ export class BomEditor {
   private readonly confirm = inject(Confirm);
   protected readonly i18n = inject(I18n);
   protected readonly stages = PROCESS_STAGES;
+  protected readonly cols = ['item', 'qty', 'waste', 'effective', 'unitCost', 'cost', 'del'];
+  /** rows are tracked by position so inputs keep focus while the draft is rebuilt */
+  protected readonly byIndex = (i: number): number => i;
 
   private readonly selected = signal('');
   private readonly draft = signal<Bom | null>(null);
@@ -56,7 +59,6 @@ export class BomEditor {
   protected unitCost(id: string): number { return this.stock.byId(id)?.cost ?? 0; }
   protected pname(p: { name: string; nameEn: string }): string { return this.i18n.pick(p.name, p.nameEn); }
   protected num(e: Event): number { return Math.max(0, +(e.target as HTMLInputElement).value || 0); }
-  protected val(e: Event): string { return (e.target as HTMLSelectElement).value; }
 
   protected async pick(id: string): Promise<void> {
     if (id === this.pid()) return;

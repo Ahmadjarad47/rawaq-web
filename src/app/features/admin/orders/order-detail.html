@@ -28,27 +28,17 @@
     <div>
       <h3 class="sec">{{ 'orders.detail.items' | t }}</h3>
       <div class="tbl">
-        <table>
-          <thead><tr>
-            <th>{{ 'orders.form.product' | t }}</th><th>{{ 'orders.form.color' | t }}</th><th class="num">{{ 'common.qty' | t }}</th>
-            <th class="num">{{ 'orders.form.unit' | t }}</th><th class="num">{{ 'orders.form.line' | t }}</th><th class="no-print"><span class="sr-only">{{ 'door3d.view' | t }}</span></th>
-          </tr></thead>
-          <tbody>
-            @for (it of order().items; track $index) {
-              <tr>
-                <td>{{ lookup.productName(it.productId) }}</td>
-                <td>{{ it.color ? ('color.' + it.color | t) : '—' }}</td>
-                <td class="num">{{ it.qty }}</td>
-                <td class="num">{{ it.unitPrice | kwd }}</td>
-                <td class="num">{{ it.qty * it.unitPrice | kwd }}</td>
-                <td class="no-print">
-                  @if (hasProduct(it)) {
-                    <button class="btn sm ghost d3" type="button" [attr.aria-label]="('door3d.view' | t) + ': ' + lookup.productName(it.productId)" [title]="'door3d.view' | t" (click)="show3d(it)"><app-icon name="cube" [size]="16" /> {{ 'door3d.btn' | t }}</button>
-                  }
-                </td>
-              </tr>
-            }
-          </tbody>
+        <table mat-table [dataSource]="order().items">
+          <ng-container matColumnDef="product"><th mat-header-cell *matHeaderCellDef>{{ 'orders.form.product' | t }}</th><td mat-cell *matCellDef="let it">{{ lookup.productName(it.productId) }}</td></ng-container>
+          <ng-container matColumnDef="color"><th mat-header-cell *matHeaderCellDef>{{ 'orders.form.color' | t }}</th><td mat-cell *matCellDef="let it">{{ it.color ? ('color.' + it.color | t) : '—' }}</td></ng-container>
+          <ng-container matColumnDef="qty"><th mat-header-cell *matHeaderCellDef class="num">{{ 'common.qty' | t }}</th><td mat-cell *matCellDef="let it" class="num">{{ it.qty }}</td></ng-container>
+          <ng-container matColumnDef="unit"><th mat-header-cell *matHeaderCellDef class="num">{{ 'orders.form.unit' | t }}</th><td mat-cell *matCellDef="let it" class="num">{{ it.unitPrice | kwd }}</td></ng-container>
+          <ng-container matColumnDef="line"><th mat-header-cell *matHeaderCellDef class="num">{{ 'orders.form.line' | t }}</th><td mat-cell *matCellDef="let it" class="num">{{ it.qty * it.unitPrice | kwd }}</td></ng-container>
+          <ng-container matColumnDef="view"><th mat-header-cell *matHeaderCellDef class="no-print"><span class="sr-only">{{ 'door3d.view' | t }}</span></th><td mat-cell *matCellDef="let it" class="no-print">@if (hasProduct(it)) {
+              <button matButton="text" class="d3" type="button" [attr.aria-label]="('door3d.view' | t) + ': ' + lookup.productName(it.productId)" [matTooltip]="'door3d.view' | t" (click)="show3d(it)"><mat-icon svgIcon="cube" />{{ 'door3d.btn' | t }}</button>
+            }</td></ng-container>
+          <tr mat-header-row *matHeaderRowDef="itemCols"></tr>
+          <tr mat-row *matRowDef="let it; columns: itemCols"></tr>
         </table>
       </div>
     </div>
@@ -63,35 +53,40 @@
             @for (p of order().payments; track $index) {
               <li class="pay-row">
                 <span><b>{{ p.amount | kwd }}</b> <small>{{ p.method ? ('method.' + p.method | t) : '' }} · {{ p.date | fdate }}</small></span>
-                <button class="btn sm ghost danger" type="button" (click)="dropPayment($index)">{{ 'orders.detail.removePayment' | t }}</button>
+                <button matButton="text" class="danger" type="button" (click)="dropPayment($index)">{{ 'orders.detail.removePayment' | t }}</button>
               </li>
             }
           </ul>
         }
         @if (cancelled()) {
-          <p class="alert">{{ 'orders.pay.cancelled' | t }}</p>
+          <app-alert kind="info">{{ 'orders.pay.cancelled' | t }}</app-alert>
         } @else if (remaining() <= 0.0005) {
-          <p class="alert ok">{{ 'orders.pay.fullNote' | t }}</p>
+          <app-alert kind="ok">{{ 'orders.pay.fullNote' | t }}</app-alert>
         } @else {
           <form class="pay-form" (submit)="$event.preventDefault(); submitPayment()">
             <h3 class="sec">{{ 'orders.detail.addPayment' | t }}</h3>
             <div class="grid2">
-              <label class="field">{{ 'orders.detail.amount' | t }}
-                <input type="number" min="0" step="0.001" [value]="amount()" (input)="amount.set(val($event)); error.set(null)" />
-              </label>
-              <label class="field">{{ 'orders.detail.method' | t }}
-                <select [value]="method()" (change)="method.set($any($event.target).value)">
-                  @for (m of methods; track m) { <option [value]="m">{{ 'method.' + m | t }}</option> }
-                </select>
-              </label>
-              <label class="field">{{ 'orders.detail.paidOn' | t }}
-                <input type="date" [value]="paidOn()" (input)="paidOn.set(val($event))" />
-              </label>
+              <mat-form-field>
+                <mat-label>{{ 'orders.detail.amount' | t }}</mat-label>
+                <input matInput type="number" min="0" step="0.001" [value]="amount()" (input)="amount.set(val($event)); error.set(null)" />
+              </mat-form-field>
+              <mat-form-field>
+                <mat-label>{{ 'orders.detail.method' | t }}</mat-label>
+                <mat-select [value]="method()" (selectionChange)="method.set($event.value)">
+                  @for (m of methods; track m) { <mat-option [value]="m">{{ 'method.' + m | t }}</mat-option> }
+                </mat-select>
+              </mat-form-field>
+              <mat-form-field>
+                <mat-label>{{ 'orders.detail.paidOn' | t }}</mat-label>
+                <input matInput [matDatepicker]="dp" [value]="paidOnDate()" (dateChange)="paidOn.set(isoOf($event.value))" />
+                <mat-datepicker-toggle matIconSuffix [for]="dp" />
+                <mat-datepicker #dp />
+              </mat-form-field>
             </div>
-            @if (error(); as e) { <p class="alert bad" role="alert">{{ e }}</p> }
+            @if (error(); as e) { <app-alert kind="bad">{{ e }}</app-alert> }
             <div class="row">
-              <button class="btn primary sm" type="submit">{{ 'common.add' | t }}</button>
-              <button class="btn sm" type="button" (click)="fillRest()">{{ 'orders.pay.payRest' | t }}</button>
+              <button matButton="filled" type="submit">{{ 'common.add' | t }}</button>
+              <button matButton="outlined" type="button" (click)="fillRest()">{{ 'orders.pay.payRest' | t }}</button>
             </div>
           </form>
         }
@@ -137,12 +132,12 @@
   </section>
 
   <ng-container foot>
-    <button class="btn danger no-print" type="button" (click)="remove()">{{ 'common.delete' | t }}</button>
-    <button class="btn no-print" type="button" (click)="toggleCancel()">{{ (cancelled() ? 'orders.detail.reopen' : 'orders.detail.cancel') | t }}</button>
+    <button matButton="outlined" class="danger no-print" type="button" (click)="remove()">{{ 'common.delete' | t }}</button>
+    <button matButton="outlined" class="no-print" type="button" (click)="toggleCancel()">{{ (cancelled() ? 'orders.detail.reopen' : 'orders.detail.cancel') | t }}</button>
     <span class="grow no-print"></span>
-    <button class="btn no-print" type="button" (click)="print()">{{ 'common.print' | t }}</button>
-    <button class="btn no-print" type="button" (click)="edit.emit()">{{ 'common.edit' | t }}</button>
-    <button class="btn primary no-print" type="button" (click)="closed.emit()">{{ 'common.close' | t }}</button>
+    <button matButton="outlined" class="no-print" type="button" (click)="print()">{{ 'common.print' | t }}</button>
+    <button matButton="outlined" class="no-print" type="button" (click)="edit.emit()">{{ 'common.edit' | t }}</button>
+    <button matButton="filled" class="no-print" type="button" (click)="closed.emit()">{{ 'common.close' | t }}</button>
   </ng-container>
 </app-modal>
 

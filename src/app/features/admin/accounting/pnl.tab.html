@@ -1,45 +1,81 @@
 <div class="stack">
   <div class="toolbar">
-    <div class="seg" role="group">
-      @for (p of periods; track p) {
-        <button type="button" [class.on]="period() === p" (click)="period.set(p)">{{ 'accounting.period.' + p | t }}</button>
-      }
-    </div>
+    <mat-button-toggle-group [value]="period()" (change)="period.set($event.value)" hideSingleSelectionIndicator>
+      @for (p of periods; track p) { <mat-button-toggle [value]="p">{{ 'accounting.period.' + p | t }}</mat-button-toggle> }
+    </mat-button-toggle-group>
   </div>
 
   @if (stats().ordersCosted === 0) {
     <div class="page"><app-empty icon="accounting" [title]="'accounting.empty.pnl' | t" [text]="'accounting.empty.pnlText' | t" /></div>
   } @else {
     <div class="kpis four">
-      <div class="kpi main"><small>{{ 'accounting.kpi.revenue' | t }}</small><strong>{{ stats().revenue | kwd }}</strong><span>{{ 'accounting.kpi.orders' | t: { n: stats().ordersCosted } }}</span></div>
-      <div class="kpi"><small>{{ 'accounting.kpi.cost' | t }}</small><strong>{{ stats().cost | kwd }}</strong></div>
-      <div class="kpi accent"><small>{{ 'accounting.kpi.profit' | t }}</small><strong [class.neg]="stats().profit < 0">{{ stats().profit | kwd }}</strong></div>
-      <div class="kpi"><small>{{ 'accounting.kpi.margin' | t }}</small><strong>{{ pct(stats().marginPct) }}</strong></div>
+      <mat-card appearance="outlined" class="kpi main"><small>{{ 'accounting.kpi.revenue' | t }}</small><strong>{{ stats().revenue | kwd }}</strong><span>{{ 'accounting.kpi.orders' | t: { n: stats().ordersCosted } }}</span></mat-card>
+      <mat-card appearance="outlined" class="kpi"><small>{{ 'accounting.kpi.cost' | t }}</small><strong>{{ stats().cost | kwd }}</strong></mat-card>
+      <mat-card appearance="outlined" class="kpi accent"><small>{{ 'accounting.kpi.profit' | t }}</small><strong [class.neg]="stats().profit < 0">{{ stats().profit | kwd }}</strong></mat-card>
+      <mat-card appearance="outlined" class="kpi"><small>{{ 'accounting.kpi.margin' | t }}</small><strong>{{ pct(stats().marginPct) }}</strong></mat-card>
     </div>
-    @if (stats().ordersMissingCost > 0) { <p class="alert">{{ 'accounting.missingCost' | t: { n: stats().ordersMissingCost } }}</p> }
+    @if (stats().ordersMissingCost > 0) { <app-alert kind="info">{{ 'accounting.missingCost' | t: { n: stats().ordersMissingCost } }}</app-alert> }
 
     <div class="cols even">
       <section class="page flush">
         <h2 class="pad">{{ 'accounting.byType' | t }}</h2>
-        <div class="tbl"><table>
-          <thead><tr><th>{{ 'accounting.col.group' | t }}</th><th class="num">{{ 'accounting.col.qty' | t }}</th><th class="num">{{ 'accounting.col.revenue' | t }}</th><th class="num">{{ 'accounting.col.cost' | t }}</th><th class="num">{{ 'accounting.col.profit' | t }}</th><th>{{ 'accounting.col.margin' | t }}</th></tr></thead>
-          <tbody>
-            @for (r of byType(); track r.key) {
-              <tr><td><b>{{ 'type.' + r.key | t }}</b></td><td class="num">{{ r.qty }}</td><td class="num">{{ r.revenue | kwd }}</td><td class="num">{{ r.cost | kwd }}</td><td class="num">{{ r.profit | kwd }}</td><td><app-pill [kind]="marginKind(r.marginPct)">{{ pct(r.marginPct) }}</app-pill></td></tr>
-            }
-          </tbody>
-        </table></div>
+        <div class="tbl">
+          <table mat-table [dataSource]="typeDs" matSort #tSort="matSort">
+            <ng-container matColumnDef="group">
+              <th mat-header-cell *matHeaderCellDef mat-sort-header>{{ 'accounting.col.group' | t }}</th>
+              <td mat-cell *matCellDef="let r"><b>{{ 'type.' + r.key | t }}</b></td>
+            </ng-container>
+            <ng-container matColumnDef="qty">
+              <th mat-header-cell *matHeaderCellDef mat-sort-header class="num">{{ 'accounting.col.qty' | t }}</th>
+              <td mat-cell *matCellDef="let r" class="num">{{ r.qty }}</td>
+            </ng-container>
+            <ng-container matColumnDef="revenue">
+              <th mat-header-cell *matHeaderCellDef mat-sort-header class="num">{{ 'accounting.col.revenue' | t }}</th>
+              <td mat-cell *matCellDef="let r" class="num">{{ r.revenue | kwd }}</td>
+            </ng-container>
+            <ng-container matColumnDef="cost">
+              <th mat-header-cell *matHeaderCellDef mat-sort-header class="num">{{ 'accounting.col.cost' | t }}</th>
+              <td mat-cell *matCellDef="let r" class="num">{{ r.cost | kwd }}</td>
+            </ng-container>
+            <ng-container matColumnDef="profit">
+              <th mat-header-cell *matHeaderCellDef mat-sort-header class="num">{{ 'accounting.col.profit' | t }}</th>
+              <td mat-cell *matCellDef="let r" class="num">{{ r.profit | kwd }}</td>
+            </ng-container>
+            <ng-container matColumnDef="margin">
+              <th mat-header-cell *matHeaderCellDef mat-sort-header>{{ 'accounting.col.margin' | t }}</th>
+              <td mat-cell *matCellDef="let r"><app-pill [kind]="marginKind(r.marginPct)">{{ pct(r.marginPct) }}</app-pill></td>
+            </ng-container>
+            <tr mat-header-row *matHeaderRowDef="typeCols"></tr>
+            <tr mat-row *matRowDef="let row; columns: typeCols"></tr>
+          </table>
+          <mat-paginator #tPager [pageSizeOptions]="[10, 25, 50]" hidePageSize />
+        </div>
       </section>
       <section class="page flush">
         <h2 class="pad">{{ 'accounting.byCustomer' | t }}</h2>
-        <div class="tbl"><table>
-          <thead><tr><th>{{ 'accounting.col.customer' | t }}</th><th class="num">{{ 'accounting.col.revenue' | t }}</th><th class="num">{{ 'accounting.col.profit' | t }}</th><th>{{ 'accounting.col.margin' | t }}</th></tr></thead>
-          <tbody>
-            @for (r of byCustomer(); track r.key) {
-              <tr><td>{{ customerName(r.key) }}</td><td class="num">{{ r.revenue | kwd }}</td><td class="num">{{ r.profit | kwd }}</td><td><app-pill [kind]="marginKind(r.marginPct)">{{ pct(r.marginPct) }}</app-pill></td></tr>
-            }
-          </tbody>
-        </table></div>
+        <div class="tbl">
+          <table mat-table [dataSource]="custDs" matSort #cSort="matSort">
+            <ng-container matColumnDef="customer">
+              <th mat-header-cell *matHeaderCellDef mat-sort-header>{{ 'accounting.col.customer' | t }}</th>
+              <td mat-cell *matCellDef="let r">{{ customerName(r.key) }}</td>
+            </ng-container>
+            <ng-container matColumnDef="revenue">
+              <th mat-header-cell *matHeaderCellDef mat-sort-header class="num">{{ 'accounting.col.revenue' | t }}</th>
+              <td mat-cell *matCellDef="let r" class="num">{{ r.revenue | kwd }}</td>
+            </ng-container>
+            <ng-container matColumnDef="profit">
+              <th mat-header-cell *matHeaderCellDef mat-sort-header class="num">{{ 'accounting.col.profit' | t }}</th>
+              <td mat-cell *matCellDef="let r" class="num">{{ r.profit | kwd }}</td>
+            </ng-container>
+            <ng-container matColumnDef="margin">
+              <th mat-header-cell *matHeaderCellDef mat-sort-header>{{ 'accounting.col.margin' | t }}</th>
+              <td mat-cell *matCellDef="let r"><app-pill [kind]="marginKind(r.marginPct)">{{ pct(r.marginPct) }}</app-pill></td>
+            </ng-container>
+            <tr mat-header-row *matHeaderRowDef="custCols"></tr>
+            <tr mat-row *matRowDef="let row; columns: custCols"></tr>
+          </table>
+          <mat-paginator #cPager [pageSizeOptions]="[10, 25, 50]" showFirstLastButtons />
+        </div>
       </section>
     </div>
   }

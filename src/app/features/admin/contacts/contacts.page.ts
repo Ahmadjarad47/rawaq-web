@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { I18n } from '../../../core/i18n/i18n.service';
 import { Toast } from '../../../core/toast.service';
 import { Contact } from '../../../domain/contacts/contact';
-import { Confirm, Empty, Icon, PageHead, TPipe } from '../../../shared/ui';
+import { Confirm, Empty, MATERIAL_UI, PageHead, TPipe } from '../../../shared/ui';
 import { ContactForm } from './contact-form';
 import { ContactsFacade } from './contacts.facade';
 import { MESSAGES } from './contacts.i18n';
@@ -10,7 +10,7 @@ import { contactsCsv, initials, telHref, waHref } from './contacts.util';
 
 @Component({
   selector: 'app-contacts-page',
-  imports: [PageHead, Empty, Icon, TPipe, ContactForm],
+  imports: [...MATERIAL_UI, PageHead, Empty, TPipe, ContactForm],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './contacts.page.html',
   styleUrl: './contacts.page.scss',

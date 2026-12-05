@@ -45,7 +45,6 @@
       <div class="panel">
         <span class="eyebrow">{{ 'story.anatomy.eyebrow' | t }}</span>
         <h2 id="anatomy-title">{{ 'story.anatomy.title' | t }}</h2>
-        <p>{{ 'story.anatomy.body' | t }}</p>
         <dl class="facts">
           @for (f of facts; track f) { <div><dt>{{ 'story.fact.' + f + '.v' | t }}</dt><dd>{{ 'story.fact.' + f | t }}</dd></div> }
         </dl>
@@ -67,7 +66,7 @@
             <li>
               <a routerLink="/doors" [queryParams]="{ family: f }" [class.on]="world()?.family() === f"
                  (mouseenter)="preview(f)" (mouseleave)="preview(null)" (focus)="preview(f)" (blur)="preview(null)">
-                <span class="n">0{{ i + 1 }}</span><b>{{ 'family.' + f | t }}</b><small>{{ 'site.fam.' + f + '.d' | t }}</small>
+                <span class="n">0{{ i + 1 }}</span><b>{{ 'family.' + f | t }}</b>
               </a>
             </li>
           }
@@ -109,15 +108,13 @@
       <div class="panel">
         <span class="eyebrow">{{ 'home.sec.eyebrow' | t }}</span>
         <h2 id="sec-title">{{ 'home.sec.title' | t }}</h2>
-        <p>{{ 'site.sectors.sub' | t }}</p>
         <ul class="rooms">
           @for (s of sectors; track s.id; let i = $index) {
             <li>
-              <a class="room" routerLink="/projects" [queryParams]="{ sector: s.id }" [class.on]="world()?.family() === sectorLooks[i].family"
-                 (mouseenter)="preview(sectorLooks[i].family, sectorLooks[i].color)" (mouseleave)="preview(null)" (focus)="preview(sectorLooks[i].family, sectorLooks[i].color)" (blur)="preview(null)">
+              <a class="room" routerLink="/projects" [queryParams]="{ sector: s.id }" [class.on]="world()?.family() === lookOf(i).family"
+                 (mouseenter)="preview(lookOf(i).family, lookOf(i).color)" (mouseleave)="preview(null)" (focus)="preview(lookOf(i).family, lookOf(i).color)" (blur)="preview(null)">
                 <span class="n">0{{ i + 1 }}</span>
                 <b>{{ 'site.sector.' + s.id | t }}</b>
-                <small>{{ 'site.sector.' + s.id + '.d' | t }}</small>
                 <span class="go" aria-hidden="true">↗</span>
               </a>
             </li>
@@ -135,7 +132,6 @@
       <div class="panel">
         <span class="eyebrow">{{ 'home.climate.eyebrow' | t }}</span>
         <h2 id="cl-title">{{ 'home.climate.title' | t }}</h2>
-        <p>{{ 'home.climate.sub' | t }}</p>
         <div class="proof">
           @for (p of proof; track p.key) {
             <div><b class="display" dir="ltr"><span [appCountUp]="p.n" countFormat="int"></span>{{ p.suffix }}</b><span>{{ p.key | t }}</span></div>
@@ -156,7 +152,6 @@
             @if (i === 0) {
               <span class="eyebrow">{{ 'home.feel.eyebrow' | t }}</span>
               <h2 id="feel-title">{{ 'home.feel.title' | t }}</h2>
-              <p>{{ 'home.feel.sub' | t }}</p>
             }
             <a class="mood" routerLink="/doors" [queryParams]="{ family: m.family }" (mouseenter)="preview(m.family, m.color)" (mouseleave)="preview(null)" (focus)="preview(m.family, m.color)" (blur)="preview(null)">
               <i></i>{{ m.key | t }}<span aria-hidden="true">↗</span>
@@ -171,28 +166,23 @@
     }
   </section>
 
-  <!-- 08 · THE PATH — measure, shape, deliver -->
-  <section class="path" aria-labelledby="path-title">
-    @for (n of [1, 2, 3]; track n) {
-      <div class="beat" data-beat>
-        @defer (on immediate; hydrate on viewport) {
-        <div class="container">
-          <div class="panel">
-            @if (n === 1) {
-              <span class="eyebrow">{{ 'home.path.eyebrow' | t }}</span>
-              <h2 id="path-title">{{ 'home.path.title' | t }}</h2>
-            }
-            <div class="pstep"><b class="display">0{{ n }}</b><div><h3>{{ 'home.path.s' + n | t }}</h3><p>{{ 'home.path.s' + n + 'd' | t }}</p></div></div>
-            <div class="pbar" aria-hidden="true">@for (k of [1, 2, 3]; track k) { <i [class.on]="k <= n"></i> }</div>
-          </div>
-        </div>
-        }
+  <!-- 08 · THE PATH — one beat: measure / shape / deliver on the live door -->
+  <section class="beat" data-beat aria-labelledby="path-title">
+    @defer (on immediate; hydrate on viewport) {
+    <div class="container">
+      <div class="panel">
+        <span class="eyebrow">{{ 'home.path.eyebrow' | t }}</span>
+        <h2 id="path-title">{{ 'home.path.title' | t }}</h2>
+        <ol class="psteps">
+          @for (n of [1, 2, 3]; track n) { <li><b class="display">0{{ n }}</b><span>{{ 'home.path.s' + n | t }}</span></li> }
+        </ol>
       </div>
+    </div>
     }
   </section>
 
   <!-- 09 · PROJECTS — the door becomes each project's door -->
-  <section class="beat tall" data-beat aria-labelledby="proj-title">
+  <section class="beat" data-beat aria-labelledby="proj-title">
     @defer (on immediate; hydrate on viewport) {
     <div class="container">
       <div class="panel">
@@ -203,31 +193,10 @@
             <li [class.on]="world()?.family() === p.family">
               <small class="eyebrow">{{ 'site.sector.' + p.sector | t }}</small>
               <b>{{ i18n.pick(p.ar, p.en) }}</b>
-              <span>{{ i18n.pick(p.cityAr, p.cityEn) }} · {{ 'site.proj.doors' | t: { n: p.doors } }}</span>
             </li>
           }
         </ol>
         <a class="more" routerLink="/projects">{{ 'site.cta.all' | t }} ↗</a>
-      </div>
-    </div>
-    }
-  </section>
-
-  <!-- 10 · FAQ — the room goes quiet -->
-  <section class="beat" data-beat aria-labelledby="faq-title">
-    @defer (on immediate; hydrate on viewport) {
-    <div class="container">
-      <div class="panel wide faq">
-        <div>
-          <span class="eyebrow">{{ 'home.faq.eyebrow' | t }}</span>
-          <h2 id="faq-title">{{ 'home.faq.title' | t }}</h2>
-          <p>{{ 'home.faq.sub' | t }}</p>
-        </div>
-        <div class="acc">
-          @for (n of faq; track n) {
-            <details [open]="n === 1"><summary>{{ 'home.faq.q' + n | t }}</summary><p>{{ 'home.faq.a' + n | t }}</p></details>
-          }
-        </div>
       </div>
     </div>
     }
@@ -240,7 +209,6 @@
       <div class="panel">
         <span class="eyebrow">{{ 'home.final.eyebrow' | t }}</span>
         <h2 id="fin-title">{{ 'home.final.title' | t }}</h2>
-        <p>{{ 'home.final.sub' | t }}</p>
         <div class="row ctas">
           <a class="btn brass lg" [href]="whatsapp" target="_blank" rel="noopener">{{ 'home.final.wa' | t }}<app-sicon name="arrow" [size]="18" [flip]="true" /></a>
           <a class="btn lg" routerLink="/contact">{{ 'home.final.send' | t }}</a>

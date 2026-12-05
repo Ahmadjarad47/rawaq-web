@@ -1,9 +1,15 @@
 import { IsoDate } from '../shared/dates';
-import { DoorType } from '../catalog/product';
+import { DoorMaterial, DoorType, materialOf } from '../catalog/product';
 
-export type DefectCategory = 'dimension' | 'surface' | 'hardware' | 'finish' | 'packaging';
+/** id of a defect category (master data; label key `quality.cat.<id>`) */
+export type DefectCategory = string;
+/** active defect categories; refreshed in place from master data */
 export const DEFECT_CATEGORIES: DefectCategory[] = ['dimension', 'surface', 'hardware', 'finish', 'packaging'];
-export interface ChecklistItem { id: string; ar: string; en: string; category: DefectCategory; }
+export interface ChecklistItem {
+  id: string; ar: string; en: string; category: DefectCategory;
+  /** door types or materials it applies to (empty / missing = every door) */
+  types?: string[];
+}
 export type Outcome = 'pass' | 'rework' | 'reject';
 export const OUTCOMES: Outcome[] = ['pass', 'rework', 'reject'];
 export interface InspectionResult { itemId: string; pass: boolean; note?: string; }
@@ -20,22 +26,31 @@ const COMMON: ChecklistItem[] = [
   { id: 'hw-hinges', ar: 'تثبيت المفصلات ومواضع الأقفال', en: 'Hinges and lock bores correct', category: 'hardware' },
   { id: 'pack-wrap', ar: 'التغليف والحماية للنقل', en: 'Protective packaging for transport', category: 'packaging' },
 ];
-const BY_TYPE: Record<DoorType, ChecklistItem[]> = {
+const BY_TYPE: Record<DoorMaterial, ChecklistItem[]> = {
   PVC: [
-    { id: 'pvc-seam', ar: 'التحام حواف PVC بدون فراغات', en: 'PVC edge seams sealed, no gaps', category: 'finish' },
-    { id: 'pvc-thick', ar: 'سماكة الغشاء حسب المواصفة', en: 'Film thickness to spec', category: 'surface' },
+    { id: 'pvc-seam', ar: 'التحام حواف PVC بدون فراغات', en: 'PVC edge seams sealed, no gaps', category: 'finish', types: ['PVC'] },
+    { id: 'pvc-thick', ar: 'سماكة الغشاء حسب المواصفة', en: 'Film thickness to spec', category: 'surface', types: ['PVC'] },
   ],
   WPVC: [
-    { id: 'wpc-core', ar: 'كثافة قلب WPC وخلوه من الفقاعات', en: 'WPC core density, no voids', category: 'surface' },
-    { id: 'wpc-swell', ar: 'عدم تورم الحواف عند الاختبار', en: 'Edges do not swell in moisture test', category: 'finish' },
+    { id: 'wpc-core', ar: 'كثافة قلب WPC وخلوه من الفقاعات', en: 'WPC core density, no voids', category: 'surface', types: ['WPVC'] },
+    { id: 'wpc-swell', ar: 'عدم تورم الحواف عند الاختبار', en: 'Edges do not swell in moisture test', category: 'finish', types: ['WPVC'] },
   ],
 };
-/** Checklist for the given door types (common items + type-specific ones, de-duplicated). */
-export const checklistFor = (types: DoorType[]): ChecklistItem[] => {
-  const uniq = [...new Set(types)];
-  return [...COMMON, ...uniq.flatMap((t) => BY_TYPE[t] ?? [])];
+/** the built-in checklist (seed for master data) */
+export const ALL_ITEMS: readonly ChecklistItem[] = [...COMMON, ...BY_TYPE.PVC, ...BY_TYPE.WPVC];
+/** every checklist item ever defined (inactive ones too, so old inspections keep their labels); refreshed in place */
+export const CHECKLIST: ChecklistItem[] = [...ALL_ITEMS];
+/** ids of the items currently in use */
+const activeIds = new Set(ALL_ITEMS.map((i) => i.id));
+export const applyChecklist = (all: ChecklistItem[], active: string[]): void => {
+  CHECKLIST.splice(0, CHECKLIST.length, ...all);
+  activeIds.clear(); for (const id of active) activeIds.add(id);
 };
-export const ALL_ITEMS: ChecklistItem[] = [...COMMON, ...BY_TYPE.PVC, ...BY_TYPE.WPVC];
+/** Checklist for the given door types: active items for every door + items for one of the types (or their material), de-duplicated. */
+export const checklistFor = (types: DoorType[]): ChecklistItem[] => {
+  const keys = new Set<string>([...types, ...types.map(materialOf)]);
+  return CHECKLIST.filter((it) => activeIds.has(it.id) && (!it.types?.length || it.types.some((t) => keys.has(t))));
+};
 
 export const countDefects = (results: InspectionResult[]): number => results.filter((r) => !r.pass).length;
 /** Sensible default outcome for a result set: no defects → pass; 1–2 → rework; more → reject. */
@@ -68,7 +83,7 @@ export const defectsByItem = (list: Inspection[]): DefectStat[] => {
   const counts = new Map<string, number>();
   for (const i of list) for (const r of i.results) if (!r.pass) counts.set(r.itemId, (counts.get(r.itemId) ?? 0) + 1);
   const max = Math.max(1, ...counts.values());
-  return ALL_ITEMS.filter((it) => counts.has(it.id))
+  return CHECKLIST.filter((it) => counts.has(it.id))
     .map((item) => ({ item, count: counts.get(item.id)!, pct: Math.round((counts.get(item.id)! / max) * 100) }))
     .sort((a, b) => b.count - a.count);
 };

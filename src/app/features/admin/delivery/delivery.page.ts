@@ -1,5 +1,7 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { Confirm, Empty, FDatePipe, Icon, PageHead, Pill, PillKind, TPipe } from '../../../shared/ui';
+import { ChangeDetectionStrategy, Component, computed, inject, signal, viewChild } from '@angular/core';
+import { MatPaginator } from '@angular/material/paginator';
+import { MatSort } from '@angular/material/sort';
+import { Confirm, Empty, FDatePipe, MATERIAL_UI, PageHead, Pill, PillKind, TPipe, tableSource } from '../../../shared/ui';
 import { I18n } from '../../../core/i18n/i18n.service';
 import { Toast } from '../../../core/toast.service';
 import { ActivityFacade } from '../../../core/activity.facade';
@@ -19,7 +21,7 @@ import { registerDoor3dI18n } from '../shared/door-3d.i18n';
 
 @Component({
   selector: 'app-delivery-page',
-  imports: [PageHead, TPipe, Empty, Pill, FDatePipe, Icon, JobModal, Door3dModal],
+  imports: [...MATERIAL_UI, PageHead, TPipe, Empty, Pill, FDatePipe, JobModal, Door3dModal],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './delivery.page.html',
   styleUrl: './delivery.page.scss',
@@ -48,6 +50,15 @@ export default class Page {
       .filter((o) => o.status !== 'cancelled' && (o.stage === 3 || o.stage === 4 || o.id === cur))
       .sort((a, b) => a.id.localeCompare(b.id))
       .map((o) => ({ id: o.id, label: `${o.id} — ${this.customerName(o.customerId)}`, site: o.site, kind: (o.stage >= 4 ? 'installation' : 'delivery') as JobKind }));
+  });
+
+  protected readonly weekCols = computed(() => ['team', ...this.days()]);
+  protected readonly cols = ['order', 'name', 'address', 'kind', 'due', 'actions'];
+  protected readonly sort = viewChild(MatSort);
+  protected readonly pager = viewChild(MatPaginator);
+  protected readonly ds = tableSource(this.toSchedule, {
+    sort: this.sort, paginator: this.pager,
+    accessors: { order: (r) => r.order.id, name: (r) => this.customerName(r.order.customerId), address: (r) => r.order.site, kind: (r) => r.kind, due: (r) => r.order.dueDate },
   });
 
   constructor() {

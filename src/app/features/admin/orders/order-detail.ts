@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, ViewEncapsulation, computed, inject
 import { I18n } from '../../../core/i18n/i18n.service';
 import { Toast } from '../../../core/toast.service';
 import { ActivityFacade } from '../../../core/activity.facade';
-import { Confirm, FDatePipe, Icon, KwdPipe, Modal, Pill, TPipe } from '../../../shared/ui';
+import { Alert, Confirm, FDatePipe, KwdPipe, MATERIAL_UI, Modal, Pill, TPipe } from '../../../shared/ui';
 import {
   Order, OrderItem, STAGES, addPayment, cancelOrder, checkPayment, orderDue, orderPaid, orderTotal, paymentState, removePayment, reopenOrder, statusKey, withStage,
 } from '../../../domain/orders/order';
@@ -12,13 +12,13 @@ import { ProductsFacade } from '../catalog/products.facade';
 import { Door3dModal } from '../shared/door-3d-modal';
 import { Door3dRequest, orderItemSpec } from '../shared/door-3d.helpers';
 import { registerDoor3dI18n } from '../shared/door-3d.i18n';
-import { OrderLookup, PAY_KIND, STATUS_KIND, msg } from './order-ui';
+import { OrderLookup, PAY_KIND, STATUS_KIND, dateOf, isoOfDate, msg } from './order-ui';
 
 type Method = 'cash' | 'knet' | 'transfer' | 'cheque';
 
 @Component({
   selector: 'app-order-detail',
-  imports: [Modal, TPipe, KwdPipe, FDatePipe, Pill, Icon, Door3dModal],
+  imports: [Alert, Modal, TPipe, KwdPipe, FDatePipe, Pill, Door3dModal, ...MATERIAL_UI],
   changeDetection: ChangeDetectionStrategy.OnPush,
   encapsulation: ViewEncapsulation.None,
   templateUrl: './order-detail.html',
@@ -54,6 +54,8 @@ export class OrderDetail {
   protected readonly amount = signal('');
   protected readonly method = signal<Method>('cash');
   protected readonly paidOn = signal(today());
+  protected readonly itemCols = ['product', 'color', 'qty', 'unit', 'line', 'view'];
+  protected readonly paidOnDate = computed(() => dateOf(this.paidOn()));
   protected readonly error = signal<string | null>(null);
   protected readonly printedAt = today();
   protected readonly view3d = signal<Door3dRequest | null>(null);
@@ -71,6 +73,7 @@ export class OrderDetail {
   /** Escape/overlay closes only the top modal while the 3D viewer is open */
   protected closeDetail(): void { if (!this.view3d()) this.closed.emit(); }
 
+  protected isoOf = isoOfDate;
   protected val(e: Event): string { return (e.target as HTMLInputElement).value; }
 
   protected async setStage(i: number): Promise<void> {

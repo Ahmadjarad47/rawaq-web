@@ -36,7 +36,7 @@ export class SmoothScroll {
             anchors: true,          // in-page #links glide too
             autoToggle: true,       // pauses itself when <html> gets overflow: hidden (open dialog)
             stopInertiaOnNavigate: true,
-            prevent: (node) => !!node.closest?.('.modal-body, .tbl, .board-wrap, .chips, .side, .uswl, .log, textarea, select, [data-lenis-prevent]'),
+            prevent: (node) => !!node.closest?.('.modal-body, .cdk-overlay-container, .tbl, .board-wrap, .chips, .side, .uswl, .log, textarea, select, [data-lenis-prevent]'),
           });
           const loop = (t: number) => { lenis?.raf(t); raf = requestAnimationFrame(loop); };
           raf = requestAnimationFrame(loop);

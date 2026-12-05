@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, ElementRef, effect, inject, signal, viewChild } from '@angular/core';
 import { I18n } from '../../../core/i18n/i18n.service';
 import { Answer, Cell } from '../../../domain/planning/assistant-engine';
-import { Icon, PageHead, TPipe } from '../../../shared/ui';
+import { Alert, MATERIAL_UI, PageHead, Pill, TPipe } from '../../../shared/ui';
 import { ASSISTANT_MESSAGES } from './assistant.i18n';
 import { AssistantService } from './assistant.service';
 
@@ -9,7 +9,7 @@ interface Msg { id: number; role: 'user' | 'bot'; text?: string; answer?: Answer
 
 @Component({
   selector: 'app-assistant-page',
-  imports: [PageHead, TPipe, Icon],
+  imports: [PageHead, TPipe, Pill, Alert, ...MATERIAL_UI],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './assistant.page.html',
   styleUrl: './assistant.page.scss',
@@ -35,6 +35,12 @@ export default class Page {
     });
   }
 
+  private readonly colCache = new Map<number, string[]>();
+  protected cols(n: number): string[] {
+    let c = this.colCache.get(n);
+    if (!c) { c = Array.from({ length: n }, (_, i) => 'c' + i); this.colCache.set(n, c); }
+    return c;
+  }
   protected cell(c: Cell): string { return typeof c === 'string' ? c : this.i18n.pick(c.ar, c.en); }
   protected pick(b: { ar: string; en: string }): string { return this.i18n.pick(b.ar, b.en); }
   protected qtext(k: string): string { return this.i18n.t('assistant.q.' + k); }

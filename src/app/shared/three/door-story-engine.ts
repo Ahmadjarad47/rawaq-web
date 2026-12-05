@@ -60,13 +60,10 @@ export const BEATS: readonly Beat[] = [
   { id: 'mood-quiet', cam: { p: [0, 1.1, 4.6], t: [0, 1.05, 0], fov: 33 }, world: W({ key: 0.55, glow: 0.1, wallHex: 0x26231f }), look: { family: 'concealed', color: 'beige' } },
   { id: 'mood-light', cam: { p: [0.8, 1.2, 4.4], t: [0, 1.05, 0], fov: 34 }, world: W({ key: 1.35, cool: 0.25, wallHex: 0x3a3833 }), look: { family: 'glass', color: 'white' } },
   { id: 'mood-presence', cam: { p: [-0.6, 1.15, 3.8], t: [0, 1.1, 0], fov: 34 }, world: W({ key: 1.1, glow: 0.35, wallHex: 0x241f1a }), look: { family: 'luxury', color: 'walnut' } },
-  { id: 'path-understand', cam: { p: [1.5, 1.5, 4.9], t: [0, 1.0, 0], fov: 36 }, world: W({ key: 1.1 }), look: { family: 'modern', color: 'oak', dims: true } },
-  { id: 'path-shape', cam: { p: [0.4, 1.2, 3.6], t: [0, 1.05, 0], fov: 34 }, world: W({ key: 1.1 }), look: { family: 'engraved', color: 'beige', highlight: 'leaf' } },
-  { id: 'path-deliver', cam: { p: [-0.8, 1.2, 4.4], t: [0, 1.05, 0], fov: 34 }, world: W({ open: 0.2, glow: 0.3 }), look: { family: 'engraved', color: 'beige', highlight: 'door' } },
+  { id: 'path', cam: { p: [1.5, 1.5, 4.9], t: [0, 1.0, 0], fov: 36 }, world: W({ key: 1.1 }), look: { family: 'modern', color: 'oak', dims: true, highlight: 'leaf' } },
   { id: 'projects', cam: { p: [0.9, 1.2, 4.8], t: [0, 1.05, 0], fov: 34 }, world: W({}), look: { family: 'luxury', morph: [
     { family: 'luxury', color: 'walnut' }, { family: 'modern', color: 'oak' }, { family: 'glass', color: 'white' }, { family: 'concealed', color: 'lightgrey' },
   ] } },
-  { id: 'faq', cam: { p: [0, 1.6, 8.5], t: [0, 1.3, 0], fov: 30 }, world: W({ key: 0.5, glow: 0.1 }), look: { family: 'concealed', color: 'lightgrey' } },
   { id: 'final', cam: { p: [1.35, 1.35, 4.5], t: [-0.1, 1.05, -0.6], fov: 38 }, world: W({ open: 1, glow: 1, key: 0.8 }), look: { family: 'luxury', color: 'walnut' } },
 ];
 
@@ -214,6 +211,8 @@ export class DoorStoryEngine {
     canvas.addEventListener('webglcontextlost', this.onLost);
     this.syncWall();
     this.request();
+    // compile every shader up front (in parallel where supported) so the first scroll doesn't stall on it
+    void this.stage.renderer.compileAsync(this.stage.scene, this.stage.camera).then(() => this.request()).catch(() => { /* first render compiles instead */ });
     // the guest (~0.3 MB) loads on demand (see setProgress); on a fast, unmetered connection it is prefetched when idle
     const conn = (navigator as Navigator & { connection?: { effectiveType?: string; saveData?: boolean } }).connection;
     if (conn?.effectiveType === '4g' && !conn.saveData) {

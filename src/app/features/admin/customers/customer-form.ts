@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, OnInit, inject, input, output, signal } from '@angular/core';
 import { I18n } from '../../../core/i18n/i18n.service';
 import { Toast } from '../../../core/toast.service';
-import { Modal, TPipe } from '../../../shared/ui';
+import { Alert, MATERIAL_UI, Modal, TPipe } from '../../../shared/ui';
 import { CUSTOMER_TYPES, Customer, CustomerType } from '../../../domain/customers/customer';
 import { newId, today } from '../../../domain/shared/dates';
 import { CustomersFacade } from './customers.facade';
@@ -10,46 +10,53 @@ const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 @Component({
   selector: 'app-customer-form',
-  imports: [Modal, TPipe],
+  imports: [Alert, Modal, TPipe, ...MATERIAL_UI],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-modal [heading]="(customer() ? 'customers.form.editTitle' : 'customers.form.newTitle') | t" (closed)="closed.emit()">
       <form class="stack" id="customer-form" (submit)="$event.preventDefault(); submit()">
         <div class="grid2">
-          <label class="field span2">{{ 'common.name' | t }}
-            <input type="text" [value]="name()" (input)="name.set(val($event))" />
-          </label>
-          <label class="field">{{ 'common.type' | t }}
-            <select [value]="type()" (change)="type.set($any(val($event)))">
-              @for (t of types; track t) { <option [value]="t" [selected]="t === type()">{{ 'ctype.' + t | t }}</option> }
-            </select>
-          </label>
-          <label class="field">{{ 'common.status' | t }}
-            <select [value]="status()" (change)="status.set($any(val($event)))">
-              <option value="active" [selected]="status() === 'active'">{{ 'common.active' | t }}</option>
-              <option value="inactive" [selected]="status() === 'inactive'">{{ 'common.inactive' | t }}</option>
-            </select>
-          </label>
-          <label class="field">{{ 'common.phone' | t }}
-            <input type="tel" dir="ltr" [value]="phone()" (input)="phone.set(val($event))" />
-          </label>
-          <label class="field">{{ 'common.email' | t }}
-            <input type="email" dir="ltr" [value]="email()" (input)="email.set(val($event))" />
-          </label>
-          <label class="field span2">{{ 'common.city' | t }}
-            <input type="text" [value]="city()" (input)="city.set(val($event))" />
-          </label>
-          <label class="field span2">{{ 'common.notes' | t }}
-            <textarea rows="3" [value]="notes()" (input)="notes.set(val($event))"></textarea>
-          </label>
+          <mat-form-field class="span2">
+            <mat-label>{{ 'common.name' | t }}</mat-label>
+            <input matInput type="text" [value]="name()" (input)="name.set(val($event))" />
+          </mat-form-field>
+          <mat-form-field>
+            <mat-label>{{ 'common.type' | t }}</mat-label>
+            <mat-select [value]="type()" (selectionChange)="type.set($event.value)">
+              @for (t of types; track t) { <mat-option [value]="t">{{ 'ctype.' + t | t }}</mat-option> }
+            </mat-select>
+          </mat-form-field>
+          <mat-form-field>
+            <mat-label>{{ 'common.status' | t }}</mat-label>
+            <mat-select [value]="status()" (selectionChange)="status.set($event.value)">
+              <mat-option value="active">{{ 'common.active' | t }}</mat-option>
+              <mat-option value="inactive">{{ 'common.inactive' | t }}</mat-option>
+            </mat-select>
+          </mat-form-field>
+          <mat-form-field>
+            <mat-label>{{ 'common.phone' | t }}</mat-label>
+            <input matInput type="tel" dir="ltr" [value]="phone()" (input)="phone.set(val($event))" />
+          </mat-form-field>
+          <mat-form-field>
+            <mat-label>{{ 'common.email' | t }}</mat-label>
+            <input matInput type="email" dir="ltr" [value]="email()" (input)="email.set(val($event))" />
+          </mat-form-field>
+          <mat-form-field class="span2">
+            <mat-label>{{ 'common.city' | t }}</mat-label>
+            <input matInput type="text" [value]="city()" (input)="city.set(val($event))" />
+          </mat-form-field>
+          <mat-form-field class="span2">
+            <mat-label>{{ 'common.notes' | t }}</mat-label>
+            <textarea matInput cdkTextareaAutosize cdkAutosizeMinRows="3" [value]="notes()" (input)="notes.set(val($event))"></textarea>
+          </mat-form-field>
         </div>
         @if (errors().length) {
-          <p class="alert bad" role="alert">@for (e of errors(); track e) { <span style="display:block">{{ 'customers.err.' + e | t }}</span> }</p>
+          <app-alert kind="bad">@for (e of errors(); track e) { <span style="display:block">{{ 'customers.err.' + e | t }}</span> }</app-alert>
         }
       </form>
       <ng-container foot>
-        <button class="btn" type="button" (click)="closed.emit()">{{ 'common.cancel' | t }}</button>
-        <button class="btn primary" type="submit" form="customer-form">{{ 'common.save' | t }}</button>
+        <button matButton="outlined" type="button" (click)="closed.emit()">{{ 'common.cancel' | t }}</button>
+        <button matButton="filled" type="submit" form="customer-form">{{ 'common.save' | t }}</button>
       </ng-container>
     </app-modal>`,
 })

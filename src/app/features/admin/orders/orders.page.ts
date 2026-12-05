@@ -1,8 +1,10 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal, viewChild } from '@angular/core';
 import { Router } from '@angular/router';
 import { I18n } from '../../../core/i18n/i18n.service';
 import { Toast } from '../../../core/toast.service';
-import { Empty, Icon, KwdPipe, PageHead, Pill, TPipe } from '../../../shared/ui';
+import { Empty, KwdPipe, MATERIAL_UI, PageHead, Pill, TPipe, tableSource } from '../../../shared/ui';
+import { MatPaginator } from '@angular/material/paginator';
+import { MatSort } from '@angular/material/sort';
 import { FDatePipe } from '../../../shared/pipes/kwd.pipe';
 import {
   ORDER_FILTER_KEYS, Order, OrderSort, OrderStatusKey, PaymentState, STAGES, doorCount, filterOrders, isActive, isStatusKey, orderDue, orderTotal,
@@ -17,7 +19,7 @@ import { OrderDetail } from './order-detail';
 
 @Component({
   selector: 'app-orders-page',
-  imports: [PageHead, TPipe, KwdPipe, FDatePipe, Icon, Pill, Empty, OrderForm, OrderDetail],
+  imports: [PageHead, TPipe, KwdPipe, FDatePipe, Pill, Empty, OrderForm, OrderDetail, ...MATERIAL_UI],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './orders.page.html',
   styleUrl: './orders.page.scss',
@@ -52,6 +54,16 @@ export default class OrdersPage {
   protected readonly rows = computed(() =>
     sortOrders(filterOrders(this.facade.items(), { status: this.tab(), pay: this.pay(), q: this.q() }, this.lookup.orderCustomer), this.sort()),
   );
+  protected readonly cols = ['id', 'customer', 'site', 'due', 'stage', 'status', 'pay', 'total', 'rem'];
+  private readonly matSort = viewChild(MatSort);
+  private readonly pager = viewChild(MatPaginator);
+  protected readonly ds = tableSource(this.rows, {
+    sort: this.matSort, paginator: this.pager,
+    accessors: {
+      customer: (o) => this.lookup.orderCustomer(o), due: (o) => o.dueDate, stage: (o) => o.stage, status: (o) => statusKey(o),
+      pay: (o) => paymentState(o), total: (o) => orderTotal(o), rem: (o) => orderDue(o),
+    },
+  });
   protected readonly columns = computed(() => {
     const active = this.rows().filter(isActive);
     return STAGES.map((key, i) => ({ key, i, list: active.filter((o) => o.stage === i) }));
@@ -68,8 +80,6 @@ export default class OrdersPage {
   }
 
   protected setQ(e: Event): void { this.q.set((e.target as HTMLInputElement).value); }
-  protected setPay(e: Event): void { this.pay.set((e.target as HTMLSelectElement).value as PaymentState | 'all'); }
-  protected setSort(e: Event): void { this.sort.set((e.target as HTMLSelectElement).value as OrderSort); }
 
   protected total = orderTotal;
   protected due = orderDue;
