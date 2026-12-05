@@ -17,7 +17,7 @@ import { MATERIAL_UI } from '../../../shared/ui/material';
   template: `
     <main class="wrap">
       <mat-card appearance="outlined" class="card" aria-labelledby="login-title">
-        <img src="logo.jpg" class="logo" alt="" />
+        <img src="logo-240.webp" class="logo" width="120" height="106" alt="" />
         <h1 id="login-title">{{ 'auth.title' | t }}</h1>
         <p class="muted">{{ 'auth.sub' | t }}</p>
         <form (submit)="$event.preventDefault(); submit()" novalidate>
