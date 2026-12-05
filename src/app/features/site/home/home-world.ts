@@ -10,30 +10,42 @@ import { Media } from '../ui/media';
 
 const webgl = (): boolean => { try { return !!document.createElement('canvas').getContext('webgl2'); } catch { return false; } };
 
-/** resolves once the window has loaded and the main thread is idle (setTimeout fallback for Safari) */
-const afterLoadAndIdle = (): Promise<void> => new Promise((resolve) => {
-  const idle = (): void => {
-    if (typeof requestIdleCallback === 'function') requestIdleCallback(() => resolve(), { timeout: 1500 });
-    else setTimeout(resolve, 200);
+/** longest the page stays locked while the world loads; after that the poster stays and the page is free */
+const GATE_MAX_MS = 12000;
+
+/**
+ * Holds the page still while the 3D world is being built, so the first scroll already moves the door:
+ * a full-screen layer (blocks taps) with a small loader, and wheel / touch / keyboard scrolling swallowed.
+ * Created on the client only (the prerendered page never ships locked).
+ */
+class WorldGate {
+  private readonly el: HTMLDivElement;
+  private readonly keys = new Set([' ', 'PageDown', 'PageUp', 'ArrowDown', 'ArrowUp', 'Home', 'End']);
+  private readonly stop = (e: Event): void => {
+    if (e instanceof KeyboardEvent && !this.keys.has(e.key)) return;
+    e.preventDefault(); e.stopPropagation();
   };
-  if (document.readyState === 'complete') idle();
-  else window.addEventListener('load', idle, { once: true });
-});
-
-/** resolves on the visitor's first scroll / touch / key (or at once if the page is already scrolled) */
-const firstInteraction = (): Promise<void> => new Promise((resolve) => {
-  if (window.scrollY > 0) { resolve(); return; }
-  const evs = ['scroll', 'wheel', 'touchstart', 'pointerdown', 'keydown'] as const;
-  const go = (): void => { evs.forEach((e) => window.removeEventListener(e, go)); resolve(); };
-  evs.forEach((e) => window.addEventListener(e, go, { passive: true, once: true }));
-});
-
-/** weak / touch device (copy of scene-kit's detectLowEnd: importing scene-kit would pull three.js into this chunk) */
-const constrained = (): boolean => {
-  const n = navigator as Navigator & { deviceMemory?: number };
-  const coarse = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
-  return (n.hardwareConcurrency ?? 8) <= 4 || (n.deviceMemory ?? 8) <= 4 || coarse;
-};
+  private open = true;
+  constructor(label: string) {
+    this.el = document.createElement('div');
+    this.el.className = 'world-gate';
+    this.el.setAttribute('role', 'status');
+    this.el.innerHTML = '<div class="wg-pill"><span class="wg-spin"></span><span class="wg-txt"></span><i class="wg-bar"></i></div>';
+    this.el.querySelector('.wg-txt')!.textContent = label;
+    document.body.appendChild(this.el);
+    document.documentElement.classList.add('world-loading');
+    window.scrollTo(0, 0);
+    for (const t of ['wheel', 'touchmove', 'keydown'] as const) window.addEventListener(t, this.stop, { capture: true, passive: false });
+  }
+  release(): void {
+    if (!this.open) return;
+    this.open = false;
+    document.documentElement.classList.remove('world-loading');
+    for (const t of ['wheel', 'touchmove', 'keydown'] as const) window.removeEventListener(t, this.stop, { capture: true });
+    this.el.classList.add('wg-out');
+    setTimeout(() => this.el.remove(), 500);
+  }
+}
 
 const loadEngine = () => import('../../../shared/three/door-story-engine');
 
@@ -105,20 +117,11 @@ export class HomeWorld {
 
     const canvas = this.canvas()?.nativeElement;
     if (!canvas || !webgl()) { this.fallback.set(true); return; }
+    // the world loads at once and the page is held still until it is live (owner's choice: the first scroll
+    // must already drive the 3D story, on every device). Safety: released after GATE_MAX_MS whatever happens.
+    this.gate = new WorldGate(this.i18n.t('three.loading'));
+    const safety = setTimeout(() => this.gate?.release(), GATE_MAX_MS);
     try {
-      // first paint (poster) comes first.
-      // Desktop: the world starts once the page has loaded and the main thread is idle, or on the first scroll.
-      // Phones / weak devices: building the world (renderer, shaders, textures) costs seconds of main thread, so
-      // it waits for the first touch / scroll — but the code is downloaded on idle, so the start is instant
-      // (waiting to DOWNLOAD on the first touch made the door look frozen while three.js was still loading).
-      const interaction = firstInteraction();
-      if (constrained()) {
-        void afterLoadAndIdle().then(() => { if (!this.tornDown) loadEngine().catch(() => undefined); });
-        await interaction;
-      } else {
-        await Promise.race([afterLoadAndIdle(), interaction]);
-      }
-      if (this.tornDown) return;
       const mod = await loadEngine();
       if (this.tornDown) return;
       if (beats.length !== mod.BEATS.length) console.warn(`[home-world] ${beats.length} beats in the page, ${mod.BEATS.length} in the ledger`);
@@ -134,11 +137,19 @@ export class HomeWorld {
       // jump straight to where the visitor already is (they may have scrolled while the world was loading)
       this.conductor.refresh();
       this.live.set(true);
+      // free the page once the first frames are on screen (the canvas fades in over the poster)
+      requestAnimationFrame(() => requestAnimationFrame(() => this.gate?.release()));
     } catch (e) {
       console.warn('[home-world] 3D unavailable, showing the poster', e);
       this.fallback.set(true);
+      this.gate?.release();
+    } finally {
+      clearTimeout(safety);
+      if (this.tornDown) this.gate?.release();
     }
   }
+
+  private gate: WorldGate | null = null;
 
   /** hero dimension lines follow the real door on screen (CSS vars, no change detection per frame) */
   private placeDims(b: ScreenBox | null): void {
@@ -153,6 +164,7 @@ export class HomeWorld {
   private tornDown = false;
   private teardown(): void {
     this.tornDown = true;
+    this.gate?.release();
     this.conductor?.stop(); this.io?.disconnect(); this.ro?.disconnect();
     this.engine?.dispose(); this.engine = null;
   }
