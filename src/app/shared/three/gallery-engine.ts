@@ -99,6 +99,8 @@ export const GALLERY_BEATS: readonly Beat[] = [
 /** compatibility alias: the old engine called its ledger BEATS */
 export const BEATS = GALLERY_BEATS;
 const FRAME_DEFAULT = { x: 0.24, y: -0.1 };
+/** fastest the camera travels on a normal scroll (m/s): a fast flick passes doors at a readable pace */
+const CAM_MAX_SPEED = 8;
 
 /** pure: the niche door look on screen at fractional beat `p` (exported for tests) */
 export const nicheAt = (p: number, preview: { family: DoorFamily; color?: string } | null = null): { family: DoorFamily; color: string; beat: number } => {
@@ -133,7 +135,11 @@ const camKeys = (): CamKey[] => {
   GALLERY_BEATS.forEach((b, i) => {
     if (b.cam.sweep?.length) {
       const n = b.cam.sweep.length;
-      b.cam.sweep.forEach((s, j) => keys.push({ p: i - 0.5 + (j + 0.5) / n, v: [...s.p, ...s.t, s.fov ?? b.cam.fov] }));
+      // two equal keys per door: the camera rests in front of each door for ~44% of its slice, then travels
+      b.cam.sweep.forEach((s, j) => {
+        const v = [...s.p, ...s.t, s.fov ?? b.cam.fov];
+        keys.push({ p: i - 0.5 + (j + 0.28) / n, v }, { p: i - 0.5 + (j + 0.72) / n, v: [...v] });
+      });
     } else keys.push({ p: i, v: [...b.cam.p, ...b.cam.t, b.cam.fov] });
   });
   return keys;
@@ -162,6 +168,24 @@ export const cameraAt = (p: number, out: { p: number[]; t: number[]; fov: number
   const val = (c: number): number => h00 * K[k].v[c] + h10 * h * SLOPES[c][k] + h01 * K[k + 1].v[c] + h11 * h * SLOPES[c][k + 1];
   out.p[0] = val(0); out.p[1] = val(1); out.p[2] = val(2); out.t[0] = val(3); out.t[1] = val(4); out.t[2] = val(5); out.fov = val(6);
   return out;
+};
+
+const PROBE_A = { p: [0, 0, 0], t: [0, 0, 0], fov: 0 }, PROBE_B = { p: [0, 0, 0], t: [0, 0, 0], fov: 0 };
+const dist3 = (u: number[], v: number[]): number => Math.hypot(u[0] - v[0], u[1] - v[1], u[2] - v[2]);
+/** pure: one frame of the shown progress chasing the scroll target, the eye moving at most CAM_MAX_SPEED m/s
+ *  (position + half the look-at travel); only very long jumps (> 30 m) speed up. Exported for tests. */
+export const followStep = (shown: number, target: number, dt: number): number => {
+  const diff = target - shown;
+  if (Math.abs(diff) < 1e-4) return target;
+  const from = cameraAt(shown, PROBE_A);
+  const eye = (q: number): number => { const c = cameraAt(q, PROBE_B); return dist3(from.p, c.p) + 0.5 * dist3(from.t, c.t); };
+  const remaining = eye(target);
+  const budget = (CAM_MAX_SPEED + Math.max(0, remaining - 30) * 0.6) * dt;
+  if (remaining <= budget) return target;
+  // largest fraction of the way whose real eye travel fits this frame's budget (binary search; the path is monotone)
+  let lo = 0, hi = 1;
+  for (let k = 0; k < 18; k++) { const mid = (lo + hi) / 2; if (eye(shown + diff * mid) <= budget) lo = mid; else hi = mid; }
+  return shown + diff * lo;
 };
 
 // ---------------------------------------------------------------- guest (final walk-in)
@@ -267,6 +291,8 @@ export class GalleryEngine {
   private readonly wallB = new THREE.Color();
   private readonly linen = new THREE.Color(LINEN);
   private progress = 0;
+  /** progress actually shown: follows `progress` but the camera never travels faster than CAM_MAX_SPEED */
+  private shown = -1;
   private guest: GulfCharacter | null = null;
   private guestLoading = false;
   private prefetchTimer: ReturnType<typeof setTimeout> | undefined;
@@ -614,9 +640,17 @@ export class GalleryEngine {
   }
 
   // ------------------------------------------------------------------ the frame
+  /** advance `shown` toward `progress` with the camera speed capped (see followStep); true while catching up */
+  private follow(dt: number): boolean {
+    if (this.shown < 0 || this.reduced()) { this.shown = this.progress; return false; }
+    this.shown = followStep(this.shown, this.progress, dt);
+    return this.shown !== this.progress;
+  }
+
   /** resolve the adjacent beats once and interpolate every channel; returns true while something animates on its own */
   private apply(dt: number): boolean {
-    const p = this.progress;
+    const catching = this.follow(dt);
+    const p = this.shown;
     if (!this.guest && p >= GUEST_LOAD_AT) this.ensureGuest();
     const i = Math.min(GALLERY_BEATS.length - 2, Math.floor(p));
     const t = smooth01(clamp(p - i, 0, 1));
@@ -637,9 +671,14 @@ export class GalleryEngine {
     const cam = this.stage.camera;
     this.tmpP.set(c.p[0], c.p[1], c.p[2]); this.tmpT.set(c.t[0], c.t[1], c.t[2]);
     let fov = c.fov;
-    // tall viewports: pull back along the view direction and open the lens instead of cropping
-    const tall = Math.max(0, this.height / this.width - 0.9);
-    if (tall > 0) { this.tmpP.sub(this.tmpT).multiplyScalar(1 + tall * 0.3).add(this.tmpT); fov += tall * 10; }
+    // portrait viewports: never pull back (the abeam cameras stand near a wall and would end up inside it);
+    // open the lens so ~70% of the landscape (16:10) horizontal view stays on screen, capped against distortion
+    const aspectNow = this.width / Math.max(1, this.height);
+    if (aspectNow < 1) {
+      const half = THREE.MathUtils.degToRad(c.fov) / 2;
+      const hHalf = Math.atan(Math.tan(half) * 1.6) * 0.7;
+      fov = Math.max(c.fov, Math.min(80, THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(hHalf) / aspectNow))));
+    }
     // composition: headline top-start, facts bottom, the subject (camera target) toward the END side of the page
     {
       const fa = A.frame ?? FRAME_DEFAULT, fb2 = B.frame ?? FRAME_DEFAULT, aspect = this.width / this.height;
@@ -793,7 +832,7 @@ export class GalleryEngine {
     this.emitBounds(p);
     this.emitAnchors(p, look.beat, w.explode);
     // keep animating for rain, highlight pulse, the dust drift (idle frames are throttled to ~30 fps in frame())
-    return animating || !this.reduced();
+    return catching || animating || !this.reduced();
   }
 
   // ------------------------------------------------------------------ screen-space outputs

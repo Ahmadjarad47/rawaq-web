@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BEATS, CAMERA_KEYS, GALLERY_BEATS, STORY_FAMILIES, cameraAt, focusAt, guestAt, nicheAt } from './gallery-engine';
+import { BEATS, CAMERA_KEYS, GALLERY_BEATS, STORY_FAMILIES, cameraAt, focusAt, followStep, guestAt, nicheAt } from './gallery-engine';
 import { BAYS } from './gallery-geometry';
 
 const IDS = ['hero', 'statement', 'anatomy', 'families', 'concealed-1', 'concealed-2', 'concealed-3', 'sectors', 'climate', 'mood-quiet', 'mood-light', 'mood-presence', 'path', 'projects', 'final'];
@@ -87,5 +87,28 @@ describe('final-beat guest', () => {
   });
   it('is a pure function of progress (same pose forwards and backwards)', () => {
     for (const k of [0.1, 0.37, 0.5, 0.81]) expect(guestAt(k)).toEqual(guestAt(k));
+  });
+});
+
+describe('followStep (camera speed cap)', () => {
+  const run = (from: number, to: number): { secs: number; doors: string[] } => {
+    let p = from, secs = 0; const doors: string[] = [];
+    while (p !== to && secs < 120) { p = followStep(p, to, 1 / 60); secs += 1 / 60; const f = focusAt(p); if (doors[doors.length - 1] !== f) doors.push(f); }
+    return { secs, doors };
+  };
+  it('walks past every family door at a readable pace after a big flick', () => {
+    const fam = BEATS.findIndex((b) => b.id === 'families');
+    const { secs, doors } = run(fam - 0.5, fam + 0.5);
+    const fams = doors.filter((d) => /^f\d$/.test(d));
+    expect(fams.length).toBe(STORY_FAMILIES.length); // every door is shown, none skipped
+    expect(secs / fams.length).toBeGreaterThan(0.7); // a fast flick still gives each door ~1 s
+  });
+  it('reaches the target and never overshoots', () => {
+    let p = 1;
+    for (let i = 0; i < 6000 && p !== 5; i++) { p = followStep(p, 5, 1 / 60); expect(p).toBeLessThanOrEqual(5); }
+    expect(p).toBe(5);
+  });
+  it('very long jumps still finish in reasonable time', () => {
+    expect(run(0, BEATS.length - 1).secs).toBeLessThan(25);
   });
 });

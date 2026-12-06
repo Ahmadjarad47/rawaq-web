@@ -20,6 +20,7 @@ const FAMILY_AR: Record<DoorFamily, string> = {
 export const MEDIA: Record<string, MediaDef> = {
   'hero-1': def('hero/hero-1', 2400, 1350, 'أبواب رواق بإضاءة مسائية دافئة', 'Rawaq doors in warm evening light'),
   'hero-2': def('hero/hero-2', 2400, 1350, 'باب فاخر بلون الجوز', 'A walnut luxury door'),
+  'gallery': def('hero/gallery', 2300, 1293, 'ممر معرض رواق بأقواس حجرية', 'The Rawaq gallery corridor with stone arches'),
   'hero-3': def('hero/hero-3', 2400, 1350, 'باب مخفي داخل الجدار', 'A concealed door flush with the wall'),
   'feeling': def('misc/feeling', 1000, 1250, 'باب داكن بإضاءة هادئة', 'A dark door in quiet light'),
   'concealed-1': def('misc/concealed-1', 900, 1500, 'الباب المخفي مغلقاً', 'Concealed door, closed'),

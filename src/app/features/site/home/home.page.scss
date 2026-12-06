@@ -13,6 +13,10 @@
 .beat { min-block-size: 80svh; display: grid; padding-block: clamp(1.5rem, 5vh, 3.5rem); }
 :is(.concealed, .feeling) .beat { min-block-size: 62svh; }
 .beat.tall { min-block-size: 115svh; }
+/* door sweeps (families ×7, projects ×4): ~45svh of scroll per door so a small scroll never skips doors;
+   the copy stays pinned while the camera walks past the niches */
+.beat.sweep { min-block-size: calc(var(--n, 4) * 45svh); align-items: start; padding-block: 0; }
+.beat.sweep > .frame { position: sticky; inset-block-start: 0; min-block-size: 100svh; padding-block: calc(var(--head-h, 72px) + 1rem) clamp(1.5rem, 5vh, 3.5rem); }
 
 .frame { display: grid; grid-template-rows: auto auto 1fr; align-content: start; row-gap: clamp(.8rem, 2vh, 1.6rem); }
 .frame > .foot { grid-row: 3; align-self: end; justify-self: end; display: grid; gap: 1.1rem; max-inline-size: min(52rem, 100%); }
@@ -51,6 +55,9 @@ h2, .statement {
 .cta-wrap { position: absolute; inset-block-end: clamp(1.6rem, 6vh, 3.6rem); inset-inline-start: 0; display: flex; gap: .7rem; flex-wrap: wrap; animation: m-rise 1s var(--ease-out) .5s both; }
 .btn.cream { background: #F2EDE4; color: #1C1C1A; border: 0; border-radius: 999px; font-weight: 800; }
 .btn.cream:hover { background: #fff; }
+/* every other home button: linen outline on the scene (the global .btn paints a near-white card background) */
+.page .btn:not(.cream):not(.brass) { background: transparent; color: #F2EDE4; border: 1px solid rgba(242, 237, 228, .55); border-radius: 999px; }
+.page .btn:not(.cream):not(.brass):hover { background: rgba(242, 237, 228, .1); border-color: #F2EDE4; }
 /* plain text with one thin rule (no box) */
 .card { position: absolute; inset-block-end: clamp(1.6rem, 6vh, 3.6rem); inset-inline-end: 0; inline-size: min(20rem, 26vw); padding-block-start: 1rem; border-block-start: 1px solid var(--line); display: grid; gap: .7rem; animation: m-rise 1s var(--ease-out) .65s both; }
 .card b { font: 700 clamp(1.1rem, .9rem + .6vw, 1.5rem)/1.3 var(--fd); color: #F2EDE4; }
@@ -114,6 +121,8 @@ h2, .statement {
   .cta-wrap { inset-block-end: calc(var(--tabbar-h, 66px) + 1.6rem + env(safe-area-inset-bottom)); }
   .beat { align-items: end; padding-block-end: calc(var(--tabbar-h, 66px) + 1.4rem + env(safe-area-inset-bottom)); }
   .beat.tall { min-block-size: 105svh; }
+  .beat.sweep { min-block-size: calc(var(--n, 4) * 40svh); padding-block-end: 0; }
+  .beat.sweep > .frame { padding-block-end: calc(var(--tabbar-h, 66px) + 1.4rem + env(safe-area-inset-bottom)); align-content: end; }
   .frame { grid-template-rows: none; align-content: end; row-gap: .8rem; }
   .frame > .foot, .frame:not(:has(h2, .statement)) > .foot { grid-row: auto; justify-self: stretch; max-inline-size: none; gap: .9rem; }
   h2 { font-size: clamp(2rem, 1.2rem + 5vw, 3rem); }

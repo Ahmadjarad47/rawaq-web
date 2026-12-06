@@ -60,7 +60,7 @@
   </section>
 
   <!-- 04 · EIGHT FAMILIES — the door morphs; hover a family to preview it -->
-  <section class="beat tall" data-beat aria-labelledby="fam-title">
+  <section class="beat sweep" style="--n: 7" data-beat aria-labelledby="fam-title">
     @defer (on immediate; hydrate on viewport) {
     <div class="container frame">
       <header class="chap"><span class="no">{{ chap(4) }}</span><span class="eyebrow">{{ 'home.fam.eyebrow' | t }}</span></header>
@@ -200,7 +200,7 @@
   </section>
 
   <!-- 10 · PROJECTS — the door becomes each project's door -->
-  <section class="beat" data-beat aria-labelledby="proj-title">
+  <section class="beat sweep" style="--n: 4" data-beat aria-labelledby="proj-title">
     @defer (on immediate; hydrate on viewport) {
     <div class="container frame">
       <header class="chap"><span class="no">{{ chap(10) }}</span><span class="eyebrow">{{ 'home.proj.eyebrow' | t }}</span></header>
