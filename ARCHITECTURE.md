@@ -55,3 +55,18 @@ The **admin** area uses Angular Material (M3) for every control. The public site
 | >2 row actions | `⋮` `mat-menu` |
 
 Forms stay signal-based (`[value]` + `(input)`/`(selectionChange)`): no FormsModule/ngModel. Keep all existing i18n keys, `kwd`/`t` pipes, `data-label`-able `th`s and behaviour; only the markup changes. Custom visuals stay custom inside `mat-card`: the 3D door viewer, `.hbars` charts, the orders kanban `.board`.
+
+## Real-time web analytics (dashboard → "تحليلات الموقع")
+
+- **Contract** (`src/app/domain/analytics/analytics.ts`, zero runtime imports): `GET /api/analytics/stream`, `text/event-stream`;
+  events `snapshot` (full `AnalyticsState`, on every (re)connect), `hit` (one page view), `pulse` (gauges, every 2 s).
+  Pure reducers (`applyHit/applyPulse/rollTo/reduce`) + seeded simulator (`createSimulator`). The .NET endpoint must emit the same frames.
+- **Port** `ANALYTICS_STREAM` (`data/ports/analytics.tokens.ts`). Adapter `SseAnalyticsStream` (EventSource): no snapshot within 4 s →
+  falls back to `SimulatedAnalyticsStream` (status `simulated`); after being live, drops → `reconnecting`, reopens itself; a watchdog treats
+  10 s of silence as a drop (half-open proxies never fire `error`). Provided by the dashboard page (`provideAnalyticsStream()`), not app-wide.
+- **Facade** `AnalyticsLive` (component-provided): folds events into a working copy, publishes one immutable snapshot per second.
+- **Charts**: `shared/ui/apex-chart.ts` `<app-apex-chart [options] [series]>` — apexcharts lazy-imported, options may be `(tokens) => ApexOptions`
+  (colours resolved from CSS tokens; charcoal→linen ramp), data changes use `updateSeries` (animated), theme/lang changes re-apply options.
+  Container is `dir="ltr"`; process-like category axes are reversed in RTL by the caller.
+- **Dev**: `npm run analytics:sse` (Node ≥ 23.6 runs the TS domain file directly) + `ng serve` (proxy.conf.json → :5055).
+  Without the server (Docker/Netlify) the dashboard shows "مباشر · محاكاة".

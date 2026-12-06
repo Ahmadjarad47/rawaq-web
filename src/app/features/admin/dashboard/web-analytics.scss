@@ -1,0 +1,80 @@
+:host { display: block; }
+
+.wa { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 1rem; align-items: stretch; }
+.c2 { grid-column: span 2; } .c4 { grid-column: span 4; } .c5 { grid-column: span 5; }
+.c7 { grid-column: span 7; } .c8 { grid-column: span 8; }
+
+.page { min-inline-size: 0; padding: 1.2rem 1.3rem 1rem; }
+.ph { display: flex; justify-content: space-between; align-items: baseline; gap: .6rem; margin-block-end: .4rem; }
+.ph h2 { margin: 0; font-size: 1.02rem; }
+.ph h2 small { font-weight: 400; font-size: .8rem; margin-inline-start: .4rem; }
+.note { margin: 0 0 .2rem; font-size: .84rem; }
+.tag {
+  display: inline-flex; align-items: center; gap: .3rem; padding: .2rem .6rem; border-radius: 99px;
+  background: var(--brass-s); font-size: .8rem; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+
+/* KPI tiles */
+.kpi {
+  background: var(--card); border: 1px solid var(--line); border-radius: var(--r); box-shadow: var(--sh);
+  padding: 1.1rem 1.15rem; display: grid; gap: .2rem; align-content: start;
+}
+.kpi small { color: var(--mut); font-weight: 500; }
+.kpi strong { font: 700 1.6rem/1.3 var(--fh); font-variant-numeric: tabular-nums; }
+.kpi span { font-size: .8rem; color: var(--mut); }
+
+/* live hero */
+.hero {
+  position: relative; overflow: hidden; display: grid; gap: .15rem; align-content: start;
+  background: var(--dark); color: var(--on-dark); border-radius: var(--r); padding: 1.1rem 1.3rem 0; box-shadow: var(--sh);
+}
+.hero-top { display: flex; align-items: center; gap: .55rem; }
+.hero small, .hero .sub { color: color-mix(in srgb, var(--on-dark) 70%, transparent); }
+.hero .sub { font-size: .8rem; }
+.big { font: 800 2.6rem/1.1 var(--fh); font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
+.spark { margin-inline: -1.3rem; margin-block-start: .3rem; }
+
+.dot { inline-size: .62rem; block-size: .62rem; border-radius: 50%; background: var(--mut); position: relative; flex: none; }
+.dot.live, .dot.simulated { background: var(--ok); }
+.dot.live::after, .dot.simulated::after {
+  content: ''; position: absolute; inset: 0; border-radius: inherit; background: inherit; animation: ping 1.6s cubic-bezier(0, 0, .2, 1) infinite;
+}
+.dot.reconnecting { background: var(--warn); }
+@keyframes ping { 75%, 100% { transform: scale(2.6); opacity: 0; } }
+
+/* live feed */
+.feed-card { display: flex; flex-direction: column; }
+.feed { list-style: none; margin: 0; padding: 0; display: grid; gap: .1rem; overflow: auto; max-block-size: 300px; }
+.feed li {
+  display: grid; grid-template-columns: auto 1fr auto; gap: .65rem; align-items: center; padding: .48rem .2rem;
+  border-block-end: 1px solid var(--line-soft); animation: slide-in .45s ease-out;
+}
+.feed li:last-child { border-block-end: 0; }
+.ico { inline-size: 2rem; block-size: 2rem; border-radius: 9px; display: grid; place-items: center; background: var(--brass-s); color: var(--ink); }
+.what { display: grid; min-inline-size: 0; }
+.what b { font-size: .9rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.what small, .when small { color: var(--mut); font-size: .76rem; }
+.when { display: grid; justify-items: end; gap: .1rem; white-space: nowrap; }
+.new { font-style: normal; font-size: .68rem; font-weight: 700; padding: 0 .4rem; border-radius: 99px; background: var(--ok-s); color: var(--ok); }
+@keyframes slide-in { from { transform: translateY(-6px); background: var(--brass-s); } to { transform: none; background: transparent; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .feed li, .dot::after { animation: none !important; }
+}
+
+@media (max-width: 1280px) {
+  .c2 { grid-column: span 3; }
+  .hero.c4 { grid-column: span 12; }
+  .c5, .c7 { grid-column: span 6; }
+}
+@media (max-width: 1024px) {
+  .c4, .c8 { grid-column: span 12; }
+  .c2 { grid-column: span 6; }
+  .c5, .c7 { grid-column: span 12; }
+}
+@media (max-width: 560px) {
+  .wa { gap: .75rem; }
+  .c2 { grid-column: span 6; }
+  .kpi strong { font-size: 1.3rem; }
+  .big { font-size: 2.2rem; }
+}

@@ -1,12 +1,54 @@
 .pad { padding: 1.2rem 1.4rem 0; }
 .note { margin-block-start: .8rem; font-size: .85rem; }
 a.count { text-decoration: none; color: inherit; cursor: pointer; }
-a.count:hover, a.step:hover { border-color: var(--brass); }
-a.step { text-decoration: none; color: inherit; cursor: pointer; }
-a.step.link { background: var(--bg); }
+a.count:hover { border-color: var(--brass); }
 .alert-row { display: flex; justify-content: space-between; align-items: center; gap: .6rem; }
 .more { margin-block-start: .8rem; }
-h2 small { font-weight: 400; margin-inline-start: .5rem; }
+h2 small { font-weight: 400; font-size: .8rem; margin-inline-start: .5rem; }
 
 .next3d app-door-viewer { margin-block: .8rem; }
 .n3-kv { grid-template-columns: max-content 1fr; gap: .5rem 1.2rem; font-size: .9rem; }
+
+/* ───────── header: title · live chip · view switch ───────── */
+.dash-head { display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; }
+.dash-head h1 { margin: 0; }
+.dash-head p { margin: .2rem 0 0; }
+.dash-tools { display: flex; align-items: center; gap: .75rem; flex-wrap: wrap; }
+
+.live-chip {
+  display: inline-flex; align-items: center; gap: .45rem; padding: .45rem .9rem; border-radius: 99px; cursor: pointer;
+  border: 1px solid var(--line); background: var(--card); color: var(--ink); font: inherit; font-size: .88rem; box-shadow: var(--sh);
+  transition: border-color .2s;
+}
+.live-chip:hover { border-color: var(--ink); }
+.live-chip b { font: 700 1rem/1 var(--fh); font-variant-numeric: tabular-nums; }
+.live-chip small { color: var(--mut); padding-inline-start: .45rem; border-inline-start: 1px solid var(--line); }
+.live-chip .dot { inline-size: .55rem; block-size: .55rem; border-radius: 50%; background: var(--mut); position: relative; }
+.live-chip.live .dot, .live-chip.simulated .dot { background: var(--ok); }
+.live-chip.live .dot::after, .live-chip.simulated .dot::after {
+  content: ''; position: absolute; inset: 0; border-radius: inherit; background: inherit; animation: ping 1.6s cubic-bezier(0, 0, .2, 1) infinite;
+}
+.live-chip.reconnecting .dot { background: var(--warn); }
+@keyframes ping { 75%, 100% { transform: scale(2.6); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .live-chip .dot::after { animation: none !important; } }
+
+.seg { border-radius: 99px; }
+
+/* ───────── overview charts ───────── */
+.chart-row { grid-template-columns: 2.2fr 1fr; align-items: stretch; }
+.chart-row h2 { margin-block-end: .4rem; }
+.collection { display: flex; flex-direction: column; }
+.collection app-apex-chart { margin-block: auto; }
+.coll-kv { display: grid; grid-template-columns: 1fr 1fr; gap: .8rem; margin: .6rem 0 0; }
+.coll-kv div { background: var(--bg); border-radius: 10px; padding: .6rem .8rem; }
+.coll-kv dt { color: var(--mut); font-size: .78rem; }
+.coll-kv dd { margin: .1rem 0 0; font: 700 .98rem/1.3 var(--fh); font-variant-numeric: tabular-nums; }
+.coll-kv dd.warn { color: var(--warn); }
+
+@media (max-width: 1024px) {
+  .chart-row { grid-template-columns: 1fr; }
+}
+@media (max-width: 560px) {
+  .live-chip small { display: none; }
+  .dash-tools { inline-size: 100%; justify-content: space-between; }
+}

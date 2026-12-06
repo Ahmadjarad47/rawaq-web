@@ -1,0 +1,81 @@
+@if (s(); as st) {
+  <div class="wa">
+    <!-- row 1: live hero + KPIs -->
+    <section class="hero c4" aria-live="polite">
+      <div class="hero-top">
+        <span class="dot" [class]="'dot ' + live.status()"></span>
+        <small>{{ 'an.kpi.active' | t }}</small>
+      </div>
+      <strong class="big">{{ i18n.number(st.active) }}</strong>
+      <span class="sub">{{ 'an.kpi.activeSub' | t: { e: live.eventsPerMin(), v: live.viewsLastMin() } }}</span>
+      <app-apex-chart class="spark" [options]="sparkOpts" [series]="sparkSeries()" [height]="64" />
+    </section>
+
+    <div class="kpi c2"><small>{{ 'an.kpi.views' | t }}</small><strong>{{ i18n.number(st.views) }}</strong><span>{{ 'an.kpi.viewsSub' | t: { n: pagesPerSession() } }}</span></div>
+    <div class="kpi c2"><small>{{ 'an.kpi.sessions' | t }}</small><strong>{{ i18n.number(st.sessions) }}</strong><span>{{ 'an.kpi.sessionsSub' | t }}</span></div>
+    <div class="kpi c2"><small>{{ 'an.kpi.duration' | t }}</small><strong dir="ltr">{{ mmss(st.avgSessionSec) }}</strong><span>{{ 'an.kpi.durationSub' | t }}</span></div>
+    <div class="kpi c2"><small>{{ 'an.kpi.bounce' | t }}</small><strong>{{ i18n.number(st.bounceRate, 1) }}%</strong><span>{{ 'an.kpi.bounceSub' | t }}</span></div>
+
+    <!-- row 2: realtime + feed -->
+    <section class="page c8">
+      <header class="ph"><h2>{{ 'an.realtime.title' | t }} <small class="muted">{{ 'an.realtime.sub' | t }}</small></h2><span class="tag"><app-icon name="pulse" [size]="15" /> {{ 'an.perMin' | t: { n: i18n.number(live.viewsLastMin()) } }}</span></header>
+      <app-apex-chart [options]="realtimeOpts()" [series]="realtimeSeries()" [height]="280" [label]="'an.realtime.title' | t" />
+    </section>
+
+    <section class="page c4 feed-card">
+      <header class="ph"><h2>{{ 'an.feed.title' | t }}</h2></header>
+      @if (!st.feed.length) {
+        <p class="muted">{{ 'an.feed.empty' | t }}</p>
+      } @else {
+        <ul class="feed">
+          @for (h of st.feed; track h.id) {
+            <li>
+              <span class="ico"><app-icon [name]="deviceIcon[h.device]" [size]="16" /></span>
+              <span class="what">
+                <b>{{ 'an.page.' + h.page | t }}</b>
+                <small>{{ 'an.src.' + h.source | t }} · {{ 'an.reg.' + h.region | t }}</small>
+              </span>
+              <span class="when">
+                @if (h.newSession) { <i class="new">{{ 'an.new' | t }}</i> }
+                <small>{{ ago(h) }}</small>
+              </span>
+            </li>
+          }
+        </ul>
+      }
+    </section>
+
+    <!-- row 3: hourly + sources -->
+    <section class="page c8">
+      <header class="ph"><h2>{{ 'an.hourly.title' | t }} <small class="muted">{{ 'an.hourly.sub' | t }}</small></h2></header>
+      <app-apex-chart [options]="hourlyOpts()" [series]="hourlySeries()" [height]="290" [label]="'an.hourly.title' | t" />
+    </section>
+    <section class="page c4">
+      <header class="ph"><h2>{{ 'an.sources.title' | t }}</h2></header>
+      <app-apex-chart [options]="sourcesOpts()" [series]="sourcesSeries()" [height]="300" [label]="'an.sources.title' | t" />
+    </section>
+
+    <!-- row 4: funnel + pages -->
+    <section class="page c5">
+      <header class="ph"><h2>{{ 'an.funnel.title' | t }}</h2></header>
+      <p class="muted note">{{ 'an.funnel.sub' | t: { p: i18n.number(live.conversion(), 1) } }}</p>
+      <app-apex-chart [options]="funnelOpts()" [series]="funnelSeries()" [height]="270" [label]="'an.funnel.title' | t" />
+    </section>
+    <section class="page c7">
+      <header class="ph"><h2>{{ 'an.pages.title' | t }}</h2></header>
+      <app-apex-chart [options]="pagesOpts()" [series]="pagesSeries()" [height]="300" [label]="'an.pages.title' | t" />
+    </section>
+
+    <!-- row 5: regions + devices -->
+    <section class="page c8">
+      <header class="ph"><h2>{{ 'an.regions.title' | t }}</h2></header>
+      <app-apex-chart [options]="regionsOpts" [series]="regionsSeries()" [height]="290" [label]="'an.regions.title' | t" />
+    </section>
+    <section class="page c4">
+      <header class="ph"><h2>{{ 'an.devices.title' | t }}</h2></header>
+      <app-apex-chart [options]="devicesOpts()" [series]="devicesSeries()" [height]="310" [label]="'an.devices.title' | t" />
+    </section>
+  </div>
+} @else {
+  <div class="page"><p class="muted" role="status">{{ 'an.loading' | t }}</p></div>
+}

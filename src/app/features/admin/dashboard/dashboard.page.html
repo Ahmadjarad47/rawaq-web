@@ -1,7 +1,25 @@
 <div class="dash">
-  <app-page-head [title]="'dashboard.title' | t" [sub]="'dashboard.sub' | t" />
+  <header class="dash-head">
+    <div>
+      <h1>{{ 'dashboard.title' | t }}</h1>
+      <p class="muted">{{ 'dashboard.sub' | t }}</p>
+    </div>
+    <div class="dash-tools">
+      <button type="button" class="live-chip" [class]="'live-chip ' + live.status()" (click)="setTab('web')" [matTooltip]="'dash.live.statusHint.' + live.status() | t">
+        <span class="dot"></span>
+        <b>{{ i18n.number(live.active()) }}</b> {{ 'dash.live.now' | t }}
+        <small>{{ 'dash.live.status.' + live.status() | t }}</small>
+      </button>
+      <mat-button-toggle-group class="seg" hideSingleSelectionIndicator [value]="tab()" (change)="setTab($event.value)" [attr.aria-label]="'dashboard.title' | t">
+        <mat-button-toggle value="overview">{{ 'dash.tab.overview' | t }}</mat-button-toggle>
+        <mat-button-toggle value="web">{{ 'dash.tab.web' | t }}</mat-button-toggle>
+      </mat-button-toggle-group>
+    </div>
+  </header>
 
-  @if (!ready()) {
+  @if (tab() === 'web') {
+    <app-web-analytics />
+  } @else if (!ready()) {
     <div class="page"><p class="muted" role="status">{{ 'dashboard.loading' | t }}</p></div>
   } @else {
     <section class="kpis" aria-label="KPIs">
@@ -24,6 +42,21 @@
       }
     </section>
 
+    <div class="cols chart-row">
+      <section class="page">
+        <h2>{{ 'dash.chart.monthly' | t }} <small class="muted">{{ 'dash.chart.monthlySub' | t }}</small></h2>
+        <app-apex-chart [options]="monthlyOpts()" [series]="monthlySeries()" [height]="300" [label]="'dash.chart.monthly' | t" />
+      </section>
+      <section class="page collection">
+        <h2>{{ 'dash.chart.collection' | t }}</h2>
+        <app-apex-chart [options]="collectionOpts()" [series]="collectionSeries()" [height]="230" [label]="'dash.chart.collection' | t" />
+        <dl class="coll-kv">
+          <div><dt>{{ 'dashboard.kpi.collected' | t }}</dt><dd>{{ collected() | kwd }}</dd></div>
+          <div><dt>{{ 'dashboard.kpi.outstanding' | t }}</dt><dd class="warn">{{ outstanding() | kwd }}</dd></div>
+        </dl>
+      </section>
+    </div>
+
     <section class="page">
       <h2>{{ 'dashboard.profit.title' | t }}</h2>
       <div class="kpis four">
@@ -40,13 +73,8 @@
 
     <section class="page">
       <h2>{{ 'dashboard.pipeline.title' | t }} <small class="muted">{{ 'dashboard.pipeline.sub' | t }}</small></h2>
-      <div class="steps">
-        @for (s of stages; track s; let i = $index) {
-          <a class="step link" routerLink="/admin/orders" [queryParams]="{ view: 'board' }">
-            <b>{{ pipeline()[i] }}</b>{{ 'stage.' + s | t }}
-          </a>
-        }
-      </div>
+      <app-apex-chart [options]="pipelineOpts()" [series]="pipelineSeries()" [height]="230" [label]="'dashboard.pipeline.title' | t" />
+      <a matButton="outlined" class="more" routerLink="/admin/orders" [queryParams]="{ view: 'board' }">{{ 'dash.chart.board' | t }}</a>
     </section>
 
     <div class="cols">
@@ -114,14 +142,7 @@
           @if (!hasSales()) {
             <p class="muted">{{ 'dashboard.sales.empty' | t }}</p>
           } @else {
-            <ul class="hbars">
-              @for (b of bySales(); track b.type) {
-                <li>
-                  <div class="hb-top"><b>{{ 'type.' + b.type | t }}</b><span>{{ b.value | kwd }} · {{ b.pct }}%</span></div>
-                  <div class="hb"><i [style.inline-size.%]="b.pct"></i></div>
-                </li>
-              }
-            </ul>
+            <app-apex-chart [options]="typeOpts()" [series]="typeSeries()" [height]="300" [label]="'dashboard.sales.title' | t" />
           }
         </section>
 

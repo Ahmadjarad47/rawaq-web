@@ -12,7 +12,7 @@ export const MESSAGES: Messages = {
     'dashboard.col.order': 'الطلب', 'dashboard.col.customer': 'العميل', 'dashboard.col.due': 'التسليم', 'dashboard.col.stage': 'المرحلة', 'dashboard.col.late': 'التأخير', 'dashboard.days': '{d} يوم',
     'dashboard.sales.title': 'المبيعات حسب نوع الباب', 'dashboard.sales.empty': 'لا توجد مبيعات بعد',
     'dashboard.stock.title': 'تنبيهات المخزون', 'dashboard.stock.empty': 'المخزون سليم، لا توجد تنبيهات', 'dashboard.stock.all': 'عرض المخزون',
-    'dashboard.activity.title': 'آخر النشاطات', 'dashboard.activity.empty': 'لا توجد نشاطات بعد',
+    'dashboard.activity.title': 'آخر النشاطات', 'dashboard.activity.empty': 'لا توجد نشاطات بعد', 'orders.col.remaining': 'المتبقي',
   },
   en: {
     'dashboard.title': 'Dashboard', 'dashboard.sub': 'Overview of sales, production and stock', 'dashboard.loading': 'Loading data…',
@@ -25,6 +25,6 @@ export const MESSAGES: Messages = {
     'dashboard.col.order': 'Order', 'dashboard.col.customer': 'Customer', 'dashboard.col.due': 'Due', 'dashboard.col.stage': 'Stage', 'dashboard.col.late': 'Late by', 'dashboard.days': '{d} days',
     'dashboard.sales.title': 'Sales by door type', 'dashboard.sales.empty': 'No sales yet',
     'dashboard.stock.title': 'Stock alerts', 'dashboard.stock.empty': 'Stock is healthy, no alerts', 'dashboard.stock.all': 'View stock',
-    'dashboard.activity.title': 'Recent activity', 'dashboard.activity.empty': 'No activity yet',
+    'dashboard.activity.title': 'Recent activity', 'dashboard.activity.empty': 'No activity yet', 'orders.col.remaining': 'Remaining',
   },
 };

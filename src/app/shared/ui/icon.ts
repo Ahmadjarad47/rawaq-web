@@ -33,6 +33,10 @@ export const ICON_PATHS: Record<string, string> = {
   history: 'M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3 2',
   download: 'M12 3v12M7 11l5 5 5-5M4 20h16',
   'chevron-down': 'M6 9l6 6 6-6',
+  phone: 'M7 2h10a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1zM11 18h2',
+  monitor: 'M3 4h18v12H3zM8 20h8M12 16v4',
+  tablet: 'M5 2h14a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1zM11 18h2',
+  pulse: 'M3 12h4l3-7 4 14 3-7h4',
   cube: 'M12 2.5l8.5 4.7v9.6L12 21.5l-8.5-4.7V7.2zM3.8 7.4L12 12l8.2-4.6M12 12v9.2',
 };
 
