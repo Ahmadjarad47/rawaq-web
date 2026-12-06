@@ -45,7 +45,7 @@ export class InstallScene {
   private guest: GulfCharacter | null = null;
   constructor(private readonly stage: Stage, private readonly rig: DoorRig, private readonly sim: InstallSim) { this.root.name = 'install-room'; }
   /** the person who tries the finished door in the last step */
-  setGuest(g: GulfCharacter | null): void { this.guest = g; if (g) g.visible = false; if (this.built) this.applyAt(this.sim.time); }
+  setGuest(g: GulfCharacter | null): void { this.guest = g; if (g) g.visible = false; if (this.built && this.entered) this.applyAt(this.sim.time); }
 
   private geo<T extends THREE.BufferGeometry>(g: T): T { this.geos.push(g); return g; }
   private mat<T extends THREE.Material>(m: T): T { this.mats.push(m); return m; }
@@ -86,6 +86,8 @@ export class InstallScene {
 
   /** (re)build everything that depends on the door size */
   rebuild(): void {
+    // only while the simulation is open: applyAt() hides/moves the rig's parts, which must never leak into the orbit view
+    if (!this.entered) return;
     this.teardown();
     this.build();
     this.applyAt(this.sim.time);
