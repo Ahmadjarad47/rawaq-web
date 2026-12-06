@@ -15,6 +15,7 @@ import { AuthService } from '../../../core/auth/auth.service';
 import { UsersStore, RolesStore } from '../../../core/auth/users.stores';
 import { I18n } from '../../../core/i18n/i18n.service';
 import { Theme } from '../../../core/theme/theme.service';
+import { DATA_MODE } from '../../../data/data.config';
 import { resetMockData } from '../../../data/mock/local-repository';
 import { initialsOf } from '../../../domain/users/user';
 import { Confirm, TPipe } from '../../../shared/ui';
@@ -48,8 +49,8 @@ export class AdminShell {
   protected readonly today = computed(() =>
     new Intl.DateTimeFormat(this.i18n.locale() + '-u-nu-latn', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(new Date()));
   protected readonly roleName = computed(() => { const r = this.auth.currentRole(); return r ? this.i18n.pick(r.name, r.nameEn) : ''; });
-  /** other active users the demo can impersonate */
-  protected readonly switchable = computed(() => this.usersStore.items().filter((u) => u.status === 'active' && u.id !== this.auth.currentUser()?.id));
+  /** other active users the demo can impersonate (never against the real API: no impersonation there) */
+  protected readonly switchable = computed(() => DATA_MODE === 'http' ? [] : this.usersStore.items().filter((u) => u.status === 'active' && u.id !== this.auth.currentUser()?.id));
   protected role(id: string): string { const r = this.rolesStore.byId(id); return r ? this.i18n.pick(r.name, r.nameEn) : ''; }
 
   constructor() {

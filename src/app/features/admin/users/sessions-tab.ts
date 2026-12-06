@@ -77,11 +77,11 @@ export class SessionsTab {
   protected readonly list = computed(() => this.f.sessions().filter((s) => !this.userId() || s.userId === this.userId()).sort((a, b) => b.lastSeenAt.localeCompare(a.lastSeenAt)));
   protected readonly ds = tableSource(this.list, { sort: this.sort, paginator: this.pager, accessors: { user: (s) => this.f.userName(s.userId), device: (s) => s.device + ' ' + s.browser } });
 
-  protected async revoke(id: string): Promise<void> { await this.f.revokeSession(id); this.toast.show(this.i18n.t('users.sess.revoked')); }
+  private async refuse(r: string | null): Promise<boolean> { if (r) this.toast.show(this.i18n.t(r), 3600); return !!r; }
+  protected async revoke(id: string): Promise<void> { if (!(await this.refuse(await this.f.revokeSession(id)))) this.toast.show(this.i18n.t('users.sess.revoked')); }
   protected async revokeUser(): Promise<void> {
     const id = this.userId(); if (!id) return;
     if (!(await this.confirm.ask(this.i18n.t('users.sec.confirmRevokeAll', { name: this.f.userName(id) })))) return;
-    await this.f.revokeUserSessions(id);
-    this.toast.show(this.i18n.t('users.sess.revoked'));
+    if (!(await this.refuse(await this.f.revokeUserSessions(id)))) this.toast.show(this.i18n.t('users.sess.revoked'));
   }
 }

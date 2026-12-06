@@ -78,6 +78,16 @@ export class ApiClient {
     }
   }
 
+  /** text/csv and friends (exports) */
+  async getText(path: string, params?: QueryParams): Promise<string> {
+    let q = new HttpParams();
+    for (const [k, v] of Object.entries(params ?? {})) if (v !== undefined && v !== null && v !== '') q = q.set(k, String(v));
+    try {
+      return await firstValueFrom(this.http.get(this.url(path), { params: q, responseType: 'text' }));
+    } catch (e) {
+      throw ApiError.from(e);
+    }
+  }
   async get<T>(path: string, params?: QueryParams): Promise<T> { return (await this.request<T>('GET', path, { params })).body; }
   async post<T>(path: string, body?: unknown, o: Omit<RequestOptions, 'body'> = {}): Promise<T> { return (await this.request<T>('POST', path, { ...o, body })).body; }
   async put<T>(path: string, body: unknown, o: Omit<RequestOptions, 'body'> = {}): Promise<T> { return (await this.request<T>('PUT', path, { ...o, body })).body; }

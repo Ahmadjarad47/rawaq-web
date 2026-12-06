@@ -78,9 +78,10 @@ export class RolesTab {
   protected openNew(): void { this.editing.set(null); this.formOpen.set(true); }
   protected edit(r: Role): void { this.editing.set(r); this.formOpen.set(true); }
   protected async duplicate(r: Role): Promise<void> {
-    const copy = await this.f.duplicateRole(r);
+    const res = await this.f.duplicateRole(r);
+    if (res.refusal || !res.role) { this.toast.show(this.i18n.t(res.refusal ?? 'idn.err.generic'), 3600); return; }
     this.toast.show(this.i18n.t('users.role.duplicated'));
-    this.edit(copy);
+    this.edit(res.role);
   }
   protected askDelete(r: Role): void { this.target.set(''); this.deleting.set(r); }
   protected async doDelete(r: Role): Promise<void> {

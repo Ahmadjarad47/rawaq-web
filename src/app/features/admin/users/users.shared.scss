@@ -48,3 +48,4 @@ td.chk, th.chk { inline-size: 40px; padding-inline-end: 0; }
   .kvs, .secgrid { grid-template-columns: 1fr; }
   .toolbar mat-form-field { flex: 1 1 45%; }
 }
+.more { display: flex; align-items: center; justify-content: space-between; gap: .75rem; padding: .75rem 1rem; border-block-start: 1px solid var(--line); }

@@ -1,8 +1,8 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input, output, signal } from '@angular/core';
 import { I18n } from '../../../core/i18n/i18n.service';
 import { Toast } from '../../../core/toast.service';
 import {
-  OverrideState, PERM_ACTIONS, PERM_MODULES, PermKey, UserStatus, effectivePermissions, initialsOf, overrideOf, permKey,
+  AuditEntry, OverrideState, PERM_ACTIONS, PERM_MODULES, PermKey, UserStatus, effectivePermissions, initialsOf, overrideOf, permKey,
 } from '../../../domain/users/user';
 import { Alert, Confirm, MATERIAL_UI, Modal, Pill, PillKind, TPipe, tableSource } from '../../../shared/ui';
 import { STATUS_KIND } from './users-tab';
@@ -42,7 +42,7 @@ type DTab = 'profile' | 'permissions' | 'security' | 'activity' | 'sessions';
               <div><small>{{ 'users.col.dept' | t }}</small><b>{{ u.department || '—' }}</b></div>
               <div><small>{{ 'users.jobTitle' | t }}</small><b>{{ u.jobTitle || '—' }}</b></div>
               <div><small>{{ 'users.col.lastLogin' | t }}</small><b>{{ f.dt(u.lastLoginAt) }}</b></div>
-              <div><small>{{ 'users.createdAt' | t }}</small><b>{{ f.d(u.createdAt + 'T00:00:00') }}</b></div>
+              <div><small>{{ 'users.createdAt' | t }}</small><b>{{ u.createdAt ? f.d(u.createdAt + 'T00:00:00') : '—' }}</b></div>
               <div><small>{{ 'users.col.mfa' | t }}</small><b>{{ (u.mfaEnabled ? 'users.mfa.on' : 'users.mfa.off') | t }}</b></div>
               <div><small>{{ 'users.failedLogins' | t }}</small><b>{{ u.failedLogins }}</b></div>
               @if (u.notes) { <div class="span2" style="grid-column: 1 / -1"><small>{{ 'common.notes' | t }}</small><b>{{ u.notes }}</b></div> }
@@ -50,7 +50,7 @@ type DTab = 'profile' | 'permissions' | 'security' | 'activity' | 'sessions';
             @if (f.canEdit()) {
               <div class="row" style="margin-block-start: 1rem">
                 <button matButton="outlined" type="button" (click)="edit.emit(u.id)">{{ 'common.edit' | t }}</button>
-                @if (u.status === 'active' || u.status === 'invited') { <button matButton="outlined" class="danger" type="button" (click)="setStatus('suspended')">{{ 'users.suspend' | t }}</button> }
+                @if (u.status === 'active' || u.status === 'invited') { <button matButton="outlined" class="danger" type="button" (click)="askSuspend()">{{ 'users.suspend' | t }}</button> }
                 @if (u.status === 'suspended') { <button matButton="outlined" type="button" (click)="setStatus('active')">{{ 'users.activate' | t }}</button> }
                 @if (f.canDelete()) { <button matButton="outlined" class="danger" type="button" (click)="remove()">{{ 'common.delete' | t }}</button> }
               </div>
@@ -172,6 +172,19 @@ type DTab = 'profile' | 'permissions' | 'security' | 'activity' | 'sessions';
         </mat-tab-group>
         <button foot matButton="filled" type="button" (click)="closed.emit()">{{ 'common.close' | t }}</button>
       </app-modal>
+      @if (suspending()) {
+        <app-modal [heading]="'users.sec.suspendTitle' | t" (closed)="suspending.set(false)">
+          <form class="stack-sm" (submit)="$event.preventDefault(); doSuspend()" id="suspend-form" novalidate>
+            <mat-form-field><mat-label>{{ 'users.sec.suspendReason' | t }}</mat-label>
+              <textarea matInput maxlength="200" cdkTextareaAutosize cdkAutosizeMinRows="2" [value]="reason()" (input)="reason.set(val($event))"></textarea></mat-form-field>
+            @if (reasonError()) { <app-alert kind="bad">{{ 'users.sec.reasonRequired' | t }}</app-alert> }
+          </form>
+          <ng-container foot>
+            <button matButton="text" type="button" (click)="suspending.set(false)">{{ 'common.cancel' | t }}</button>
+            <button matButton="outlined" class="danger" type="submit" form="suspend-form">{{ 'users.suspend' | t }}</button>
+          </ng-container>
+        </app-modal>
+      }
     }`,
 })
 export class UserDetail {
@@ -192,28 +205,56 @@ export class UserDetail {
   protected readonly initials = initialsOf;
   protected readonly tab = signal<DTab>('profile');
   protected readonly temp = signal('');
+  protected readonly suspending = signal(false);
+  protected readonly reason = signal('');
+  protected readonly reasonError = signal(false);
+  /** http: the server's audit rows of this user (actor) */
+  private readonly remoteActivity = signal<AuditEntry[]>([]);
   protected readonly key = permKey;
   protected readonly user = computed(() => this.f.userById(this.userId()));
   protected readonly tabs = computed<DTab[]>(() => (this.selfOnly() ? ['profile', 'activity', 'sessions'] : ['profile', 'permissions', 'security', 'activity', 'sessions']));
   protected readonly eff = computed(() => effectivePermissions(this.user(), this.f.roleById(this.user()?.roleId)));
   protected readonly activity = computed(() => {
+    if (this.f.http) return this.remoteActivity();
     const u = this.user(); if (!u) return [];
     return this.f.audit().filter((e) => e.actorId === u.id || e.target === u.name || e.target === u.email).sort((a, b) => b.at.localeCompare(a.at)).slice(0, 50);
   });
   protected readonly sessions = computed(() => this.f.sessions().filter((s) => s.userId === this.userId()));
   protected readonly revocable = computed(() => this.sessions().some((s) => s.id !== this.f.auth.currentSessionId()));
 
+  constructor() {
+    // http: the list items carry no overrides and the audit is server paged, so read both for the opened user
+    effect(() => {
+      const id = this.userId();
+      if (!this.f.http) return;
+      void this.f.loadUser(id);
+      void this.f.loadActivity(id).then((l) => this.remoteActivity.set(l));
+    });
+  }
+
+  protected val(e: Event): string { return (e.target as HTMLTextAreaElement).value; }
   protected kind(s: UserStatus): PillKind { return STATUS_KIND[s]; }
   protected ov(m: string, a: string): OverrideState { const u = this.user(); return u ? overrideOf(u, permKey(m as never, a as never)) : 'inherit'; }
   protected roleHas(k: PermKey): boolean { return !!this.f.roleById(this.user()?.roleId)?.permissions.includes(k); }
   protected effCount(m: string): number { return this.actions.filter((a) => this.eff().has(permKey(m as never, a))).length; }
 
-  protected async setOv(k: PermKey, v: OverrideState): Promise<void> { const u = this.user(); if (u) await this.f.setOverride(u, k, v); }
   private async refuse(r: string | null): Promise<boolean> { if (r) this.toast.show(this.i18n.t(r), 3600); return !!r; }
-  protected async setStatus(s: 'active' | 'suspended'): Promise<void> {
+  protected async setOv(k: PermKey, v: OverrideState): Promise<void> { const u = this.user(); if (u) await this.refuse(await this.f.setOverride(u, k, v)); }
+  protected async setStatus(s: 'active' | 'suspended', reason?: string): Promise<void> {
     const u = this.user(); if (!u) return;
-    if (s === 'suspended' && !(await this.confirm.ask(this.i18n.t('users.confirmSuspend', { name: u.name })))) return;
-    if (!(await this.refuse(await this.f.setStatus(u, s)))) this.toast.show(this.i18n.t('common.saved'));
+    if (s === 'suspended' && !reason && !(await this.confirm.ask(this.i18n.t('users.confirmSuspend', { name: u.name })))) return;
+    if (!(await this.refuse(await this.f.setStatus(u, s, reason)))) this.toast.show(this.i18n.t('common.saved'));
+  }
+  /** http: the API requires a reason, so the suspension asks for one (the demo keeps the plain confirmation) */
+  protected askSuspend(): void {
+    if (!this.f.http) { void this.setStatus('suspended'); return; }
+    this.reason.set(''); this.reasonError.set(false); this.suspending.set(true);
+  }
+  protected async doSuspend(): Promise<void> {
+    const r = this.reason().trim();
+    if (!r || r.length > 200) { this.reasonError.set(true); return; }
+    this.suspending.set(false);
+    await this.setStatus('suspended', r);
   }
   protected async remove(): Promise<void> {
     const u = this.user(); if (!u) return;
@@ -223,17 +264,17 @@ export class UserDetail {
   protected async resetPwd(): Promise<void> {
     const u = this.user(); if (!u) return;
     if (!(await this.confirm.ask(this.i18n.t('users.sec.confirmReset', { name: u.name })))) return;
-    this.temp.set(await this.f.resetPassword(u));
+    const r = await this.f.resetPassword(u);
+    if (!(await this.refuse(r.refusal))) this.temp.set(r.temp); // http: the password opens in the one-time dialog instead
   }
   protected async copy(): Promise<void> { this.toast.show(this.i18n.t((await copyText(this.temp())) ? 'users.copied' : 'users.copyFailed')); }
-  protected async force(v: boolean): Promise<void> { const u = this.user(); if (u) await this.f.setForceChange(u, v); }
-  protected async toggleMfa(): Promise<void> { const u = this.user(); if (u) await this.f.setMfa(u, !u.mfaEnabled); }
-  protected async unlock(): Promise<void> { const u = this.user(); if (u) { await this.f.unlock(u); this.toast.show(this.i18n.t('users.sec.unlocked')); } }
-  protected async revoke(id: string): Promise<void> { await this.f.revokeSession(id); this.toast.show(this.i18n.t('users.sess.revoked')); }
+  protected async force(v: boolean): Promise<void> { const u = this.user(); if (u) await this.refuse(await this.f.setForceChange(u, v)); }
+  protected async toggleMfa(): Promise<void> { const u = this.user(); if (u) await this.refuse(await this.f.setMfa(u, !u.mfaEnabled)); }
+  protected async unlock(): Promise<void> { const u = this.user(); if (u && !(await this.refuse(await this.f.unlock(u)))) this.toast.show(this.i18n.t('users.sec.unlocked')); }
+  protected async revoke(id: string): Promise<void> { if (!(await this.refuse(await this.f.revokeSession(id)))) this.toast.show(this.i18n.t('users.sess.revoked')); }
   protected async revokeAll(): Promise<void> {
     const u = this.user(); if (!u) return;
     if (!(await this.confirm.ask(this.i18n.t('users.sec.confirmRevokeAll', { name: u.name })))) return;
-    await this.f.revokeUserSessions(u.id);
-    this.toast.show(this.i18n.t('users.sess.revoked'));
+    if (!(await this.refuse(await this.f.revokeUserSessions(u.id)))) this.toast.show(this.i18n.t('users.sess.revoked'));
   }
 }

@@ -37,6 +37,10 @@ export interface User {
   mustChangePassword?: boolean;
   /** MOCK ONLY: stands in for a server-side password hash. Default demo password applies when absent. */
   password?: string;
+  /** HTTP only: why the account is suspended / locked */
+  statusReason?: string;
+  /** HTTP only: server version (ETag) used for If-Match */
+  version?: string;
 }
 
 export interface Role {
@@ -47,12 +51,33 @@ export interface Role {
   color: string;
   system: boolean;
   permissions: PermKey[];
+  /** HTTP only: stable role code (`owner`, `sales`, ...); ids are UUIDs there */
+  code?: string;
+  /** HTTP only: number of (non archived) users holding the role */
+  memberCount?: number;
+  /** HTTP only: server version (ETag) used for If-Match */
+  version?: string;
 }
 
-export interface AuditEntry { id: string; at: string; actorId: string; action: string; target: string; details: string; }
+export interface AuditEntry {
+  id: string; at: string; actorId: string; action: string; target: string; details: string;
+  /** HTTP only: the server resolves the actor's name (the user may not be in the list) */
+  actorName?: string;
+  category?: string;
+}
 
 export interface Session {
   id: string; userId: string; device: string; browser: string; ip: string; location: string; startedAt: string; lastSeenAt: string;
+  /** HTTP only: the session the caller is using */
+  current?: boolean;
+}
+
+/** The signed-in identity as the API reports it (GET /auth/me): profile, role, effective permissions. */
+export interface Me {
+  user: User;
+  role: Role;
+  permissions: PermKey[];
+  sessionId: string | null;
 }
 
 export const DEMO_PASSWORD = 'rawaq123';
@@ -113,14 +138,20 @@ export const isEmailTaken = (users: readonly User[], email: string, exceptId?: s
   users.some((u) => u.id !== exceptId && u.email.trim().toLowerCase() === email.trim().toLowerCase());
 
 // ---- guards for dangerous operations ----
-export const isOwnerRole = (role: Role | undefined): boolean => !!role?.system && role.id === 'owner';
+/** the Owner is the one system role (the API ids roles by UUID, so `id === 'owner'` is not enough: use `system`) */
+export const isOwnerRole = (role: Pick<Role, 'system'> | undefined): boolean => !!role?.system;
+/** ids of the owner roles in `roles` (falls back to the mock id) */
+export const ownerRoleIds = (roles: readonly Pick<Role, 'id' | 'system'>[]): string[] => {
+  const ids = roles.filter(isOwnerRole).map((r) => r.id);
+  return ids.length ? ids : ['owner'];
+};
 /** number of other active owners besides `userId` */
-export const otherActiveOwners = (users: readonly User[], userId: string): number =>
-  users.filter((u) => u.id !== userId && u.roleId === 'owner' && u.status === 'active').length;
+export const otherActiveOwners = (users: readonly User[], userId: string, ownerIds: readonly string[] = ['owner']): number =>
+  users.filter((u) => u.id !== userId && ownerIds.includes(u.roleId) && u.status === 'active').length;
 /** true if suspending/deleting/demoting `target` is forbidden: yourself or the last active Owner */
-export function isProtectedUser(users: readonly User[], target: User, actorId: string | undefined): 'self' | 'lastOwner' | null {
+export function isProtectedUser(users: readonly User[], target: User, actorId: string | undefined, ownerIds: readonly string[] = ['owner']): 'self' | 'lastOwner' | null {
   if (target.id === actorId) return 'self';
-  if (target.roleId === 'owner' && otherActiveOwners(users, target.id) === 0) return 'lastOwner';
+  if (ownerIds.includes(target.roleId) && otherActiveOwners(users, target.id, ownerIds) === 0) return 'lastOwner';
   return null;
 }
 

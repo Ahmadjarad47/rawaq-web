@@ -4,6 +4,7 @@ import { MATERIAL_UI, PageHead, TPipe } from '../../../shared/ui';
 import { AuditTab } from './audit-tab';
 import { RolesTab } from './roles-tab';
 import { SessionsTab } from './sessions-tab';
+import { TempPasswordDialog } from './temp-password-dialog';
 import { UserDetail } from './user-detail';
 import { UserForm } from './user-form';
 import { UsersFacade } from './users.facade';
@@ -13,7 +14,7 @@ type PageTab = 'users' | 'roles' | 'audit' | 'sessions';
 
 @Component({
   selector: 'app-users-page',
-  imports: [PageHead, TPipe, ...MATERIAL_UI, UsersTab, RolesTab, AuditTab, SessionsTab, UserForm, UserDetail],
+  imports: [PageHead, TPipe, ...MATERIAL_UI, UsersTab, RolesTab, AuditTab, SessionsTab, UserForm, UserDetail, TempPasswordDialog],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './users.shared.scss',
   template: `
@@ -45,7 +46,8 @@ type PageTab = 'users' | 'roles' | 'audit' | 'sessions';
     }
     @if (detailId(); as id) {
       <app-user-detail [userId]="id" [selfOnly]="selfOnly()" (closed)="closeDetail()" (edit)="editUser($event, true)" />
-    }`,
+    }
+    @if (f.issued(); as p) { <app-temp-password-dialog [issued]="p" (closed)="f.issued.set(null)" /> }`,
 })
 export default class Page {
   protected readonly f = inject(UsersFacade);
