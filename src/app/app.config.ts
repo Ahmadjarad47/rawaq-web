@@ -4,9 +4,11 @@ import {
   withComponentInputBinding,
   withHashLocation,
   withInMemoryScrolling,
+  withPreloading,
   withViewTransitions,
 } from '@angular/router';
 import { routes } from './app.routes';
+import { AdminPreloading } from './core/admin-preloading';
 import { provideMockData } from './data/mock/mock.providers';
 import { provideBomMock } from './data/mock/bom.providers';
 import { providePurchasingMock } from './data/mock/purchasing.providers';
@@ -30,11 +32,14 @@ export const appConfig: ApplicationConfig = {
       routes,
       ...(hashRouting ? [withHashLocation()] : []),
       withComponentInputBinding(),
+      withPreloading(AdminPreloading),
       withInMemoryScrolling({ scrollPositionRestoration: 'enabled' }),
       withViewTransitions({
-        onViewTransitionCreated: ({ transition, from }) => {
+        onViewTransitionCreated: ({ transition, from, to }) => {
           /* first load: there is no old page to cross-fade from, and the transition would keep the screen blank while the lazy route loads (seconds on a phone) */ if (
-            !from.firstChild
+            !from.firstChild ||
+            /* dashboard tabs switch instantly: no frozen cross-fade between admin pages */
+            (from.firstChild.routeConfig?.path === 'admin' && to.firstChild?.routeConfig?.path === 'admin')
           )
             transition.skipTransition();
           for (const p of [transition.ready, transition.finished, transition.updateCallbackDone])

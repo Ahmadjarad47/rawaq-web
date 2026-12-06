@@ -44,10 +44,10 @@ const ADMIN_ROOT: Routes = [
     canActivateChild: [authGuard],
     children: [
       { path: '', pathMatch: 'full', redirectTo: 'dashboard' },
-      ...NAV.filter((n) => !n.path.startsWith('setup/')).map((n) => ({ path: n.path, canActivate: [permGuard(permOf(n))], loadComponent: pages[n.path] as never })),
+      ...NAV.filter((n) => !n.path.startsWith('setup/')).map((n) => ({ path: n.path, canActivate: [permGuard(permOf(n))], loadComponent: pages[n.path] as never, data: { preload: true } })),
       // master data & site content: setup/<slug> (see setup/setup.config.ts)
       { path: 'setup', pathMatch: 'full', redirectTo: 'setup/door-types' },
-      ...SETUP_ROUTES.map((r) => ({ path: 'setup/' + r.slug, canActivate: [permGuard('setup')], loadComponent: setupPages[r.page] as never, data: { slug: r.slug } })),
+      ...SETUP_ROUTES.map((r) => ({ path: 'setup/' + r.slug, canActivate: [permGuard('setup')], loadComponent: setupPages[r.page] as never, data: { slug: r.slug, preload: true } })),
     ],
   },
 ];
