@@ -28,7 +28,7 @@ html {
   @include mat.theme-overrides(
     (
       primary: var(--brass),
-      on-primary: #fff,
+      on-primary: var(--on-dark),
       primary-container: var(--brass-s),
       on-primary-container: var(--brass-ink),
       surface: var(--card),
@@ -50,7 +50,7 @@ html {
     )
   );
   &[data-theme='dark'] {
-    @include mat.theme-overrides((on-primary: #1b1718));
+    @include mat.theme-overrides((on-primary: var(--on-dark)));
   }
 }
 
@@ -105,8 +105,8 @@ body {
 }
 
 // ---- snackbar (toast)
-.rq-toast { --mat-snack-bar-container-color: var(--dark); --mat-snack-bar-supporting-text-color: #fff; text-align: center; }
-html[data-theme='dark'] .rq-toast { --mat-snack-bar-container-color: var(--brass); --mat-snack-bar-supporting-text-color: #1b1718; }
+.rq-toast { --mat-snack-bar-container-color: var(--dark); --mat-snack-bar-supporting-text-color: var(--on-dark); text-align: center; }
+html[data-theme='dark'] .rq-toast { --mat-snack-bar-container-color: var(--brass); --mat-snack-bar-supporting-text-color: var(--on-dark); }
 
 // ---- page-level cards use the same 12px radius / shadow as before
 .mat-mdc-card { box-shadow: var(--sh); }
@@ -167,7 +167,7 @@ html[data-theme='dark'] .rq-alert.bad { color: #f09a90; }
 
 // ---- KPI cards
 mat-card.kpi.mat-mdc-card { padding: 1.15rem 1.3rem; display: grid; gap: .15rem; align-content: start; }
-mat-card.kpi.main { background: var(--dark); color: #fff; border-color: var(--dark); }
+mat-card.kpi.main { background: var(--dark); color: var(--on-dark); border-color: var(--dark); }
 mat-card.kpi.accent { background: var(--brass-s); border-color: var(--brass); }
 
 // ---- danger buttons, dense toolbar fields, toggle groups with counters

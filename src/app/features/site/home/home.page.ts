@@ -8,10 +8,14 @@ import { CONTACT, PROJECTS, SECTORS } from '../site.data';
 import { SECTOR_LOOKS } from '../../../shared/three/home-looks';
 import { SiteIcon } from '../ui/site-icon';
 import { HomeWorld } from './home-world';
+import { LinesPipe } from './split-lines';
+
+/** hero, statement, anatomy, families, concealed, sectors, climate, feeling, path, projects, final */
+const CHAPTERS = 11;
 
 @Component({
   selector: 'app-home-page',
-  imports: [RouterLink, TPipe, SiteIcon, HomeWorld, CountUp],
+  imports: [RouterLink, TPipe, LinesPipe, SiteIcon, HomeWorld, CountUp],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './home.page.html',
   styleUrl: './home.page.scss',
@@ -19,6 +23,9 @@ import { HomeWorld } from './home-world';
 export default class HomePage {
   protected readonly i18n = inject(I18n);
   protected readonly world = viewChild(HomeWorld);
+
+  /** chapter label such as "02 / 11" */
+  protected chap(n: number): string { return String(n).padStart(2, '0') + ' / ' + CHAPTERS; }
 
   protected readonly families = DOOR_FAMILIES;
   protected readonly sectors = SECTORS;

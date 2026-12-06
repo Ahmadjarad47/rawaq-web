@@ -67,7 +67,7 @@ export class RoleForm implements OnInit {
   protected readonly name = signal('');
   protected readonly nameEn = signal('');
   protected readonly description = signal('');
-  protected readonly color = signal('#a67c3d');
+  protected readonly color = signal('#1C1C1A');
   protected readonly perms = signal<Set<PermKey>>(new Set());
   protected readonly submitted = signal(false);
   protected readonly isNew = computed(() => !this.role());

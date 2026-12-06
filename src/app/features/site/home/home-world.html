@@ -2,11 +2,8 @@
   <canvas #cv></canvas>
   <app-media class="poster" key="hero-2" [eager]="true" />
   <div class="grain"></div>
-  <div class="dims" #dims>
-    <svg class="arc" viewBox="0 0 100 100" preserveAspectRatio="none"><path d="M0 0 A100 100 0 0 1 100 100" pathLength="1" /></svg>
-    <span class="dim w"><i></i><b>{{ 'home.hero.cm' | t: { n: 90 } }}</b></span>
-    <span class="dim h"><i></i><b>{{ 'home.hero.cm' | t: { n: 210 } }}</b></span>
-    <span class="pin p1"></span><span class="pin p2"></span><span class="pin p3"></span>
-  </div>
-  <div class="rail"><i [style.transform]="'scaleY(' + progress() + ')'"></i></div>
+  <app-callouts [anchors]="anchors()" [labels]="calloutLabels()" />
+  <ol class="rail">
+    @for (c of chapters; track c) { <li [class.on]="chapterOf(active()) === c"><span>{{ c < 10 ? '0' + c : c }}</span></li> }
+  </ol>
 </div>

@@ -1,12 +1,12 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, afterNextRender, effect, inject, signal, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, ElementRef, afterNextRender, effect, inject, signal, viewChild } from '@angular/core';
 import { I18n } from '../../../core/i18n/i18n.service';
 import type { DoorFamily } from '../../../domain/catalog/product';
 import { Motion } from '../../../shared/motion';
-import { TPipe } from '../../../shared/pipes/t.pipe';
-import type { DoorStoryEngine, ScreenBox } from '../../../shared/three/door-story-engine';
+import type { GalleryEngine } from '../../../shared/three/gallery-engine';
 import { ScrollConductor } from '../../../shared/three/scroll-conductor';
 import { THREE_MESSAGES } from '../../../shared/three/three.i18n';
 import { Media } from '../ui/media';
+import { Callouts, type CalloutAnchor } from './callouts';
 
 const webgl = (): boolean => { try { return !!document.createElement('canvas').getContext('webgl2'); } catch { return false; } };
 
@@ -47,7 +47,7 @@ class WorldGate {
   }
 }
 
-const loadEngine = () => import('../../../shared/three/door-story-engine');
+const loadEngine = () => import('../../../shared/three/gallery-engine');
 
 /**
  * The fixed 3D stage behind the whole home page. Every element marked `data-beat` in the page (in document order)
@@ -56,7 +56,7 @@ const loadEngine = () => import('../../../shared/three/door-story-engine');
  */
 @Component({
   selector: 'app-home-world',
-  imports: [TPipe, Media],
+  imports: [Media, Callouts],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './home-world.html',
   styleUrl: './home-world.scss',
@@ -67,7 +67,6 @@ export class HomeWorld {
   private readonly motion = inject(Motion);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly canvas = viewChild<ElementRef<HTMLCanvasElement>>('cv');
-  private readonly dims = viewChild<ElementRef<HTMLElement>>('dims');
 
   /** index of the beat that owns the screen (exact scroll state, for DOM highlights) */
   readonly active = signal(0);
@@ -77,8 +76,19 @@ export class HomeWorld {
   /** the footer has taken over: fade the stage and stop rendering */
   protected readonly away = signal(false);
   protected readonly progress = signal(0);
+  /** 3D anchors of the active beat (callouts with leader lines) */
+  protected readonly anchors = signal<CalloutAnchor[]>([]);
+  protected readonly calloutLabels = computed(() => {
+    this.i18n.lang();
+    const ids = ['frame', 'core', 'skin', 'gasket', 'hinge', 'handle', 'seal', 'leaf'];
+    return Object.fromEntries(ids.map((id) => [id, this.i18n.t('home.callout.' + id)]));
+  });
+  /** chapter numbers 1..11 and the beat → chapter map (concealed ×3 and moods ×3 are one chapter each) */
+  protected readonly chapters = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
+  private static readonly BEAT_CHAPTER = [1, 2, 3, 4, 5, 5, 5, 6, 7, 8, 8, 8, 9, 10, 11];
+  protected chapterOf(beat: number): number { return HomeWorld.BEAT_CHAPTER[beat] ?? 1; }
 
-  private engine: DoorStoryEngine | null = null;
+  private engine: GalleryEngine | null = null;
   private conductor: ScrollConductor | null = null;
   private io: IntersectionObserver | null = null;
   private ro: ResizeObserver | null = null;
@@ -125,9 +135,9 @@ export class HomeWorld {
       const mod = await loadEngine();
       if (this.tornDown) return;
       if (beats.length !== mod.BEATS.length) console.warn(`[home-world] ${beats.length} beats in the page, ${mod.BEATS.length} in the ledger`);
-      this.engine = new mod.DoorStoryEngine(canvas, () => this.motion.reduced(), {
+      this.engine = new mod.GalleryEngine(canvas, () => this.motion.reduced(), {
         onFamily: (f) => this.family.set(f),
-        onBounds: (b) => this.placeDims(b),
+        onAnchors: (list) => this.anchors.set(list),
         onContextLost: () => { this.fallback.set(true); this.live.set(false); },
       });
       const stage = canvas.parentElement!;
@@ -150,16 +160,6 @@ export class HomeWorld {
   }
 
   private gate: WorldGate | null = null;
-
-  /** hero dimension lines follow the real door on screen (CSS vars, no change detection per frame) */
-  private placeDims(b: ScreenBox | null): void {
-    const el = this.dims()?.nativeElement;
-    if (!el) return;
-    if (!b) { el.style.opacity = '0'; return; }
-    el.style.opacity = String(b.fade);
-    el.style.setProperty('--dx', b.x + 'px'); el.style.setProperty('--dy', b.y + 'px');
-    el.style.setProperty('--dw', b.w + 'px'); el.style.setProperty('--dh', b.h + 'px');
-  }
 
   private tornDown = false;
   private teardown(): void {

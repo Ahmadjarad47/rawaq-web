@@ -112,7 +112,7 @@ export class InstallScene {
     const x = c.getContext('2d')!;
     x.fillStyle = 'rgba(24,20,19,0.82)';
     x.beginPath(); x.roundRect(6, 10, 244, 76, 22); x.fill();
-    x.strokeStyle = '#d2a75e'; x.lineWidth = 3; x.stroke();
+    x.strokeStyle = '#F2EDE4'; x.lineWidth = 3; x.stroke();
     x.fillStyle = '#ffffff'; x.font = '600 44px "IBM Plex Sans Arabic", "Segoe UI", system-ui, sans-serif';
     x.textAlign = 'center'; x.textBaseline = 'middle'; x.direction = 'ltr';
     x.fillText(text, 128, 50);

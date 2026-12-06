@@ -5,7 +5,7 @@ const ALL_MODULES = [...new Set(ALL_PERMS.map((p) => p.split('.')[0] as PermModu
 const NO_USERS = ALL_MODULES.filter((m) => m !== 'users');
 
 export const seedRoles = (): Role[] => [
-  { id: 'owner', name: 'مالك النظام', nameEn: 'Owner', description: 'صلاحيات كاملة على كل الوحدات وإدارة المستخدمين', color: '#a67c3d', system: true, permissions: [...ALL_PERMS] },
+  { id: 'owner', name: 'مالك النظام', nameEn: 'Owner', description: 'صلاحيات كاملة على كل الوحدات وإدارة المستخدمين', color: '#1C1C1A', system: true, permissions: [...ALL_PERMS] },
   { id: 'manager', name: 'مدير', nameEn: 'Manager', description: 'إدارة العمليات اليومية واعتماد المستندات دون إدارة المستخدمين', color: '#3e7eb6',
     system: false, permissions: [...grant(NO_USERS, ['view', 'create', 'edit', 'delete', 'approve', 'export']), 'users.view'] },
   { id: 'sales', name: 'مبيعات', nameEn: 'Sales', description: 'عروض الأسعار والطلبات والعملاء والكتالوج', color: '#2f8a62',
@@ -27,7 +27,7 @@ const day = (daysAgo: number): string => iso(daysAgo).slice(0, 10);
 export const seedUsers = (): User[] => {
   const base = { failedLogins: 0, permissionOverrides: {}, mfaEnabled: false } as const;
   return [
-    { ...base, id: 'u-owner', name: 'عبدالله المطيري', nameEn: 'Abdullah Al-Mutairi', email: 'owner@rawaq.example', phone: '+965 9900 1001', avatarColor: '#a67c3d', roleId: 'owner', status: 'active', department: 'الإدارة', jobTitle: 'المدير العام', lastLoginAt: iso(0, 8, 15), createdAt: day(420), mfaEnabled: true },
+    { ...base, id: 'u-owner', name: 'عبدالله المطيري', nameEn: 'Abdullah Al-Mutairi', email: 'owner@rawaq.example', phone: '+965 9900 1001', avatarColor: '#1C1C1A', roleId: 'owner', status: 'active', department: 'الإدارة', jobTitle: 'المدير العام', lastLoginAt: iso(0, 8, 15), createdAt: day(420), mfaEnabled: true },
     { ...base, id: 'u-fahad', name: 'فهد العجمي', nameEn: 'Fahad Al-Ajmi', email: 'fahad@rawaq.example', phone: '+965 9900 1002', avatarColor: '#3e7eb6', roleId: 'manager', status: 'active', department: 'الإدارة', jobTitle: 'مدير العمليات', lastLoginAt: iso(0, 7, 40), createdAt: day(380), mfaEnabled: true },
     { ...base, id: 'u-noura', name: 'نورة الرشيد', nameEn: 'Noura Al-Rasheed', email: 'noura@rawaq.example', phone: '+965 9900 1003', avatarColor: '#2f8a62', roleId: 'sales', status: 'active', department: 'المبيعات', jobTitle: 'مسؤولة مبيعات', lastLoginAt: iso(1, 16, 5), createdAt: day(300) },
     { ...base, id: 'u-yousef', name: 'يوسف الكندري', nameEn: 'Yousef Al-Kandari', email: 'yousef@rawaq.example', phone: '+965 9900 1004', avatarColor: '#2f8a62', roleId: 'sales', status: 'active', department: 'المبيعات', jobTitle: 'مندوب مبيعات', lastLoginAt: iso(2, 13, 20), createdAt: day(210), permissionOverrides: { 'orders.delete': true } },

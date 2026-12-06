@@ -19,13 +19,13 @@
 .cv:focus-visible { outline: 2px solid var(--brass); outline-offset: -3px; border-radius: inherit; }
 
 /* loading skeleton */
-.skel { position: absolute; inset: 0; display: grid; place-items: center; background: linear-gradient(180deg, var(--line-soft), var(--bg)); }
+.skel { position: absolute; inset: 0; display: grid; place-items: center; background: var(--line-soft); }
 .shimmer { position: absolute; inset: 0; background: linear-gradient(100deg, transparent 30%, color-mix(in srgb, var(--card) 70%, transparent) 50%, transparent 70%); background-size: 200% 100%; animation: sweep 1.4s linear infinite; }
 .skel-t { position: relative; color: var(--mut); font-size: .85rem; }
 @keyframes sweep { from { background-position: 150% 0; } to { background-position: -50% 0; } }
 
 /* SVG fallback */
-.fb { position: absolute; inset: 0; display: grid; grid-template-rows: 1fr auto; justify-items: center; padding: 1rem 1rem .6rem; background: radial-gradient(120% 90% at 50% 100%, var(--brass-s), transparent 70%), linear-gradient(180deg, var(--line-soft), var(--card)); }
+.fb { position: absolute; inset: 0; display: grid; grid-template-rows: 1fr auto; justify-items: center; padding: 1rem 1rem .6rem; background: var(--card); }
 .fb app-door-art { inline-size: 100%; block-size: 100%; min-block-size: 0; }
 .fb-note { margin: .4rem 0 0; color: var(--mut); font-size: .78rem; text-align: center; }
 
@@ -36,10 +36,10 @@
 .bar { position: absolute; inset-inline-end: .7rem; inset-block-end: .7rem; display: flex; align-items: center; gap: .4rem; flex-wrap: wrap; justify-content: flex-end; max-inline-size: calc(100% - 1.4rem); }
 .ib, .pill-btn, .chip, .speed button { font: inherit; cursor: pointer; color: var(--ink); background: color-mix(in srgb, var(--card) 84%, transparent); backdrop-filter: blur(10px); border: 1px solid var(--line); transition: transform var(--d-fast, .15s) var(--ease-out, ease), background var(--d-fast, .15s), border-color var(--d-fast, .15s), color var(--d-fast, .15s); }
 .ib { inline-size: 40px; block-size: 40px; padding: 0; display: inline-grid; place-items: center; border-radius: 50%; }
-.ib.main { background: var(--brass); color: #fff; border-color: transparent; }
+.ib.main { background: var(--brass); color: var(--on-brass, #fff); border-color: transparent; }
 .ib svg, .pill-btn svg { inline-size: 20px; block-size: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .ib svg .fill, .pill-btn svg path { fill: currentColor; }
-.pill-btn { display: inline-flex; align-items: center; gap: .45rem; block-size: 40px; padding-inline: 1rem; border-radius: 999px; font-weight: 700; font-size: .88rem; background: var(--brass); color: #fff; border-color: transparent; }
+.pill-btn { display: inline-flex; align-items: center; gap: .45rem; block-size: 40px; padding-inline: 1rem; border-radius: 999px; font-weight: 700; font-size: .88rem; background: var(--brass); color: var(--on-brass, #fff); border-color: transparent; }
 .pill-btn svg { inline-size: 16px; block-size: 16px; }
 .pill-btn.ghost { background: color-mix(in srgb, var(--card) 84%, transparent); color: var(--ink); border-color: var(--line); }
 .pill-btn.ghost:hover { border-color: var(--brass); }
@@ -64,12 +64,12 @@
 .chip b { inline-size: 22px; block-size: 22px; display: inline-grid; place-items: center; border-radius: 50%; font-size: .72rem; background: var(--line-soft); color: var(--ink2); }
 .chip.done b { background: var(--ok-s); color: var(--ok); }
 .chip.cur { border-color: var(--brass); background: var(--brass-s); color: var(--brass-ink); font-weight: 700; }
-.chip.cur b { background: var(--brass); color: #fff; }
+.chip.cur b { background: var(--brass); color: var(--on-brass, #fff); }
 .chip:hover { border-color: var(--brass); }
 
 .scrub { position: relative; block-size: 20px; display: grid; align-items: center; }
 .scrub .fillbar { position: absolute; inset-inline: 0; block-size: 6px; border-radius: 99px; background: var(--line); overflow: hidden; }
-.scrub .fillbar i { display: block; block-size: 100%; background: linear-gradient(90deg, var(--brass), var(--brass-ink)); border-radius: inherit; }
+.scrub .fillbar i { display: block; block-size: 100%; background: var(--brass); border-radius: inherit; }
 .scrub .mk { position: absolute; inset-block: 5px; inline-size: 2px; background: var(--card); opacity: .9; transform: translateX(-1px); pointer-events: none; }
 .scrub input { position: relative; inline-size: 100%; margin: 0; block-size: 20px; background: transparent; appearance: none; -webkit-appearance: none; cursor: pointer; }
 .scrub input::-webkit-slider-runnable-track { background: transparent; block-size: 20px; }
@@ -105,17 +105,17 @@
 /* view presets (top-start) */
 .views { position: absolute; inset-inline-start: .7rem; inset-block-start: .7rem; display: flex; padding: 3px; gap: 2px; border-radius: 999px; background: color-mix(in srgb, var(--card) 84%, transparent); backdrop-filter: blur(10px); border: 1px solid var(--line); }
 .views button { font: inherit; font-size: .78rem; font-weight: 700; padding: .35rem .8rem; border: 0; border-radius: 999px; background: none; color: var(--ink2); cursor: pointer; transition: background .2s, color .2s; }
-.views button.on { background: var(--brass); color: #fff; }
+.views button.on { background: var(--brass); color: var(--on-brass, #fff); }
 .views button:focus-visible { outline: 2px solid var(--brass); outline-offset: 1px; }
 /* CSS2D dimension labels (created by three.js, outside Angular's view encapsulation) */
 :host ::ng-deep .dim-layer { z-index: 1; }
 :host ::ng-deep .dim3d {
-  font: 700 .74rem/1 var(--fb, sans-serif); color: #fff; background: rgba(20, 17, 12, .82); border: 1px solid rgba(200, 162, 94, .7);
+  font: 700 .74rem/1 var(--fb, sans-serif); color: #fff; background: rgba(28, 28, 26, .82); border: 1px solid rgba(242, 237, 228, .7);
   padding: .3rem .5rem; border-radius: 6px; white-space: nowrap; font-variant-numeric: tabular-nums; box-shadow: 0 4px 14px rgba(0, 0, 0, .25);
 }
-:host ::ng-deep .dim3d.w, :host ::ng-deep .dim3d.h { font-size: .82rem; background: #c8a25e; color: #1a130a; border-color: transparent; }
+:host ::ng-deep .dim3d.w, :host ::ng-deep .dim3d.h { font-size: .82rem; background: #F2EDE4; color: #1C1C1A; border-color: transparent; }
 :host ::ng-deep .dim3d.o, :host ::ng-deep .dim3d.s { font-weight: 600; opacity: .92; }
-:host ::ng-deep .dim3d.p { background: transparent; border: 0; box-shadow: none; color: #c8a25e; font-size: .72rem; }
+:host ::ng-deep .dim3d.p { background: transparent; border: 0; box-shadow: none; color: #F2EDE4; font-size: .72rem; }
 .hint.low { inset-block-start: 3.2rem; }
 
 /* phones: the preview is small, so keep only the width/height tags and drop the secondary ones that crowd the controls */

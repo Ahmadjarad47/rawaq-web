@@ -24,8 +24,8 @@ const label = (cls: string): CSS2DObject => {
 export class DimensionRig {
   readonly group = new THREE.Group();
   readonly person = new THREE.Group();
-  private readonly lineMat = new THREE.LineBasicMaterial({ color: 0xc8a25e, transparent: true, opacity: 0.95, depthTest: false });
-  private readonly dashMat = new THREE.LineDashedMaterial({ color: 0xc8a25e, dashSize: 0.035, gapSize: 0.025, transparent: true, opacity: 0.7, depthTest: false });
+  private readonly lineMat = new THREE.LineBasicMaterial({ color: 0xf2ede4, transparent: true, opacity: 0.95, depthTest: false });
+  private readonly dashMat = new THREE.LineDashedMaterial({ color: 0xf2ede4, dashSize: 0.035, gapSize: 0.025, transparent: true, opacity: 0.7, depthTest: false });
   private readonly geos: THREE.BufferGeometry[] = [];
   private readonly lW = label('w');
   private readonly lH = label('h');

@@ -5,7 +5,7 @@
 .cover { position: relative; overflow: clip; }
 .cover app-media { transition: scale .9s var(--ease-out); }
 .card-s:hover .cover app-media { scale: 1.04; }
-.tag { position: absolute; inset-block-start: .8rem; inset-inline-start: .8rem; background: rgba(10, 11, 9, .72); color: #f4ede1; backdrop-filter: blur(8px); padding: .2rem .8rem; font-size: .75rem; font-weight: 700; display: inline-flex; align-items: center; gap: .3rem; }
+.tag { position: absolute; inset-block-start: .8rem; inset-inline-start: .8rem; background: rgba(28, 28, 26, .72); color: #F2EDE4; backdrop-filter: blur(8px); padding: .2rem .8rem; font-size: .75rem; font-weight: 700; display: inline-flex; align-items: center; gap: .3rem; }
 .body { padding: 1rem 0 0; display: grid; gap: .3rem; }
 .body p { margin: 0; display: flex; align-items: center; gap: .35rem; }
 .more { text-align: center; margin-block-start: 3.5rem; }

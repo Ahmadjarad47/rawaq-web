@@ -31,9 +31,9 @@
 
   /* buttons: metal pill on night, ghost with sharp edges on linen */
   .btn.lg { padding: .85rem 1.9rem; font-size: 1.02rem; min-block-size: 54px; border-radius: 999px; font-weight: 700; }
-  .btn.brass { background: var(--metal); border: 0; color: #1a130a; font-weight: 700; box-shadow: 0 10px 30px rgba(166, 124, 61, .28); }
-  .btn.brass:hover { filter: brightness(1.07); }
-  .btn.ghost, .night .btn:not(.brass) { background: rgba(255, 255, 255, .05); border: 1px solid rgba(244, 237, 225, .28); color: var(--ink); }
+  .btn.brass { background: var(--metal); border: 0; color: var(--c-char); font-weight: 700; box-shadow: none; }
+  .btn.brass:hover { background: #fff; }
+  .btn.ghost, .night .btn:not(.brass) { background: rgba(255, 255, 255, .05); border: 1px solid rgba(242, 237, 228, .28); color: var(--ink); }
   .night .btn:not(.brass):hover { border-color: var(--gold); }
   .linen .btn.lg:not(.brass) { border-radius: 0; background: transparent; border: 1px solid var(--ink); color: var(--ink); }
   .linen .btn.lg:not(.brass):hover { background: var(--ink); color: var(--bg); }
@@ -41,7 +41,7 @@
 
   /* cards: glass on night, hairline & sharp on linen */
   .card-s { background: var(--card); border: 1px solid var(--line); border-radius: var(--r-night); box-shadow: var(--sh); overflow: hidden; display: flex; flex-direction: column; }
-  .night .card-s { background: linear-gradient(160deg, rgba(255, 255, 255, .06), rgba(255, 255, 255, .02)); backdrop-filter: blur(12px); }
+  .night .card-s { background: rgba(255, 255, 255, .04); backdrop-filter: blur(12px); }
   .linen .card-s { border-radius: 0; background: transparent; }
 
   .chip-row { display: flex; gap: 1.6rem; flex-wrap: wrap; }
@@ -54,12 +54,12 @@
   .dot { inline-size: 16px; block-size: 16px; border-radius: 50%; border: 1px solid var(--line); display: inline-block; flex: none; }
   .back-link { display: inline-flex; gap: .4rem; align-items: center; color: var(--mut); text-decoration: none; margin-block-end: 1rem; }
   .back-link:hover { color: var(--ink); }
-  .page-head { padding-block: calc(var(--head-h) + clamp(3rem, 7vw, 7rem)) clamp(2.5rem, 5vw, 5rem); position: relative; overflow: clip; border-block-end: 1px solid rgba(216, 179, 110, .14); }
+  .page-head { padding-block: calc(var(--head-h) + clamp(3rem, 7vw, 7rem)) clamp(2.5rem, 5vw, 5rem); position: relative; overflow: clip; border-block-end: 1px solid rgba(242, 237, 228, .14); }
   .page-head.glow::before { content: ''; position: absolute; inset: 0; background: var(--glow); pointer-events: none; }
   .page-head > * { position: relative; }
   .page-head h1 { font-size: clamp(2.4rem, 1.3rem + 3.6vw, 5.2rem); max-inline-size: 18ch; }
   .page-head p { max-inline-size: 56ch; margin-block-start: 1rem; font-size: 1.1rem; }
-  .ghost-num { position: absolute; font: 600 clamp(8rem, 22vw, 22rem)/1 var(--fd); color: transparent; -webkit-text-stroke: 1px rgba(216, 179, 110, .12); pointer-events: none; user-select: none; inset-block-end: -.15em; inset-inline-end: 2%; }
+  .ghost-num { position: absolute; font: 600 clamp(8rem, 22vw, 22rem)/1 var(--fd); color: transparent; -webkit-text-stroke: 1px rgba(242, 237, 228, .12); pointer-events: none; user-select: none; inset-block-end: -.15em; inset-inline-end: 2%; }
 }
 
 /* phones: tighter vertical rhythm, swipeable filter rows instead of 3 wrapped lines */

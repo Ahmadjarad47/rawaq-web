@@ -6,7 +6,7 @@ import { User, departmentsOf, isEmailTaken, isValidEmail } from '../../../domain
 import { Alert, MATERIAL_UI, Modal, TPipe } from '../../../shared/ui';
 import { UsersFacade } from './users.facade';
 
-const COLORS = ['#a67c3d', '#3e7eb6', '#2f8a62', '#7a5ea8', '#d69a2d', '#c8493d', '#5b7f8a', '#8a5a44'];
+const COLORS = ['#1C1C1A', '#3e7eb6', '#2f8a62', '#7a5ea8', '#d69a2d', '#c8493d', '#5b7f8a', '#8a5a44'];
 
 @Component({
   selector: 'app-user-form',
