@@ -9,15 +9,8 @@ import {
 } from '@angular/router';
 import { routes } from './app.routes';
 import { AdminPreloading } from './core/admin-preloading';
-import { provideMockData } from './data/mock/mock.providers';
-import { provideBomMock } from './data/mock/bom.providers';
-import { providePurchasingMock } from './data/mock/purchasing.providers';
-import { provideProductionMock } from './data/mock/production.providers';
-import { provideQualityMock } from './data/mock/quality.providers';
-import { provideDeliveryMock } from './data/mock/delivery.providers';
-import { provideQuotesMock } from './data/mock/quotes.providers';
-import { provideUsersMock } from './data/mock/users.providers';
-import { provideLookupsMock } from './data/mock/lookups.providers';
+import { DATA_MODE } from './data/data.config';
+import { provideAllMockData, provideHttpData } from './data/http/http.providers';
 import { loadMasterData } from './features/admin/setup/setup.facade';
 import { provideClientHydration, withEventReplay, withIncrementalHydration } from '@angular/platform-browser';
 
@@ -49,15 +42,8 @@ export const appConfig: ApplicationConfig = {
         },
       }),
     ),
-    provideMockData(), // → provideHttpData() once the .NET API is ready
-    provideBomMock(),
-    providePurchasingMock(),
-    provideProductionMock(),
-    provideQualityMock(),
-    provideDeliveryMock(),
-    provideQuotesMock(),
-    provideUsersMock(),
-    provideLookupsMock(),
+    // build-time switch: data.config.ts ('http'); the demo/share builds replace it with data.config.mock.ts
+    DATA_MODE === 'http' ? provideHttpData() : provideAllMockData(),
     provideAppInitializer(loadMasterData),
     provideClientHydration(withEventReplay(), withIncrementalHydration()),
   ],

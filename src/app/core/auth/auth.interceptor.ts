@@ -1,0 +1,56 @@
+import { isPlatformBrowser } from '@angular/common';
+import { HttpClient, HttpErrorResponse, HttpInterceptorFn, HttpRequest } from '@angular/common/http';
+import { Injectable, PLATFORM_ID, inject } from '@angular/core';
+import { Router } from '@angular/router';
+import { catchError, firstValueFrom, from, switchMap, throwError } from 'rxjs';
+import { API_BASE_URL } from '../../data/http/api-client';
+import { TokenStore } from './token-store';
+
+const isApi = (url: string): boolean => url.includes('/api/v1/');
+/** no Bearer (and no refresh-on-401) for sign-in, refresh and the anonymous public API */
+const isAnonymous = (url: string): boolean => /\/api\/v1\/(auth\/(login|refresh)(\?|$)|public\/)/.test(url);
+
+/** Single-flight refresh: concurrent 401s share one POST /auth/refresh. */
+@Injectable({ providedIn: 'root' })
+export class TokenRefresher {
+  private readonly http = inject(HttpClient);
+  private readonly tokens = inject(TokenStore);
+  private readonly router = inject(Router);
+  private readonly base = inject(API_BASE_URL);
+  private inflight: Promise<string | null> | null = null;
+
+  refresh(): Promise<string | null> {
+    return (this.inflight ??= this.run().finally(() => (this.inflight = null)));
+  }
+  private async run(): Promise<string | null> {
+    try {
+      const r = await firstValueFrom(
+        this.http.post<{ accessToken: string }>(`${this.base.replace(/\/$/, '')}/auth/refresh`, null, { withCredentials: true }),
+      );
+      this.tokens.set(r.accessToken);
+      return r.accessToken;
+    } catch {
+      this.tokens.clear();
+      void this.router.navigate(['/admin/login']);
+      return null;
+    }
+  }
+}
+
+const withToken = (req: HttpRequest<unknown>, t: string | null): HttpRequest<unknown> =>
+  t ? req.clone({ setHeaders: { Authorization: `Bearer ${t}` } }) : req;
+
+export const authInterceptor: HttpInterceptorFn = (req, next) => {
+  // server render: only anonymous public GETs run there, nothing to authenticate
+  if (!isPlatformBrowser(inject(PLATFORM_ID)) || !isApi(req.url) || isAnonymous(req.url)) return next(req);
+  const tokens = inject(TokenStore);
+  const refresher = inject(TokenRefresher);
+  return next(withToken(req, tokens.token())).pipe(
+    catchError((err: unknown) => {
+      if (!(err instanceof HttpErrorResponse) || err.status !== 401) return throwError(() => err);
+      return from(refresher.refresh()).pipe(
+        switchMap((t) => (t ? next(withToken(req, t)) : throwError(() => err))),
+      );
+    }),
+  );
+};
