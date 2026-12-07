@@ -1,18 +1,21 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal, viewChild } from '@angular/core';
 import { MatPaginator } from '@angular/material/paginator';
 import { MatSort } from '@angular/material/sort';
-import { Alert, Empty, FDatePipe, MATERIAL_UI, PageHead, Pill, TPipe, tableSource } from '../../../shared/ui';
+import { Alert, Confirm, Empty, FDatePipe, MATERIAL_UI, PageHead, Pill, TPipe, tableSource } from '../../../shared/ui';
 import { I18n } from '../../../core/i18n/i18n.service';
 import { Toast } from '../../../core/toast.service';
 import { ActivityFacade } from '../../../core/activity.facade';
+import { DATA_MODE } from '../../../data/data.config';
 import { OrdersFacade } from '../orders/orders.facade';
 import { CustomersFacade } from '../customers/customers.facade';
-import { withStage } from '../../../domain/orders/order';
-import { Station, queueEta, stationLoad, workDays } from '../../../domain/production/production';
-import { today } from '../../../domain/shared/dates';
-import { ProductionFacade } from './production.facade';
+import { orderNo } from '../../../domain/orders/order';
+import { STATION_KINDS, Station, queueEta, stationLoad, workDays } from '../../../domain/production/production';
+import { newId, today } from '../../../domain/shared/dates';
+import { LOAD_DAYS, ProductionFacade } from './production.facade';
 import { MESSAGES, logText } from './production.i18n';
 import { StationEditor } from './station-editor';
+
+const HTTP = DATA_MODE === 'http';
 
 @Component({
   selector: 'app-production-page',
@@ -24,15 +27,17 @@ import { StationEditor } from './station-editor';
 export default class Page {
   private readonly i18n = inject(I18n);
   private readonly toast = inject(Toast);
+  private readonly confirm = inject(Confirm);
   private readonly activity = inject(ActivityFacade);
   private readonly orders = inject(OrdersFacade);
   private readonly customers = inject(CustomersFacade);
   protected readonly prod = inject(ProductionFacade);
   protected readonly editing = signal<Station | null>(null);
 
-  protected readonly days = computed(() => workDays(today(), 14));
-  protected readonly load = computed(() => stationLoad(this.orders.items(), this.prod.stations(), this.days(), today()));
-  protected readonly queue = computed(() => queueEta(this.orders.items(), this.prod.items(), today()));
+  // http: the load grid and the queue are the server's computation (working days from the settings); mock: the domain functions over the orders
+  protected readonly days = computed(() => (HTTP ? (this.prod.plan()?.days ?? []) : workDays(today(), LOAD_DAYS)));
+  protected readonly load = computed(() => (HTTP ? (this.prod.plan()?.load ?? []) : stationLoad(this.orders.items(), this.prod.stations(), this.days(), today())));
+  protected readonly queue = computed(() => (HTTP ? (this.prod.plan()?.queue ?? []) : queueEta(this.orders.items(), this.prod.items(), today())));
   protected readonly doors = computed(() => this.queue().reduce((s, r) => s + r.doors, 0));
   protected readonly overDays = computed(() => {
     const set = new Set<string>();
@@ -46,15 +51,18 @@ export default class Page {
   protected readonly pager = viewChild(MatPaginator);
   protected readonly ds = tableSource(this.queue, {
     sort: this.sort, paginator: this.pager,
-    accessors: { order: (r) => r.orderId, customer: (r) => this.customer(r.orderId), due: (r) => r.dueDate, eta: (r) => r.etaDate },
+    accessors: { order: (r) => this.orderLabel(r.orderId, r.orderNo), customer: (r) => this.customer(r.orderId, r.customerName), due: (r) => r.dueDate, eta: (r) => r.etaDate },
   });
 
   constructor() {
     inject(I18n).add(MESSAGES);
-    void this.orders.load(); void this.customers.load(); void this.prod.load();
+    void this.orders.load(); void this.customers.load(); void this.prod.load(); void this.prod.refreshPlan();
   }
   protected dayLabel(iso: string): string { return this.i18n.date(iso, { weekday: 'short', day: '2-digit', month: 'numeric' }); }
-  protected customer(orderId: string): string {
+  /** the human order number (`ORD-…`), never the id */
+  protected orderLabel(orderId: string, no?: string): string { const o = this.orders.byId(orderId); return no ?? (o ? orderNo(o) : orderId); }
+  protected customer(orderId: string, name?: string): string {
+    if (name) return name;
     const o = this.orders.byId(orderId);
     const c = this.customers.byId(o?.customerId);
     return c?.name ?? '—';
@@ -64,14 +72,25 @@ export default class Page {
   protected async start(orderId: string): Promise<void> {
     const o = this.orders.byId(orderId);
     if (!o || o.stage !== 0) return;
-    await this.orders.save(withStage(o, 1));
-    await this.activity.log('stage', ...logText('production.log.start', { id: o.id }));
-    this.toast.show(this.i18n.t('production.started', { id: o.id }));
+    try { await this.orders.setStage(o, 1); } catch (e) { this.toast.show(this.orders.errorText(e)); void this.prod.refreshPlan(); return; }
+    const no = orderNo(o);
+    await this.activity.log('stage', ...logText('production.log.start', { id: no }));
+    this.toast.show(this.i18n.t('production.started', { id: no }));
+    void this.prod.refreshPlan();
+  }
+  protected newStation(): void {
+    this.editing.set({ id: newId('st'), name: '', kind: STATION_KINDS[0], doorsPerDay: 10, active: true });
   }
   protected async saveStation(s: Station): Promise<void> {
-    await this.prod.save(s);
+    try { await this.prod.saveStation(s); } catch (e) { this.toast.show(this.prod.errorText(e)); if (!this.prod.byId(s.id)) this.editing.set(null); return; }
     this.editing.set(null);
     await this.activity.log('production', ...logText('production.log.cap', { name: this.i18n.pick(s.name, s.nameEn), n: s.doorsPerDay }));
     this.toast.show(this.i18n.t('common.saved'));
+  }
+  protected async removeStation(s: Station): Promise<void> {
+    if (!(await this.confirm.ask(this.i18n.t('production.confirmDelete')))) return;
+    try { await this.prod.removeStation(s); } catch (e) { this.toast.show(this.prod.errorText(e)); return; }
+    this.editing.set(null);
+    this.toast.show(this.i18n.t('common.deleted'));
   }
 }

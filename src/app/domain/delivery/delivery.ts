@@ -2,7 +2,7 @@ import { IsoDate, addDays } from '../shared/dates';
 import { Order } from '../orders/order';
 
 export type TeamKind = 'delivery' | 'installation';
-export interface Team { id: string; name: string; nameEn?: string; kind: TeamKind; members: string[]; }
+export interface Team { id: string; name: string; nameEn?: string; kind: TeamKind; members: string[]; active?: boolean; /** http: ETag (If-Match) */ version?: string; }
 export type JobKind = TeamKind;
 export type JobWindow = 'am' | 'pm';
 export type JobStatus = 'planned' | 'on_the_way' | 'done' | 'failed';
@@ -10,7 +10,11 @@ export const JOB_STATUSES: JobStatus[] = ['planned', 'on_the_way', 'done', 'fail
 export interface Job {
   id: string; orderId: string; kind: JobKind; teamId: string; date: IsoDate; window: JobWindow;
   status: JobStatus; address: string; notes?: string;
+  /** http: the order's human number + customer (server rows), the completion time and the ETag (If-Match) */
+  orderNo?: string; customerName?: string; completedAt?: string; version?: string;
 }
+/** an order waiting for its delivery/installation job (server `ready-to-schedule` row, or built from the orders in mock mode) */
+export interface ToScheduleRow { orderId: string; orderNo: string; customerName: string; site: string; dueDate: IsoDate; kind: JobKind; }
 
 /** Stage an order reaches when a job of this kind is completed. */
 export const completionStage = (k: JobKind): number => (k === 'delivery' ? 4 : 5);

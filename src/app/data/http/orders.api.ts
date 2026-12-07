@@ -21,11 +21,11 @@ const params = (f: OrderQuery): QueryParams => ({
 export class OrdersApi {
   private readonly api = inject(ApiClient);
 
-  /** every order, newest first (list rows: server totals, no lines/payments; open one with `detail()`) */
+  /** every order, newest first, in ONE paged list call (`include=items,payments`: lines and payments ride in the rows, no per-order read); the notes, phone and quote link come with `detail()` */
   async listAll(): Promise<Order[]> {
     const out: Order[] = [];
     for (let page = 1; page < 1000; page++) {
-      const r = await this.api.get<PagedList<OrderListDto>>('/orders', { status: 'all', sort: 'newest', page, pageSize: 200 });
+      const r = await this.api.get<PagedList<OrderListDto>>('/orders', { status: 'all', sort: 'newest', include: 'items,payments', page, pageSize: 200 });
       out.push(...r.items.map((d) => orderFromDto(d)));
       if (!r.items.length || out.length >= r.total) break;
     }

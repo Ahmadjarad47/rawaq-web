@@ -10,6 +10,7 @@
 .chip { display: grid; gap: .1rem; inline-size: 100%; text-align: start; border: 1px solid var(--line); border-inline-start-width: 4px; border-radius: 8px; background: var(--card); padding: .35rem .5rem; margin-block-end: .35rem; font-size: .8rem; }
 .chip:hover { box-shadow: var(--sh); }
 .chip-top { display: flex; justify-content: space-between; gap: .4rem; }
+.chip-top b { overflow-wrap: anywhere; font-size: .76rem; }
 .chip-sub { color: var(--mut); font-size: .74rem; }
 .chip.planned { border-inline-start-color: var(--warn); }
 .chip.on_the_way { border-inline-start-color: var(--info); background: var(--info-s); }

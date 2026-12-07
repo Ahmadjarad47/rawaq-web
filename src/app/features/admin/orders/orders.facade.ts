@@ -7,22 +7,21 @@ import { ApiError } from '../../../data/http/api-client';
 import { CRM_ERR_MESSAGES } from '../../../data/http/crm.errors';
 import { NewPayment, OrderQuery, OrdersApi } from '../../../data/http/orders.api';
 import { ORDER_ERR_MESSAGES, isOrderStale, orderErrorText } from '../../../data/http/orders.errors';
-import { OrderCounts, needsDetail } from '../../../data/http/orders.mapper';
+import { OrderCounts } from '../../../data/http/orders.mapper';
+import { OrderState } from '../../../data/http/operations.mapper';
 import {
   Order, OrderDraft, OrderStatusKey, Payment, addPayment, applyDraft, buildOrder, cancelOrder, isActive, isLate, orderPaid, orderTotal,
   removePaymentOf, reopenOrder, stageCounts, statusCounts, withStage,
 } from '../../../domain/orders/order';
 
 const HTTP = DATA_MODE === 'http';
-/** detail GETs in flight at once while the list rows are filled with their lines/payments */
-const HYDRATE_PARALLEL = 6;
 
 export type OrderStatusCounts = Record<OrderStatusKey | 'all', number>;
 
 /**
  * Orders. mock: the localStorage repository (the domain functions build the next state and `save` stores it).
- * http: the list is `GET /orders` (rows carry the server's totals but no lines/payments), the detail (lines, payments, the quote it came from) is read lazily
- * (`openDetail`, plus a background fill so the screens that sum lines keep working), and every change is a command (create/update/stage/cancel/reopen/payments/delete)
+ * http: the list is ONE paged `GET /orders?include=items,payments` (rows carry the server's totals, the lines and the payments; no per-order reads), the detail (notes, phone,
+ * the quote it came from, a fresh version) is read when an order opens or before an edit (`openDetail`), and every change is a command (create/update/stage/cancel/reopen/payments/delete)
  * with `If-Match` whose answer (the full order) replaces the stored one. A 412/409 reloads the list.
  */
 @Injectable({ providedIn: 'root' })
@@ -30,11 +29,8 @@ export class OrdersFacade extends EntityStore<Order> {
   private readonly api = HTTP ? inject(OrdersApi) : null;
   private readonly i18n = inject(I18n);
   private httpLoad?: Promise<void>;
-  private hydrating?: Promise<void>;
   /** http: GET /orders/counts (tab counters, pipeline and KPIs stay right whatever is loaded) */
   readonly counts = signal<OrderCounts | null>(null);
-  /** http: true once every row has its lines (background fill finished) */
-  readonly detailed = signal(!HTTP);
 
   constructor() { super(inject(ORDERS)); this.i18n.add(CRM_ERR_MESSAGES); this.i18n.add(ORDER_ERR_MESSAGES); }
 
@@ -56,51 +52,34 @@ export class OrdersFacade extends EntityStore<Order> {
     if (!this.api) return super.load();
     return (this.httpLoad ??= this.refresh().then(() => undefined, () => { this.loaded.set(true); this.httpLoad = undefined; }));
   }
-  /** http: re-reads the list and counts; rows whose version did not change keep the lines/payments already fetched */
+  /** http: re-reads the list and counts; rows whose version did not change keep the detail-only fields already fetched (notes, phone, quote link) */
   override async refresh(): Promise<void> {
     const api = this.api;
     if (!api) return super.refresh();
     const [list] = await Promise.all([api.listAll(), this.refreshCounts().catch(() => undefined)]);
     const old = new Map(this.items().map((o) => [o.id, o]));
-    this.setLocal(list.map((n) => { const o = old.get(n.id); return o && o.version === n.version && !needsDetail(o) ? { ...o, server: n.server } : n; }));
-    void this.hydrate();
+    this.setLocal(list.map((n) => {
+      const o = old.get(n.id);
+      return o && o.version === n.version ? { ...n, notes: o.notes, customerPhone: o.customerPhone, quote: o.quote } : n;
+    }));
   }
   async refreshCounts(): Promise<void> { if (this.api) this.counts.set(await this.api.counts()); }
-
-  /**
-   * TODO(part 08 API): once `GET /orders?include=items,payments` exists (not in docs/modules/06-orders.md nor the endpoint code yet), replace this per-order N+1
-   * (one detail GET per row) with a single list call using that include; `OrdersApi.listAll()` is the place, `hydrate` then goes away.
-   */
-  /** http: fills the rows with their lines/payments (a few parallel detail reads); a row changed meanwhile by a command is left alone */
-  hydrate(): Promise<void> {
-    const api = this.api;
-    if (!api) return Promise.resolve();
-    return (this.hydrating ??= (async () => {
-      try {
-        for (;;) {
-          const todo = this.items().filter(needsDetail);
-          if (!todo.length) break;
-          let i = 0;
-          await Promise.all(Array.from({ length: Math.min(HYDRATE_PARALLEL, todo.length) }, async () => {
-            while (i < todo.length) {
-              const row = todo[i++];
-              try {
-                const d = await api.detail(row.id);
-                if (this.byId(row.id)?.version === row.version) this.upsertLocal(d);
-              } catch (e) { if (ApiError.from(e).status === 404) this.removeLocal(row.id); else if (ApiError.from(e).status === 401) return; }
-            }
-          }));
-          // rows still without lines failed (offline): do not spin
-          if (this.items().filter(needsDetail).length >= todo.length) break;
-        }
-      } finally { this.hydrating = undefined; this.detailed.set(!this.items().some(needsDetail)); }
-    })());
-  }
 
   /** http: the full order (lines, payments, quote link, a fresh version) of one list row; no-op in mock */
   async openDetail(id: string): Promise<void> {
     if (!this.api) return;
     try { this.upsertLocal(await this.api.detail(id)); } catch (e) { await this.recover(e); throw e; }
+  }
+
+  /**
+   * http: another module moved the order (an inspection or a job status change): the server answers the order's new stage/status/version, apply it here
+   * (no separate stage write) and re-read the counters.
+   */
+  applyState(s: OrderState): void {
+    const o = this.byId(s.id);
+    if (!o) { void this.refresh().catch(() => undefined); return; }
+    this.upsertLocal({ ...o, stage: s.stage, status: s.status, version: s.version });
+    void this.refreshCounts().catch(() => undefined);
   }
 
   /** the (ar/en) words of an API failure, for the toast */

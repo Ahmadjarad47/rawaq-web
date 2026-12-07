@@ -1,13 +1,65 @@
-import { Injectable, computed, inject } from '@angular/core';
+import { Injectable, computed, inject, signal } from '@angular/core';
+import { I18n } from '../../../core/i18n/i18n.service';
+import { DATA_MODE } from '../../../data/data.config';
 import { INSPECTIONS } from '../../../data/ports/quality.tokens';
 import { EntityStore } from '../../../data/entity-store';
-import { Inspection, defectsByItem, qualityKpis } from '../../../domain/quality/quality';
+import { CRM_ERR_MESSAGES } from '../../../data/http/crm.errors';
+import { OperationsApi } from '../../../data/http/operations.api';
+import { OPS_ERR_MESSAGES, isOpsConflict, opsErrorText } from '../../../data/http/operations.errors';
+import { ChecklistItem, Inspection, QualityQueueRow, defectsByItem, qualityKpis, stageAfter } from '../../../domain/quality/quality';
+import { OrdersFacade } from '../orders/orders.facade';
 
+const HTTP = DATA_MODE === 'http';
+
+/**
+ * Inspections. mock: the localStorage repository; recording saves the inspection and moves the order with the domain rule (`stageAfter`).
+ * http: the history is `GET /inspections?include=results` (immutable rows), the waiting list is `GET /quality/queue`, the checklist of an order is
+ * `GET /quality/checklist?orderId=`, and recording is ONE `POST /inspections` whose answer carries the order's new stage/status/version
+ * (applied to the orders facade: no separate stage write).
+ */
 @Injectable({ providedIn: 'root' })
 export class QualityFacade extends EntityStore<Inspection> {
-  constructor() { super(inject(INSPECTIONS)); }
+  private readonly api = HTTP ? inject(OperationsApi) : null;
+  private readonly orders = inject(OrdersFacade);
+  private readonly i18n = inject(I18n);
+  /** http: orders waiting for their inspection (stage 2, by due date) with their reject counts */
+  readonly queue = signal<QualityQueueRow[]>([]);
+  constructor() { super(inject(INSPECTIONS)); this.i18n.add(CRM_ERR_MESSAGES); this.i18n.add(OPS_ERR_MESSAGES); }
   /** newest first */
   readonly history = computed(() => [...this.items()].sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id)));
   readonly kpis = computed(() => qualityKpis(this.items()));
   readonly defects = computed(() => defectsByItem(this.items()));
+
+  /** http: re-reads the waiting list (no-op in mock, the page derives it from the orders) */
+  async refreshQueue(): Promise<void> {
+    if (!this.api) return;
+    try { this.queue.set(await this.api.qualityQueue()); } catch { /* keep the list shown */ }
+  }
+  /** http: the checklist the server builds for this order (general items + its door types/materials); null in mock (the page uses `checklistFor`) */
+  async checklist(orderId: string): Promise<ChecklistItem[] | null> { return this.api ? this.api.checklist(orderId) : null; }
+
+  /** records the inspection: mock = save + move the order; http = ONE POST, then the order state it answers is applied to the orders facade */
+  async record(insp: Inspection): Promise<Inspection> {
+    const api = this.api;
+    if (!api) {
+      const saved = await super.save(insp);
+      const o = this.orders.byId(insp.orderId);
+      if (o) await this.orders.setStage(o, stageAfter(insp.outcome));
+      return saved;
+    }
+    let r;
+    try { r = await api.recordInspection(insp); } catch (e) { await this.recover(e); throw e; }
+    this.upsertLocal(r.inspection);
+    this.orders.applyState(r.order);
+    await this.refreshQueue();
+    return r.inspection;
+  }
+
+  /** the (ar/en) words of an API failure, for the toast */
+  errorText(e: unknown): string { return opsErrorText(e, this.i18n); }
+  /** the order is no longer in the quality stage (or gone): re-read the waiting list and the orders */
+  private async recover(e: unknown): Promise<void> {
+    if (!isOpsConflict(e)) return;
+    await Promise.all([this.refreshQueue(), this.orders.refresh().catch(() => undefined)]);
+  }
 }

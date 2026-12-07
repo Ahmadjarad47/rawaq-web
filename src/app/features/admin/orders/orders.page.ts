@@ -12,7 +12,6 @@ import {
 } from '../../../domain/orders/order';
 import { diffDays, today } from '../../../domain/shared/dates';
 import { DATA_MODE } from '../../../data/data.config';
-import { needsDetail } from '../../../data/http/orders.mapper';
 import { OrdersFacade } from './orders.facade';
 import { OrderLookup, PAY_KIND, STATUS_KIND } from './order-ui';
 import { MESSAGES } from './orders.i18n';
@@ -103,8 +102,8 @@ export default class OrdersPage {
     if (this.open()) this.router.navigate([], { queryParams: { open: null }, queryParamsHandling: 'merge', replaceUrl: true });
   }
   protected async startEdit(o: Order): Promise<void> {
-    // http: never edit from a list row (a PUT without its lines would delete them): make sure the lines are loaded
-    if (needsDetail(o)) { try { await this.facade.openDetail(o.id); } catch (e) { this.toast.show(this.facade.errorText(e)); return; } }
+    // http: never edit from a list row (it has the lines but not the notes/phone, and may be stale): read the order first (fresh version)
+    if (DATA_MODE === 'http') { try { await this.facade.openDetail(o.id); } catch (e) { this.toast.show(this.facade.errorText(e)); return; } }
     this.openId.set(null); this.editing.set(this.facade.byId(o.id) ?? o);
   }
 

@@ -8,13 +8,17 @@ import { ActivityFacade } from '../../../core/activity.facade';
 import { OrdersFacade } from '../orders/orders.facade';
 import { CustomersFacade } from '../customers/customers.facade';
 import { ProductsFacade } from '../catalog/products.facade';
-import { Order, doorCount, isActive, withStage } from '../../../domain/orders/order';
+import { DATA_MODE } from '../../../data/data.config';
+import { isOpsConflict } from '../../../data/http/operations.errors';
+import { Order, doorCount, isActive, orderNo } from '../../../domain/orders/order';
 import { DoorType } from '../../../domain/catalog/product';
-import { Inspection, Outcome, rejectCount, stageAfter } from '../../../domain/quality/quality';
+import { ChecklistItem, Inspection, Outcome, QualityQueueRow, rejectCount } from '../../../domain/quality/quality';
 import { QualityFacade } from './quality.facade';
 import { MESSAGES, logText } from './quality.i18n';
 import { InspectModal } from './inspect-modal';
 import { Door3dRequest, mainItem, orderItemSpec } from '../shared/door-3d.helpers';
+
+const HTTP = DATA_MODE === 'http';
 
 @Component({
   selector: 'app-quality-page',
@@ -31,22 +35,29 @@ export default class Page {
   private readonly customers = inject(CustomersFacade);
   private readonly products = inject(ProductsFacade);
   protected readonly q = inject(QualityFacade);
-  protected readonly inspecting = signal<Order | null>(null);
+  /** the queue row being inspected + (http) the checklist the server built for it */
+  protected readonly inspecting = signal<{ row: QualityQueueRow; checklist: ChecklistItem[] | null } | null>(null);
+  protected readonly saving = signal(false);
 
-  protected readonly waiting = computed(() =>
-    this.orders.items().filter((o) => isActive(o) && o.stage === 2).sort((a, b) => a.dueDate.localeCompare(b.dueDate)));
+  /** http: the server's waiting list (stage 2 by due date, with reject counts); mock: derived from the orders */
+  protected readonly waiting = computed<QualityQueueRow[]>(() => {
+    if (HTTP) return this.q.queue();
+    return this.orders.items().filter((o) => isActive(o) && o.stage === 2).sort((a, b) => a.dueDate.localeCompare(b.dueDate))
+      .map((o) => ({ orderId: o.id, orderNo: orderNo(o), customerName: this.customer(o), doors: doorCount(o), dueDate: o.dueDate, rejects: rejectCount(this.q.items(), o.id) }));
+  });
+  private readonly inspectedOrder = computed(() => this.orders.byId(this.inspecting()?.row.orderId));
   protected readonly doorTypes = computed<DoorType[]>(() => {
-    const o = this.inspecting();
+    const o = this.inspectedOrder();
     if (!o) return [];
     const types = o.items.map((i) => this.products.byId(i.productId)?.type).filter((t): t is DoorType => !!t);
     return types.length ? types : ['PVC'];
   });
   /** main door of the order being inspected (biggest item) */
   protected readonly door = computed<Door3dRequest | null>(() => {
-    const o = this.inspecting();
+    const o = this.inspectedOrder();
     const m = o && mainItem(o, (id) => this.products.byId(id));
     if (!o || !m) return null;
-    return { spec: orderItemSpec(m.item, m.product), heading: this.i18n.pick(m.product.name, m.product.nameEn), subtitle: `${o.id} · ${this.customer(o)}`, colors: m.product.colors };
+    return { spec: orderItemSpec(m.item, m.product), heading: this.i18n.pick(m.product.name, m.product.nameEn), subtitle: `${orderNo(o)} · ${this.customer(o)}`, colors: m.product.colors };
   });
   protected readonly topDefects = computed(() => this.q.defects().slice(0, 7));
 
@@ -58,29 +69,40 @@ export default class Page {
   private readonly hPager = viewChild('hPager', { read: MatPaginator });
   protected readonly waitDs = tableSource(this.waiting, {
     sort: this.wSort, paginator: this.wPager,
-    accessors: { order: (o) => o.id, customer: (o) => this.customer(o), doors: (o) => this.doors(o), due: (o) => o.dueDate, rejects: (o) => this.rejects(o.id) },
+    accessors: { order: (r) => r.orderNo, customer: (r) => r.customerName, doors: (r) => r.doors, due: (r) => r.dueDate, rejects: (r) => r.rejects },
   });
   protected readonly histDs = tableSource(this.q.history, {
     sort: this.hSort, paginator: this.hPager,
-    accessors: { order: (i) => i.orderId, defects: (i) => i.defectsCount, result: (i) => i.outcome },
+    accessors: { order: (i) => this.histOrder(i), defects: (i) => i.defectsCount, result: (i) => i.outcome },
   });
 
   constructor() {
     inject(I18n).add(MESSAGES);
-    void this.orders.load(); void this.customers.load(); void this.products.load(); void this.q.load();
+    void this.orders.load(); void this.customers.load(); void this.products.load(); void this.q.load(); void this.q.refreshQueue();
   }
-  protected customer(o: Order): string { return this.customers.byId(o.customerId)?.name ?? '—'; }
-  protected doors(o: Order): number { return doorCount(o); }
-  protected rejects(orderId: string): number { return rejectCount(this.q.items(), orderId); }
+  private customer(o: Order): string { return o.customerName ?? this.customers.byId(o.customerId)?.name ?? '—'; }
+  /** the human order number of an inspection row (server rows carry it; mock rows use the order id) */
+  protected histOrder(i: Inspection): string { return i.orderNo ?? (this.orders.byId(i.orderId) ? orderNo(this.orders.byId(i.orderId)!) : i.orderId); }
   protected kind(o: Outcome): PillKind { return o === 'pass' ? 'ok' : o === 'rework' ? 'warn' : 'bad'; }
   protected itemLabel(it: { ar: string; en: string }): string { return this.i18n.pick(it.ar, it.en); }
 
+  /** http: reads the order's checklist first (the modal opens with it); mock: the modal derives it from the door types */
+  protected async inspect(row: QualityQueueRow): Promise<void> {
+    let checklist: ChecklistItem[] | null = null;
+    try { checklist = await this.q.checklist(row.orderId); } catch (e) { this.toast.show(this.q.errorText(e)); return; }
+    this.inspecting.set({ row, checklist });
+  }
   protected async record(insp: Inspection): Promise<void> {
-    const o = this.orders.byId(insp.orderId);
-    await this.q.save(insp);
-    if (o) await this.orders.save(withStage(o, stageAfter(insp.outcome)));
+    if (this.saving()) return;
+    this.saving.set(true);
+    const no = this.inspecting()?.row.orderNo ?? insp.orderId;
+    try { await this.q.record(insp); } catch (e) {
+      this.toast.show(this.q.errorText(e));
+      if (isOpsConflict(e)) this.inspecting.set(null); // the order left the quality stage (or is gone): the lists were reloaded
+      return;
+    } finally { this.saving.set(false); }
     const k = 'quality.outcome.' + insp.outcome;
-    await this.activity.log('quality', logText('quality.log', { id: insp.orderId, o: MESSAGES.ar[k] })[0], logText('quality.log', { id: insp.orderId, o: MESSAGES.en[k] })[1]);
+    await this.activity.log('quality', logText('quality.log', { id: no, o: MESSAGES.ar[k] })[0], logText('quality.log', { id: no, o: MESSAGES.en[k] })[1]);
     this.inspecting.set(null);
     this.toast.show(this.i18n.t('quality.saved', { o: this.i18n.t('quality.outcome.' + insp.outcome) }));
   }

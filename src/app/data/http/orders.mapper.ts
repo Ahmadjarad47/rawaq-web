@@ -8,6 +8,8 @@ export interface OrderListDto {
   status: string; statusKey: string; stage: number; stageKey: string;
   orderDate: string; dueDate: string; lateDays: number; doorCount: number; total: number; paid: number; due: number;
   paymentState: PaymentState; version: number | string;
+  /** only with `include=items` / `include=payments` on the list (same shapes as the detail), null/absent otherwise */
+  items?: OrderItemDto[] | null; payments?: OrderPaymentDto[] | null;
 }
 export interface OrderItemDto {
   id: string; lineNo: number; productId: string; productName?: string; productNameEn?: string;
@@ -45,7 +47,7 @@ export const paymentFromDto = (d: OrderPaymentDto): Payment => {
   return p;
 };
 
-/** list row (no lines/payments) or detail -> Order. Totals are the server's (`server`), `no` is what the UI shows. `etag` (the header) wins over the body `version`. */
+/** list row (with `include=items,payments` its lines/payments; without, none) or detail -> Order. Totals are the server's (`server`), `no` is what the UI shows. `etag` (the header) wins over the body `version`. */
 export function orderFromDto(d: OrderListDto | OrderDto, etag?: string | null): Order {
   const full = d as OrderDto;
   const o: Order = {
@@ -60,9 +62,6 @@ export function orderFromDto(d: OrderListDto | OrderDto, etag?: string | null): 
   if (full.quote) o.quote = { id: full.quote.id, no: full.quote.no };
   return o;
 }
-
-/** a list row has no lines: the detail has (the facade hydrates rows lazily) */
-export const needsDetail = (o: Order): boolean => o.items.length === 0 && (o.server?.doorCount ?? 0) > 0;
 
 /** POST / PUT body: the draft's lines (an `id` keeps the server line on PUT; lines missing from a PUT are deleted by the server) */
 export function orderToBody(d: OrderDraft): unknown {

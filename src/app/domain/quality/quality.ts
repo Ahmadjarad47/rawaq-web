@@ -16,7 +16,11 @@ export interface InspectionResult { itemId: string; pass: boolean; note?: string
 export interface Inspection {
   id: string; orderId: string; date: IsoDate; inspector: string;
   results: InspectionResult[]; outcome: Outcome; defectsCount: number; notes?: string;
+  /** http: the order's number + customer, the stages around the inspection, and the ETag (inspections are immutable) */
+  orderNo?: string; customerName?: string; stageBefore?: number; stageAfter?: number; version?: string;
 }
+/** an order waiting for its quality inspection (server `quality/queue` row, or built from the orders in mock mode) */
+export interface QualityQueueRow { orderId: string; orderNo: string; customerName: string; doors: number; dueDate: IsoDate; rejects: number; }
 
 const COMMON: ChecklistItem[] = [
   { id: 'dim-size', ar: 'مطابقة المقاسات (العرض × الارتفاع)', en: 'Dimensions match order (W × H)', category: 'dimension' },
