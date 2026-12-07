@@ -3,7 +3,7 @@ import { Messages } from '../../core/i18n/i18n.service';
 export const SITE_MESSAGES: Messages = {
   ar: {
     'site.nav.home': 'الرئيسية', 'site.nav.doors': 'الأبواب', 'site.nav.configurator': 'صمّم بابك', 'site.nav.projects': 'مشاريعنا', 'site.nav.contact': 'اتصل بنا',
-    'site.nav.menu': 'القائمة', 'site.nav.main': 'التنقل الرئيسي',
+    'site.nav.menu': 'القائمة', 'site.tab.configurator': 'صمّم بابك', 'site.nav.main': 'التنقل الرئيسي',
     'site.cta.configure': 'صمّم بابك', 'site.cta.browse': 'تصفّح الموديلات', 'site.cta.quote': 'اطلب عرض سعر', 'site.cta.all': 'عرض الكل', 'site.cta.details': 'التفاصيل',
     'site.footer.tag': 'مصنع كويتي لأبواب PVC و WPC — مقاومة للماء والنمل الأبيض، بتصاميم عصرية وتسليم سريع.',
     'site.footer.explore': 'استكشف', 'site.footer.contact': 'تواصل معنا', 'site.footer.admin': 'نظام إدارة المصنع (دخول الإدارة)', 'site.footer.rights': '© 2026 رواق الكويت لأعمال النجارة. نسخة تجريبية.',
@@ -90,7 +90,7 @@ export const SITE_MESSAGES: Messages = {
   },
   en: {
     'site.nav.home': 'Home', 'site.nav.doors': 'Doors', 'site.nav.configurator': 'Configurator', 'site.nav.projects': 'Projects', 'site.nav.contact': 'Contact',
-    'site.nav.menu': 'Menu', 'site.nav.main': 'Main navigation',
+    'site.nav.menu': 'Menu', 'site.tab.configurator': 'Design', 'site.nav.main': 'Main navigation',
     'site.cta.configure': 'Configure your door', 'site.cta.browse': 'Browse models', 'site.cta.quote': 'Request a quote', 'site.cta.all': 'View all', 'site.cta.details': 'Details',
     'site.footer.tag': 'A Kuwaiti factory for PVC and WPC doors — water and termite resistant, modern designs, fast delivery.',
     'site.footer.explore': 'Explore', 'site.footer.contact': 'Get in touch', 'site.footer.admin': 'Factory management system (admin login)', 'site.footer.rights': '© 2026 Rawaq Kuwait Carpentry. Demo version.',

@@ -1,8 +1,5 @@
-import { ChangeDetectionStrategy, Component, DOCUMENT, PLATFORM_ID, ViewEncapsulation, effect, inject, signal } from '@angular/core';
-import { isPlatformBrowser } from '@angular/common';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
-import { filter } from 'rxjs';
+import { ChangeDetectionStrategy, Component, ViewEncapsulation, inject } from '@angular/core';
+import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { I18n } from '../../../core/i18n/i18n.service';
 import { Theme } from '../../../core/theme/theme.service';
 import { Reveal, ScrollProgress, SmoothScroll } from '../../../shared/motion';
@@ -12,7 +9,7 @@ import { SITE_MESSAGES } from '../site.i18n';
 import { CONTACT } from '../site.data';
 import { SiteIcon } from '../ui/site-icon';
 
-/** Public-site layout: header (nav, language, theme; a full-screen menu on phones), routed page, footer. Styles are global under `.site`. */
+/** Public-site layout: header (nav, language, theme), routed page, footer; on phones the nav becomes a bottom tab bar. Styles are global under `.site`. */
 @Component({
   selector: 'app-site-shell',
   imports: [RouterOutlet, RouterLink, RouterLinkActive, TPipe, SiteIcon, Reveal, ScrollProgress, SmoothScroll],
@@ -20,35 +17,23 @@ import { SiteIcon } from '../ui/site-icon';
   encapsulation: ViewEncapsulation.None,
   templateUrl: './site-shell.html',
   styleUrl: './site-shell.scss',
-  host: { '(document:keydown.escape)': 'closeMenu()' },
 })
 export class SiteShell {
   protected readonly i18n = inject(I18n);
   protected readonly theme = inject(Theme);
   protected readonly contact = CONTACT;
+  /** `fab`: the raised centre action of the phone tab bar · `tab`: a shorter label for the tab bar */
   protected readonly nav = [
-    { path: '/', key: 'site.nav.home', exact: true },
-    { path: '/doors', key: 'site.nav.doors', exact: false },
-    { path: '/configurator', key: 'site.nav.configurator', exact: false },
-    { path: '/projects', key: 'site.nav.projects', exact: false },
-    { path: '/contact', key: 'site.nav.contact', exact: false },
+    { path: '/', key: 'site.nav.home', exact: true, icon: 'villa', fab: false },
+    { path: '/doors', key: 'site.nav.doors', exact: false, icon: 'door', fab: false },
+    { path: '/configurator', key: 'site.nav.configurator', tab: 'site.tab.configurator', exact: false, icon: 'palette', fab: true },
+    { path: '/projects', key: 'site.nav.projects', exact: false, icon: 'office', fab: false },
+    { path: '/contact', key: 'site.nav.contact', exact: false, icon: 'phone', fab: false },
   ];
-
-  /** phones only: the full-screen menu */
-  protected readonly menuOpen = signal(false);
 
   constructor() {
     const i = inject(I18n);
     i.add(SITE_MESSAGES);
     i.add(AI_MESSAGES);
-    const browser = isPlatformBrowser(inject(PLATFORM_ID));
-    const doc = inject(DOCUMENT);
-
-    inject(Router).events.pipe(filter((e) => e instanceof NavigationEnd), takeUntilDestroyed()).subscribe(() => this.closeMenu());
-    // the page behind an open menu must not scroll
-    effect(() => { if (browser) doc.documentElement.classList.toggle('menu-open', this.menuOpen()); });
   }
-
-  protected toggleMenu(): void { this.menuOpen.update((v) => !v); }
-  protected closeMenu(): void { this.menuOpen.set(false); }
 }

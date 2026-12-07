@@ -77,7 +77,7 @@
 @media (hover: hover) and (pointer: fine) { .btn:hover > app-sicon { transform: translateX(calc(var(--dir) * 4px)); } }
 
 /* ---------- route transition (View Transitions API) ---------- */
-::view-transition-group(site-head) { animation-duration: 0s; }
+::view-transition-group(site-head), ::view-transition-group(site-tabbar) { animation-duration: 0s; }
 html:not(.vt-list)::view-transition-old(root) { animation: m-vt-out var(--d-fast) var(--ease-in) both; mix-blend-mode: normal; }
 html:not(.vt-list)::view-transition-new(root) { animation: m-vt-in var(--d-base) var(--ease-out) 60ms both; mix-blend-mode: normal; }
 @keyframes m-vt-out { to { opacity: 0; transform: translateX(calc(var(--dir) * -10px)); } }
