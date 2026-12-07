@@ -14,29 +14,44 @@
 .btn app-sicon { margin-inline-start: .5rem; }
 
 /* images: flat frame, tiny radius, slow zoom on hover */
-.img, .craft-img, .hero-img { display: block; overflow: hidden; border-radius: 2px; }
-.img app-media, .craft-img app-media, .hero-img app-media { transition: transform 1.2s cubic-bezier(.2, .7, .2, 1); }
+.img, .craft-img { display: block; overflow: hidden; border-radius: 2px; }
+.img app-media, .craft-img app-media { transition: transform 1.2s cubic-bezier(.2, .7, .2, 1); }
 @media (hover: hover) {
-  .fam-card:hover .img app-media, .proj-card:hover .img app-media, .craft-img:hover app-media, .hero-img:hover app-media { transform: scale(1.05); }
+  .fam-card:hover .img app-media, .proj-card:hover .img app-media, .craft-img:hover app-media { transform: scale(1.05); }
 }
 
-/* 01 · hero */
-.hero { min-block-size: 100svh; display: grid; align-items: center; padding-block: calc(var(--head-h, 72px) + clamp(2rem, 5vw, 5rem)) clamp(2rem, 4vw, 4rem); }
-.hero-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: clamp(2rem, 5vw, 6rem); align-items: center; }
-.hero-text { display: grid; gap: 1.4rem; justify-items: start; }
-.tagline { margin: 0; color: var(--mut); font-size: .9rem; letter-spacing: .04em; }
-.wordmark { margin: 0; font-size: clamp(3.2rem, 1.2rem + 6vw, 8rem); line-height: 1; }
-.lead { margin: 0; font-family: var(--fd); font-size: clamp(1.35rem, 1rem + 1vw, 2rem); line-height: 1.45; max-inline-size: 28ch; }
-.lead span { display: block; margin-block-start: .8rem; font-family: var(--fb); font-size: 1rem; color: var(--mut); line-height: 1.8; max-inline-size: 44ch; }
-.cta-wrap { margin-block-start: .6rem; }
-.hero-img { margin: 0; border: 1px solid var(--line); padding: 8px; }
-.hero-img app-media { border-radius: 1px; }
-.hero-facts {
-  grid-column: 1 / -1; list-style: none; margin: clamp(1rem, 3vw, 3rem) 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr);
-  border-block-start: 1px solid var(--line);
+/* 01 · hero — one full-screen photo, a flat veil, copy at the bottom-start */
+.hero {
+  position: relative; isolation: isolate; overflow: hidden; min-block-size: 100svh; display: grid; align-items: end;
+  padding-block: calc(var(--head-h, 72px) + 3rem) clamp(1.2rem, 2.5vw, 2.2rem);
 }
-.hero-facts li { padding-block: 1.1rem; padding-inline-end: 1rem; color: var(--ink2); font-size: .95rem; }
+.hero-bg { position: absolute; inset: 0; z-index: -1; background: #161615; animation: hero-settle 2.6s cubic-bezier(.2, .7, .2, 1) both; }
+/* the photo fills the screen (the manifest ratio is dropped); the door sits a third of the way in, so the copy lands on the dark wall */
+.hero-bg app-media { position: absolute; inset: 0; aspect-ratio: auto !important; block-size: 100%; background: #161615; }
+.hero-bg ::ng-deep img { object-position: 30% 50%; }
+/* in English the copy moves to the left, so the picture is mirrored to keep the door on the far side */
+:host-context(html[dir='ltr']) .hero-bg app-media { transform: scaleX(-1); }
+.hero-bg::after { content: ''; position: absolute; inset: 0; background: rgba(22, 22, 21, .28); }
+
+.hero-in { display: grid; gap: clamp(2.5rem, 6vh, 5rem); }
+.hero-text { display: grid; gap: 1.3rem; justify-items: start; max-inline-size: 40rem; }
+.hero-text > * { animation: m-rise .9s var(--ease-out) both; }
+.hero-text > :nth-child(2) { animation-delay: .12s; }
+.hero-text > :nth-child(3) { animation-delay: .24s; }
+.hero-text > :nth-child(4) { animation-delay: .36s; }
+.tagline { margin: 0; color: var(--ink2); font-size: .9rem; letter-spacing: .04em; }
+.wordmark { margin: 0; font-size: clamp(3.4rem, 1.4rem + 7vw, 9rem); line-height: .95; font-weight: 500; }
+.lead { margin: 0; font-family: var(--fd); font-size: clamp(1.35rem, 1rem + 1vw, 2rem); line-height: 1.45; max-inline-size: 26ch; }
+.lead span { display: block; margin-block-start: .7rem; font-family: var(--fb); font-size: 1rem; color: var(--ink2); line-height: 1.8; max-inline-size: 44ch; }
+.cta-wrap { margin-block-start: .5rem; }
+.hero-facts {
+  list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr);
+  border-block-start: 1px solid var(--line); animation: m-rise .9s var(--ease-out) .5s both;
+}
+.hero-facts li { padding-block: 1rem 0; padding-inline-end: 1rem; color: var(--ink2); font-size: .92rem; }
 .hero-facts li + li { padding-inline-start: 1.2rem; border-inline-start: 1px solid var(--line); }
+@keyframes hero-settle { from { transform: scale(1.06); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .hero-bg, .hero-text > *, .hero-facts { animation: none; } }
 
 /* 02 · statement + stats */
 .statement { margin: 0 auto; max-inline-size: 24ch; text-align: center; font-size: clamp(2rem, .8rem + 3.6vw, 4.6rem); line-height: 1.25; text-wrap: balance; }
@@ -108,10 +123,11 @@
 
 /* phone & small tablet: single column, hero image above text, families as a snap rail */
 @media (max-width: 900px) {
-  .hero { min-block-size: 0; }
-  .hero-grid { grid-template-columns: 1fr; }
-  .hero-img { order: -1; }
+  /* portrait screens crop the door into the middle; a deeper veil keeps the copy readable over it */
+  .hero-bg::after { background: rgba(22, 22, 21, .5); }
+  .hero-bg ::ng-deep img { object-position: 33% 50%; }
   .hero-facts { grid-template-columns: 1fr; }
+  .hero-facts li { padding-block: .7rem; }
   .hero-facts li + li { padding-inline-start: 0; border-inline-start: 0; border-block-start: 1px solid var(--line); }
   .stats { grid-template-columns: 1fr 1fr; }
   .stats > div { padding-block: 1.6rem; border-block-end: 1px solid var(--line); }
@@ -132,6 +148,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .img app-media, .craft-img app-media, .hero-img app-media, .qa summary::after, .cap b { transition: none; }
-  .fam-card:hover .img app-media, .proj-card:hover .img app-media, .craft-img:hover app-media, .hero-img:hover app-media { transform: none; }
+  .img app-media, .craft-img app-media, .qa summary::after, .cap b { transition: none; }
+  .fam-card:hover .img app-media, .proj-card:hover .img app-media, .craft-img:hover app-media { transform: none; }
 }

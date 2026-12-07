@@ -2,8 +2,10 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal, viewChild
 import { ActivityFacade } from '../../../core/activity.facade';
 import { I18n } from '../../../core/i18n/i18n.service';
 import { Toast } from '../../../core/toast.service';
+import { DATA_MODE } from '../../../data/data.config';
 import { Voucher, VoucherStatus } from '../../../domain/vouchers/voucher';
-import { Shortage } from '../../../domain/vouchers/voucher-rules';
+import { Shortage, voucherLineCount } from '../../../domain/vouchers/voucher-rules';
+import { orderNo } from '../../../domain/orders/order';
 import { MatPaginator } from '@angular/material/paginator';
 import { MatSort } from '@angular/material/sort';
 import { Alert, Confirm, Empty, FDatePipe, MATERIAL_UI, PageHead, Pill, PillKind, TPipe, tableSource } from '../../../shared/ui';
@@ -13,6 +15,7 @@ import { VoucherDraft, VoucherForm } from './voucher-form';
 import { VoucherSheet } from './voucher-sheet';
 import { MESSAGES } from './vouchers.i18n';
 import { VouchersFacade } from './vouchers.facade';
+import { permChecker } from '../../../core/auth/can';
 
 type Tab = 'all' | VoucherStatus;
 
@@ -23,6 +26,7 @@ type Tab = 'all' | VoucherStatus;
   templateUrl: './vouchers.page.html',
 })
 export default class Page {
+  protected readonly can = permChecker();
   private readonly facade = inject(VouchersFacade);
   private readonly stock = inject(StockFacade);
   private readonly orders = inject(OrdersFacade);
@@ -37,6 +41,9 @@ export default class Page {
   protected readonly formOpen = signal(false);
   protected readonly sheet = signal<Voucher | null>(null);
   protected readonly shortages = signal<{ no: string; list: string[] } | null>(null);
+  protected readonly lineCount = voucherLineCount;
+  /** http: the server's short list of a refused save+issue, shown inside the open form */
+  protected readonly formShort = signal<string[]>([]);
 
   protected readonly all = this.facade.items;
   protected readonly counts = computed(() => {
@@ -51,7 +58,7 @@ export default class Page {
   protected readonly pager = viewChild(MatPaginator);
   protected readonly ds = tableSource(this.list, {
     sort: this.sort, paginator: this.pager,
-    accessors: { order: (v) => this.orderLabel(v), lines: (v) => v.lines.length, status: (v) => this.i18n.t('vouchers.status.' + v.status) },
+    accessors: { order: (v) => this.orderLabel(v), lines: (v) => voucherLineCount(v), status: (v) => this.i18n.t('vouchers.status.' + v.status) },
   });
 
   constructor() {
@@ -62,39 +69,66 @@ export default class Page {
   protected kind(s: VoucherStatus): PillKind { return s === 'issued' ? 'ok' : s === 'draft' ? 'warn' : 'bad'; }
   protected orderLabel(v: Voucher): string {
     const o = this.orders.byId(v.orderId);
-    return o ? `${o.id} — ${o.site}` : v.orderId ?? '—';
+    return o ? `${orderNo(o)} — ${o.site}` : v.orderNo ?? v.orderId ?? '—';
   }
-  protected openNew(): void { this.editing.set(null); this.formOpen.set(true); }
-  protected openEdit(v: Voucher): void { this.editing.set(v); this.formOpen.set(true); }
+  protected openNew(): void { this.editing.set(null); this.formShort.set([]); this.formOpen.set(true); }
+  /** http: the form/sheet need the lines (the list rows have none): read the detail first */
+  private async withDetail(v: Voucher): Promise<Voucher | undefined> {
+    try { return (await this.facade.openDetail(v.id)) ?? v; } catch (e) { this.toast.show(this.facade.errorText(e)); return undefined; }
+  }
+  protected async openEdit(v: Voucher): Promise<void> {
+    const full = await this.withDetail(v);
+    if (!full) return;
+    this.editing.set(full); this.formShort.set([]); this.formOpen.set(true);
+  }
+  protected async openSheet(v: Voucher): Promise<void> {
+    const full = await this.withDetail(v);
+    if (full) this.sheet.set(full);
+  }
 
+  /** a new voucher is ONE call (`issueNow` saves and issues atomically); an existing draft is updated, then issued */
   protected async onSaved(d: VoucherDraft): Promise<void> {
-    await this.facade.save(d.voucher);
+    this.shortages.set(null); this.formShort.set([]);
+    const by = this.i18n.t('vouchers.warehouse');
+    const isNew = !this.facade.byId(d.voucher.id);
+    let r;
+    try {
+      if (isNew) r = await this.facade.create(d.voucher, d.issue, by);
+      else { const saved = await this.facade.update(d.voucher); r = d.issue ? await this.facade.issue(saved, by) : { ok: true as const, voucher: saved }; }
+    } catch (e) { this.toast.show(this.facade.errorText(e)); return; }
+    if (!r.ok) {
+      // http: nothing was saved by an atomic create+issue: keep the form open with the server's short list; mock: the draft was saved
+      if (isNew && DATA_MODE === 'http') { this.formShort.set(this.shortList(r.shortages)); return; }
+      this.formOpen.set(false); this.showShort(d.voucher.no, r.shortages); return;
+    }
     this.formOpen.set(false);
-    if (d.issue) await this.issue(d.voucher);
+    if (d.issue) this.issuedToast(r.voucher);
     else this.toast.show(this.i18n.t('common.saved'));
   }
   protected async issue(v: Voucher): Promise<void> {
     this.shortages.set(null);
-    const r = await this.facade.issue(v, this.i18n.t('vouchers.warehouse'));
+    let r;
+    try { r = await this.facade.issue(v, this.i18n.t('vouchers.warehouse')); } catch (e) { this.toast.show(this.facade.errorText(e)); return; }
     if (!r.ok) { this.showShort(v.no, r.shortages); return; }
+    this.issuedToast(r.voucher);
+  }
+  private issuedToast(v: Voucher): void {
     this.toast.show(this.i18n.t('vouchers.issuedOk', { no: v.no }));
     void this.activity.log('stock', `سند صرف ${v.no} (مصروف)`, `Issue voucher ${v.no} (issued)`);
   }
   protected async cancelVoucher(v: Voucher): Promise<void> {
     const key = v.status === 'issued' ? 'vouchers.confirmCancelIssued' : 'vouchers.confirmCancel';
     if (!(await this.confirm.ask(this.i18n.t(key, { no: v.no })))) return;
-    await this.facade.cancel(v);
+    try { await this.facade.cancel(v); } catch (e) { this.toast.show(this.facade.errorText(e)); return; }
     this.toast.show(this.i18n.t('vouchers.cancelledOk', { no: v.no }));
   }
   protected async remove(v: Voucher): Promise<void> {
     if (!(await this.confirm.ask(this.i18n.t('vouchers.confirmDelete', { no: v.no })))) return;
-    await this.facade.remove(v.id);
+    try { await this.facade.remove(v.id); } catch (e) { this.toast.show(this.facade.errorText(e)); return; }
     this.toast.show(this.i18n.t('common.deleted'));
   }
-  private showShort(no: string, sh: Shortage[]): void {
-    this.shortages.set({
-      no,
-      list: sh.map((s) => this.i18n.t('vouchers.shortLine', { name: this.stock.byId(s.itemId)?.name ?? s.itemId, need: s.need, have: s.have, short: s.short })),
-    });
+  private shortList(sh: (Shortage & { itemName?: string })[]): string[] {
+    return sh.map((s) => this.i18n.t('vouchers.shortLine', { name: s.itemName || this.stock.byId(s.itemId)?.name || s.itemId, need: s.need, have: s.have, short: s.short }));
   }
+  private showShort(no: string, sh: (Shortage & { itemName?: string })[]): void { this.shortages.set({ no, list: this.shortList(sh) }); }
 }

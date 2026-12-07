@@ -1,4 +1,4 @@
-<app-modal [heading]="order().id" [wide]="true" (closed)="closeDetail()">
+<app-modal [heading]="no()" [wide]="true" (closed)="closeDetail()">
   <div sub class="row">
     <app-pill [kind]="statusKind[key()]">{{ 'status.' + key() | t }}</app-pill>
     <app-pill [kind]="payKind[pay()]">{{ 'pay.' + pay() | t }}</app-pill>
@@ -9,7 +9,7 @@
       <h3 class="sec">{{ 'orders.detail.stage' | t }}</h3>
       <div class="steps">
         @for (s of stages; track s; let i = $index) {
-          <button class="step" type="button" [class.done]="i <= order().stage" [class.cur]="i === order().stage" [disabled]="cancelled()"
+          <button class="step" type="button" [class.done]="i <= order().stage" [class.cur]="i === order().stage" [disabled]="cancelled() || busy() || !can('orders.edit')"
                   [attr.aria-current]="i === order().stage ? 'step' : null" (click)="setStage(i)">
             <b>{{ i + 1 }}</b>{{ 'stage.' + s | t }}
           </button>
@@ -18,8 +18,9 @@
     </div>
 
     <dl class="kv">
-      <dt>{{ 'orders.detail.customer' | t }}</dt><dd>{{ lookup.customerName(order().customerId) }}</dd>
+      <dt>{{ 'orders.detail.customer' | t }}</dt><dd>{{ customer() }}</dd>
       <dt>{{ 'orders.detail.site' | t }}</dt><dd>{{ order().site }}</dd>
+      @if (order().quote; as q) { <dt>{{ 'orders.detail.quote' | t }}</dt><dd class="mono">{{ q.no }}</dd> }
       <dt>{{ 'orders.detail.created' | t }}</dt><dd>{{ order().createdAt | fdate }}</dd>
       <dt>{{ 'orders.detail.due' | t }}</dt><dd>{{ order().dueDate | fdate }}</dd>
       @if (order().notes) { <dt>{{ 'common.notes' | t }}</dt><dd>{{ order().notes }}</dd> }
@@ -50,10 +51,10 @@
           <p class="muted">{{ 'orders.detail.noPayments' | t }}</p>
         } @else {
           <ul class="acts">
-            @for (p of order().payments; track $index) {
+            @for (p of order().payments; track p.id ?? $index) {
               <li class="pay-row">
                 <span><b>{{ p.amount | kwd }}</b> <small>{{ p.method ? ('method.' + p.method | t) : '' }} · {{ p.date | fdate }}</small></span>
-                <button matButton="text" class="danger" type="button" (click)="dropPayment($index)">{{ 'orders.detail.removePayment' | t }}</button>
+                @if (can('accounting.create')) { <button matButton="text" class="danger" type="button" [disabled]="busy()" (click)="dropPayment(p)">{{ 'orders.detail.removePayment' | t }}</button> }
               </li>
             }
           </ul>
@@ -63,7 +64,7 @@
         } @else if (remaining() <= 0.0005) {
           <app-alert kind="ok">{{ 'orders.pay.fullNote' | t }}</app-alert>
         } @else {
-          <form class="pay-form" (submit)="$event.preventDefault(); submitPayment()">
+          <form class="pay-form" [hidden]="!can('accounting.create')" (submit)="$event.preventDefault(); submitPayment()">
             <h3 class="sec">{{ 'orders.detail.addPayment' | t }}</h3>
             <div class="grid2">
               <mat-form-field>
@@ -85,7 +86,7 @@
             </div>
             @if (error(); as e) { <app-alert kind="bad">{{ e }}</app-alert> }
             <div class="row">
-              <button matButton="filled" type="submit">{{ 'common.add' | t }}</button>
+              <button matButton="filled" type="submit" [disabled]="busy()">{{ 'common.add' | t }}</button>
               <button matButton="outlined" type="button" (click)="fillRest()">{{ 'orders.pay.payRest' | t }}</button>
             </div>
           </form>
@@ -105,9 +106,9 @@
   <!-- print-only sheet -->
   <section class="print-sheet">
     <h1>{{ 'brand.name' | t }}</h1>
-    <p>{{ 'orders.print.title' | t }} — {{ order().id }} — {{ printedAt | fdate }}</p>
+    <p>{{ 'orders.print.title' | t }} — {{ no() }} — {{ printedAt | fdate }}</p>
     <dl class="kv">
-      <dt>{{ 'orders.detail.customer' | t }}</dt><dd>{{ lookup.customerName(order().customerId) }}</dd>
+      <dt>{{ 'orders.detail.customer' | t }}</dt><dd>{{ customer() }}</dd>
       <dt>{{ 'orders.detail.site' | t }}</dt><dd>{{ order().site }}</dd>
       <dt>{{ 'orders.detail.due' | t }}</dt><dd>{{ order().dueDate | fdate }}</dd>
       <dt>{{ 'common.status' | t }}</dt><dd>{{ 'status.' + key() | t }} / {{ 'stage.' + stages[order().stage] | t }}</dd>
@@ -132,11 +133,11 @@
   </section>
 
   <ng-container foot>
-    <button matButton="outlined" class="danger no-print" type="button" (click)="remove()">{{ 'common.delete' | t }}</button>
-    <button matButton="outlined" class="no-print" type="button" (click)="toggleCancel()">{{ (cancelled() ? 'orders.detail.reopen' : 'orders.detail.cancel') | t }}</button>
+    @if (can('orders.delete')) { <button matButton="outlined" class="danger no-print" type="button" [disabled]="busy()" (click)="remove()">{{ 'common.delete' | t }}</button> }
+    @if (can('orders.edit')) { <button matButton="outlined" class="no-print" type="button" [disabled]="busy()" (click)="toggleCancel()">{{ (cancelled() ? 'orders.detail.reopen' : 'orders.detail.cancel') | t }}</button> }
     <span class="grow no-print"></span>
     <button matButton="outlined" class="no-print" type="button" (click)="print()">{{ 'common.print' | t }}</button>
-    <button matButton="outlined" class="no-print" type="button" (click)="edit.emit()">{{ 'common.edit' | t }}</button>
+    @if (can('orders.edit')) { <button matButton="outlined" class="no-print" type="button" (click)="edit.emit()">{{ 'common.edit' | t }}</button> }
     <button matButton="filled" class="no-print" type="button" (click)="closed.emit()">{{ 'common.close' | t }}</button>
   </ng-container>
 </app-modal>

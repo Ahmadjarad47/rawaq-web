@@ -88,6 +88,23 @@ export class ApiClient {
       throw ApiError.from(e);
     }
   }
+  private readonly revalidated = new Map<string, { etag: string; body: unknown }>();
+  /**
+   * GET that revalidates with the last ETag (`If-None-Match`): a `304` answers the body we already hold (the report endpoints send `ETag` + `private, no-cache`).
+   * Keyed by path + query; the first call (or a cache miss) is a plain GET.
+   */
+  async getRevalidated<T>(path: string, params?: QueryParams): Promise<T> {
+    const key = path + '?' + Object.entries(params ?? {}).filter(([, v]) => v !== undefined && v !== null).sort(([a], [b]) => a.localeCompare(b)).map(([k, v]) => `${k}=${v}`).join('&');
+    const prior = this.revalidated.get(key);
+    try {
+      const r = await this.request<T>('GET', path, { params, headers: prior ? { 'If-None-Match': `"${prior.etag}"` } : undefined });
+      if (r.etag) this.revalidated.set(key, { etag: r.etag, body: r.body });
+      return r.body;
+    } catch (e) {
+      if (prior && e instanceof ApiError && e.status === 304) return prior.body as T;
+      throw e;
+    }
+  }
   async get<T>(path: string, params?: QueryParams): Promise<T> { return (await this.request<T>('GET', path, { params })).body; }
   async post<T>(path: string, body?: unknown, o: Omit<RequestOptions, 'body'> = {}): Promise<T> { return (await this.request<T>('POST', path, { ...o, body })).body; }
   async put<T>(path: string, body: unknown, o: Omit<RequestOptions, 'body'> = {}): Promise<T> { return (await this.request<T>('PUT', path, { ...o, body })).body; }

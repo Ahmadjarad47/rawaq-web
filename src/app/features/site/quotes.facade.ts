@@ -9,6 +9,7 @@ import { Converted, QuoteCounts, QuotesApi } from '../../data/http/quotes.api';
 import { accessoriesFor } from '../../domain/quotes/pricing';
 import { Quote, QuoteStatus, nextQuoteId } from '../../domain/quotes/quote';
 import { today } from '../../domain/shared/dates';
+import { SiteTracker } from '../../data/analytics/site-tracker';
 import { refreshMasterData } from '../admin/setup/setup.facade';
 
 export type NewQuote = Omit<Quote, 'id' | 'no' | 'status' | 'createdAt'>;
@@ -24,6 +25,7 @@ const HTTP = DATA_MODE === 'http';
 export class QuotesFacade extends EntityStore<Quote> {
   private readonly api = HTTP ? inject(QuotesApi) : null;
   private readonly injector = inject(Injector);
+  private readonly tracker = HTTP ? inject(SiteTracker) : null;
   /** http: GET /quotes/counts (KPIs and tab counters stay right while the list is only the loaded rows) */
   readonly counts = signal<QuoteCounts | null>(null);
 
@@ -72,6 +74,7 @@ export class QuotesFacade extends EntityStore<Quote> {
     }
     // 204 = the honeypot swallowed it (a bot); a real visitor never sees that
     if (!r) throw new ApiError(500, 'Client.Unknown', 'empty response', '');
+    this.tracker?.track('quote'); // funnel: a quote request was submitted
     return r;
   }
 

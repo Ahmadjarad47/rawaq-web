@@ -15,6 +15,7 @@ import { registerDoor3dI18n } from '../shared/door-3d.i18n';
 import { MESSAGES } from './catalog.i18n';
 import { ApiError } from '../../../data/http/api-client';
 import { setupErrorText, usageOf } from '../setup/setup.errors';
+import { permChecker } from '../../../core/auth/can';
 
 @Component({
   selector: 'app-catalog-page',
@@ -24,6 +25,7 @@ import { setupErrorText, usageOf } from '../setup/setup.errors';
   styleUrl: './catalog.page.scss',
 })
 export default class Page {
+  protected readonly can = permChecker();
   private readonly facade = inject(ProductsFacade);
   private readonly orders = inject(OrdersFacade);
   private readonly confirm = inject(Confirm);

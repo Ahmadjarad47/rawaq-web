@@ -1,13 +1,14 @@
 import { ChangeDetectionStrategy, Component, OnInit, input, output, signal } from '@angular/core';
 import { Alert, MATERIAL_UI, Modal, TPipe } from '../../../shared/ui';
 import { STATION_KINDS, Station } from '../../../domain/production/production';
+import { permChecker } from '../../../core/auth/can';
 
 @Component({
   selector: 'app-station-editor',
   imports: [...MATERIAL_UI, Alert, Modal, TPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <app-modal [heading]="'production.editStation' | t" (closed)="closed.emit()">
+    <app-modal [heading]="(isNew() ? 'production.newStation' : 'production.editStation') | t" (closed)="closed.emit()">
       <form class="grid2" (submit)="$event.preventDefault(); submit()">
         <mat-form-field><mat-label>{{ 'production.stationName' | t }}</mat-label>
           <input matInput [value]="name()" (input)="name.set($any($event.target).value)" /></mat-form-field>
@@ -23,13 +24,18 @@ import { STATION_KINDS, Station } from '../../../domain/production/production';
         @if (error()) { <app-alert kind="bad" class="span2">{{ error() | t }}</app-alert> }
       </form>
       <ng-container foot>
+        @if (!isNew()) { @if (can('production.delete')) { <button matButton="outlined" class="danger" type="button" (click)="removed.emit()">{{ 'common.delete' | t }}</button> } }
+        <span class="grow"></span>
         <button matButton="text" type="button" (click)="closed.emit()">{{ 'common.cancel' | t }}</button>
         <button matButton="filled" type="button" (click)="submit()">{{ 'common.save' | t }}</button>
       </ng-container>
     </app-modal>`,
 })
 export class StationEditor implements OnInit {
+  protected readonly can = permChecker();
   readonly station = input.required<Station>();
+  readonly isNew = input(false);
+  readonly removed = output<void>();
   readonly saved = output<Station>();
   readonly closed = output<void>();
   protected readonly kinds = STATION_KINDS;

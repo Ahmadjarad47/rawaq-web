@@ -84,8 +84,9 @@ export class StockItemForm implements OnInit {
   protected submit(): void {
     this.submitted.set(true);
     if (this.error()) return;
+    // keep what the form does not edit (the server version, the ETA material key)
     this.saved.emit({
-      id: this.item()?.id ?? newId('k'), name: this.name().trim(), category: this.category(), unit: this.unit().trim(),
+      ...this.item(), id: this.item()?.id ?? newId('k'), name: this.name().trim(), category: this.category(), unit: this.unit().trim(),
       qty: this.qty(), min: this.min(), cost: this.cost(), active: this.active(), supplier: this.supplier().trim() || undefined,
     });
   }

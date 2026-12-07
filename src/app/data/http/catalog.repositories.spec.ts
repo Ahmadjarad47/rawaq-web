@@ -100,19 +100,18 @@ describe('catalog http repositories', () => {
 
   describe('boms', () => {
     const minutes = { cutting: 10, assembly: 20, finishing: 5, packing: 3 };
-    it('reads headers then the lines of the non-empty ones; saves the whole BOM with If-Match', async () => {
+    it('reads every BOM with its lines in ONE call (include=lines); saves the whole BOM with If-Match', async () => {
       const repo = new BomsHttpRepository(api);
       const l = repo.list();
-      (await nextRequest(ctrl, (r) => r.url === '/api/v1/boms')).flush([
-        { productId: 'p1', productName: 'a', lineCount: 1, processMinutes: minutes, version: 4 },
-        { productId: 'p2', productName: 'b', lineCount: 0, processMinutes: minutes, version: 2 },
+      const first = await nextRequest(ctrl, (r) => r.url === '/api/v1/boms');
+      expect(first.request.params.get('include')).toBe('lines');
+      first.flush([
+        { productId: 'p1', productName: 'a', lineCount: 1, processMinutes: minutes, version: 4, lines: [{ lineNo: 1, itemId: 'i1', qtyPerDoor: 2, wastePct: 5 }] },
+        { productId: 'p2', productName: 'b', lineCount: 0, processMinutes: minutes, version: 2, lines: [] },
       ]);
-      (await nextRequest(ctrl, (r) => r.url === '/api/v1/boms/p1')).flush({
-        productId: 'p1', lines: [{ lineNo: 1, itemId: 'i1', qtyPerDoor: 2, wastePct: 5 }], processMinutes: minutes, version: 4,
-      });
       const list = await l;
       expect(list.map((b) => [b.id, b.lines.length])).toEqual([['bom-p1', 1], ['bom-p2', 0]]);
-      ctrl.verify(); // no request for the empty header
+      ctrl.verify(); // no per-BOM request
 
       const bom: Bom = { ...list[0], lines: [...list[0].lines, { itemId: 'i2', qtyPerDoor: 1, wastePct: 0 }] };
       const s = repo.save(bom);

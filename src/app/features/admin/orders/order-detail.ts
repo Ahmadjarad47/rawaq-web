@@ -4,7 +4,7 @@ import { Toast } from '../../../core/toast.service';
 import { ActivityFacade } from '../../../core/activity.facade';
 import { Alert, Confirm, FDatePipe, KwdPipe, MATERIAL_UI, Modal, Pill, TPipe } from '../../../shared/ui';
 import {
-  Order, OrderItem, STAGES, addPayment, cancelOrder, checkPayment, orderDue, orderPaid, orderTotal, paymentState, removePayment, reopenOrder, statusKey, withStage,
+  Order, OrderItem, Payment, STAGES, checkPayment, orderDue, orderNo, orderPaid, orderTotal, paymentState, statusKey,
 } from '../../../domain/orders/order';
 import { today } from '../../../domain/shared/dates';
 import { OrdersFacade } from './orders.facade';
@@ -13,6 +13,7 @@ import { Door3dModal } from '../shared/door-3d-modal';
 import { Door3dRequest, orderItemSpec } from '../shared/door-3d.helpers';
 import { registerDoor3dI18n } from '../shared/door-3d.i18n';
 import { OrderLookup, PAY_KIND, STATUS_KIND, dateOf, isoOfDate, msg } from './order-ui';
+import { permChecker } from '../../../core/auth/can';
 
 type Method = 'cash' | 'knet' | 'transfer' | 'cheque';
 
@@ -25,6 +26,7 @@ type Method = 'cash' | 'knet' | 'transfer' | 'cheque';
   styleUrl: './order-detail.scss',
 })
 export class OrderDetail {
+  protected readonly can = permChecker();
   readonly order = input.required<Order>();
   readonly closed = output<void>();
   readonly edit = output<void>();
@@ -44,12 +46,16 @@ export class OrderDetail {
   protected readonly payKind = PAY_KIND;
   protected readonly methods: Method[] = ['cash', 'knet', 'transfer', 'cheque'];
 
+  protected readonly no = computed(() => orderNo(this.order()));
   protected readonly total = computed(() => orderTotal(this.order()));
   protected readonly paid = computed(() => orderPaid(this.order()));
   protected readonly remaining = computed(() => orderDue(this.order()));
   protected readonly key = computed(() => statusKey(this.order()));
   protected readonly pay = computed(() => paymentState(this.order()));
   protected readonly cancelled = computed(() => this.order().status === 'cancelled');
+  /** the customers store may not hold the customer (http: the order carries the name) */
+  protected readonly customer = computed(() => { const o = this.order(); const n = this.lookup.customerName(o.customerId); return n === '—' && o.customerName ? o.customerName : n; });
+  protected readonly busy = signal(false);
 
   protected readonly amount = signal('');
   protected readonly method = signal<Method>('cash');
@@ -66,7 +72,7 @@ export class OrderDetail {
     if (!p) return;
     this.view3d.set({
       spec: orderItemSpec(it, p), heading: this.lookup.productName(it.productId),
-      subtitle: `${this.order().id} · ${this.lookup.customerName(this.order().customerId)}`, colors: p.colors,
+      subtitle: `${this.no()} · ${this.customer()}`, colors: p.colors,
     });
   }
   protected hasProduct(it: OrderItem): boolean { return !!this.products.byId(it.productId); }
@@ -76,12 +82,20 @@ export class OrderDetail {
   protected isoOf = isoOfDate;
   protected val(e: Event): string { return (e.target as HTMLInputElement).value; }
 
+  /** runs one command; an API failure becomes a toast (and the facade already reloaded on a stale/conflicting write) */
+  private async run(fn: () => Promise<unknown>, onError?: (e: unknown) => void): Promise<boolean> {
+    if (this.busy()) return false;
+    this.busy.set(true);
+    try { await fn(); return true; } catch (e) { if (onError) onError(e); else this.toast.show(this.facade.errorText(e)); return false; } finally { this.busy.set(false); }
+  }
+
   protected async setStage(i: number): Promise<void> {
     const o = this.order();
     if (this.cancelled() || i === o.stage) return;
-    await this.facade.save(withStage(o, i));
+    if (!(await this.run(() => this.facade.setStage(o, i)))) return;
     const key = STAGES[i];
-    await this.activity.log('stage', msg('ar', 'orders.log.stage', { id: o.id, stage: msg('ar', 'stage.' + key) }), msg('en', 'orders.log.stage', { id: o.id, stage: msg('en', 'stage.' + key) }));
+    const no = orderNo(o);
+    await this.activity.log('stage', msg('ar', 'orders.log.stage', { id: no, stage: msg('ar', 'stage.' + key) }), msg('en', 'orders.log.stage', { id: no, stage: msg('en', 'stage.' + key) }));
     this.toast.show(this.i18n.t('common.saved'));
   }
 
@@ -96,30 +110,33 @@ export class OrderDetail {
       return;
     }
     this.error.set(null);
-    await this.facade.save(addPayment(o, { amount: amt, date: this.paidOn() || today(), method: this.method() }));
-    await this.activity.log('payment', msg('ar', 'orders.log.pay', { id: o.id, amount: this.moneyAr(amt) }), msg('en', 'orders.log.pay', { id: o.id, amount: this.moneyEn(amt) }));
+    const ok = await this.run(() => this.facade.addPayment(o, { amount: Math.round(amt * 1000) / 1000, date: this.paidOn() || today(), method: this.method() }), (e) => this.error.set(this.facade.errorText(e)));
+    if (!ok) return;
+    const no = orderNo(o);
+    await this.activity.log('payment', msg('ar', 'orders.log.pay', { id: no, amount: this.moneyAr(amt) }), msg('en', 'orders.log.pay', { id: no, amount: this.moneyEn(amt) }));
     this.amount.set('');
     this.toast.show(this.i18n.t('orders.pay.added'));
   }
   private moneyAr(n: number): string { return `${n.toFixed(3)} ${msg('ar', 'common.kwd')}`; }
   private moneyEn(n: number): string { return `${n.toFixed(3)} ${msg('en', 'common.kwd')}`; }
 
-  protected async dropPayment(i: number): Promise<void> {
+  /** by the payment's server id (http) or identity (mock) */
+  protected async dropPayment(p: Payment): Promise<void> {
     if (!(await this.confirm.ask(this.i18n.t('orders.detail.removePaymentConfirm')))) return;
-    await this.facade.save(removePayment(this.order(), i));
+    await this.run(() => this.facade.removePayment(this.order(), p));
   }
 
   protected async toggleCancel(): Promise<void> {
     const o = this.order();
-    if (o.status === 'cancelled') { await this.facade.save(reopenOrder(o)); return; }
+    if (o.status === 'cancelled') { await this.run(() => this.facade.reopen(o)); return; }
     if (!(await this.confirm.ask(this.i18n.t('orders.detail.cancelConfirm')))) return;
-    await this.facade.save(cancelOrder(o));
+    await this.run(() => this.facade.cancel(o));
   }
 
   protected async remove(): Promise<void> {
     const o = this.order();
     if (!(await this.confirm.ask(this.i18n.t('orders.detail.deleteConfirm')))) return;
-    await this.facade.remove(o.id);
+    if (!(await this.run(() => this.facade.remove(o.id)))) return;
     this.toast.show(this.i18n.t('common.deleted'));
     this.closed.emit();
   }

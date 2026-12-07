@@ -25,6 +25,8 @@ export const voucherShortages = (lines: VoucherLine[], items: Pick<StockItem, 'i
     })
     .filter((s) => s.short > 0);
 
-export const voucherQty = (v: Voucher): number => v.lines.reduce((s, l) => s + l.qty, 0);
+/** total quantity: from the lines, or the server's total for a list row that has none yet */
+export const voucherQty = (v: Voucher): number => (!v.lines.length && v.server ? v.server.qty : v.lines.reduce((s, l) => s + l.qty, 0));
+export const voucherLineCount = (v: Voucher): number => (!v.lines.length && v.server ? v.server.lineCount : v.lines.length);
 export const voucherValue = (v: Voucher, items: Pick<StockItem, 'id' | 'cost'>[]): number =>
   v.lines.reduce((s, l) => s + l.qty * (items.find((k) => k.id === l.itemId)?.cost ?? 0), 0);

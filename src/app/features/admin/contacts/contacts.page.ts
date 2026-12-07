@@ -10,6 +10,7 @@ import { ContactForm } from './contact-form';
 import { ContactsFacade } from './contacts.facade';
 import { MESSAGES } from './contacts.i18n';
 import { contactsCsv, initials, telHref, waHref } from './contacts.util';
+import { permChecker } from '../../../core/auth/can';
 
 @Component({
   selector: 'app-contacts-page',
@@ -19,6 +20,7 @@ import { contactsCsv, initials, telHref, waHref } from './contacts.util';
   styleUrl: './contacts.page.scss',
 })
 export default class Page {
+  protected readonly can = permChecker();
   private readonly facade = inject(ContactsFacade);
   private readonly confirm = inject(Confirm);
   private readonly toast = inject(Toast);

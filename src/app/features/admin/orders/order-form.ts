@@ -3,7 +3,7 @@ import { I18n } from '../../../core/i18n/i18n.service';
 import { Toast } from '../../../core/toast.service';
 import { ActivityFacade } from '../../../core/activity.facade';
 import { Alert, KwdPipe, MATERIAL_UI, Modal, TPipe } from '../../../shared/ui';
-import { Order, OrderItem, applyDraft, buildOrder, draftTotal, validateDraft, DraftError } from '../../../domain/orders/order';
+import { Order, OrderItem, draftTotal, orderNo, validateDraft, DraftError } from '../../../domain/orders/order';
 import { addDays, today } from '../../../domain/shared/dates';
 import { CustomersFacade } from '../customers/customers.facade';
 import { ProductsFacade } from '../catalog/products.facade';
@@ -101,6 +101,7 @@ const blank = (): OrderItem => ({ productId: '', qty: 1, unitPrice: 0 });
           </div>
         </div>
 
+        @if (serverError(); as e) { <app-alert kind="bad">{{ e }}</app-alert> }
         @if (errors().length && tried()) {
           <app-alert kind="bad">
             @for (e of errors(); track e) { <span class="blk">{{ 'orders.err.' + e | t }}</span> }
@@ -138,6 +139,8 @@ export class OrderForm implements OnInit {
   protected readonly lines = signal<OrderItem[]>([blank()]);
   protected readonly tried = signal(false);
   protected readonly saving = signal(false);
+  /** http: the API's refusal (422 Order.* / 400 per field) in our words */
+  protected readonly serverError = signal<string | null>(null);
 
   protected readonly cols = ['product', 'color', 'qty', 'unit', 'line', 'act'];
   protected readonly dueDateObj = computed(() => dateOf(this.dueDate()));
@@ -174,11 +177,18 @@ export class OrderForm implements OnInit {
     this.tried.set(true);
     if (this.errors().length || this.saving()) return;
     this.saving.set(true);
+    this.serverError.set(null);
     const existing = this.order();
-    const o = existing ? applyDraft(existing, this.draft()) : buildOrder(this.draft(), this.orders.items());
-    await this.orders.save(o);
-    if (!existing) await this.activity.log('order', msg('ar', 'orders.log.new', { id: o.id }), msg('en', 'orders.log.new', { id: o.id }));
-    this.toast.show(this.i18n.t(existing ? 'orders.updated' : 'orders.created', { id: o.id }));
+    let o: Order;
+    // the store's copy carries the freshest version (a stale-write reload replaced it)
+    try { o = existing ? await this.orders.update(this.orders.byId(existing.id) ?? existing, this.draft()) : await this.orders.create(this.draft()); } catch (e) {
+      this.serverError.set(this.orders.errorText(e));
+      this.saving.set(false);
+      return;
+    }
+    const no = orderNo(o);
+    if (!existing) await this.activity.log('order', msg('ar', 'orders.log.new', { id: no }), msg('en', 'orders.log.new', { id: no }));
+    this.toast.show(this.i18n.t(existing ? 'orders.updated' : 'orders.created', { id: no }));
     this.saving.set(false);
     this.saved.emit(o.id);
   }

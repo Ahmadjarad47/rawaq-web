@@ -13,7 +13,8 @@
 
 export const SOURCES = ['google', 'instagram', 'direct', 'whatsapp', 'tiktok', 'referral'] as const;
 export const DEVICES = ['mobile', 'desktop', 'tablet'] as const;
-export const REGIONS = ['capital', 'hawalli', 'farwaniya', 'ahmadi', 'jahra', 'mubarak'] as const;
+/** `unknown`: the API does no geo-IP, so a real visit carries no region */
+export const REGIONS = ['capital', 'hawalli', 'farwaniya', 'ahmadi', 'jahra', 'mubarak', 'unknown'] as const;
 export const PAGES = ['home', 'doors', 'door', 'configurator', 'projects', 'about', 'contact', 'quote'] as const;
 export const FUNNEL = ['visit', 'catalog', 'configurator', 'quote', 'order'] as const;
 
@@ -209,7 +210,7 @@ const pickW = <K extends string>(r: () => number, w: Record<K, number>): K => {
 
 const SOURCE_W: Record<Source, number> = { google: 34, instagram: 24, direct: 18, whatsapp: 12, tiktok: 8, referral: 4 };
 const DEVICE_W: Record<Device, number> = { mobile: 68, desktop: 26, tablet: 6 };
-const REGION_W: Record<Region, number> = { hawalli: 24, capital: 22, farwaniya: 18, ahmadi: 16, mubarak: 11, jahra: 9 };
+const REGION_W: Record<Region, number> = { hawalli: 24, capital: 22, farwaniya: 18, ahmadi: 16, mubarak: 11, jahra: 9, unknown: 0 };
 const STEP_W: Record<FunnelStep, number> = { visit: 50, catalog: 28, configurator: 14, quote: 6, order: 2 };
 const STEP_PAGES: Record<FunnelStep, PageKey[]> = {
   visit: ['home', 'home', 'home', 'projects', 'about', 'contact'],
@@ -265,7 +266,7 @@ export function createSimulator(now: number, seed = 47): Simulator {
   s.sessions = s.hourlySessions.reduce((a, b) => a + b, 0);
   const spread = <K extends string>(rec: Record<K, number>, w: Record<K, number>, total: number) => {
     const sum = (Object.values(w) as number[]).reduce((a, b) => a + b, 0);
-    for (const k of Object.keys(w) as K[]) rec[k] = Math.round((total * w[k]) / sum * (0.9 + r() * 0.2));
+    for (const k of Object.keys(w) as K[]) { if (!w[k]) { rec[k] = 0; continue; } rec[k] = Math.round((total * w[k]) / sum * (0.9 + r() * 0.2)); }
   };
   spread(s.sources, SOURCE_W, s.sessions);
   spread(s.devices, DEVICE_W, s.sessions);

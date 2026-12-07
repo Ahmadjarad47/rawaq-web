@@ -153,6 +153,13 @@ export class AuthService {
     // the next person to sign in must not see this one's cached directory
     this.usersStore.setLocal([]); this.rolesStore.setLocal([]); this.sessionsStore.setLocal([]);
   }
+  /** http: the server already ended this session (revoked): drop the token and the cached directory without a network call */
+  expireSession(): void {
+    if (!HTTP) return;
+    this.tokens.clear();
+    this.meSig.set(null);
+    this.usersStore.setLocal([]); this.rolesStore.setLocal([]); this.sessionsStore.setLocal([]);
+  }
   /** re-reads GET /auth/me (after a password change, or when permissions may have moved) */
   async reloadMe(): Promise<void> {
     if (!HTTP || !this.tokens.token()) return;

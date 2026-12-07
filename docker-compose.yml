@@ -5,14 +5,5 @@ services:
     ports:
       - "8080:80"
     restart: unless-stopped
-  # Reserved for the .NET 10 backend (phase 2 of the project):
-  # api:
-  #   build: ../rawaq-api
-  #   environment:
-  #     ConnectionStrings__Default: Host=db;Database=rawaq;Username=rawaq;Password=${DB_PASSWORD}
-  #   depends_on: [db]
-  # db:
-  #   image: postgres:17-alpine
-  #   environment: { POSTGRES_DB: rawaq, POSTGRES_USER: rawaq, POSTGRES_PASSWORD: "${DB_PASSWORD}" }
-  #   volumes: [pgdata:/var/lib/postgresql/data]
-# volumes: { pgdata: {} }
+  # The web container proxies /api/ to a host named `api` (nginx.conf). Standalone it answers 502 for /api; the full stack (API, PostgreSQL, Redis, web)
+  # is defined in ../rawaq-api/docker-compose.full.yml (see that repo README).

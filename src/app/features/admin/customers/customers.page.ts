@@ -13,6 +13,7 @@ import { CustomersFacade } from './customers.facade';
 import { MESSAGES } from './customers.i18n';
 import { CustomerForm } from './customer-form';
 import { CustomerDetail } from './customer-detail';
+import { permChecker } from '../../../core/auth/can';
 
 @Component({
   selector: 'app-customers-page',
@@ -22,6 +23,7 @@ import { CustomerDetail } from './customer-detail';
   styles: '.neg { color: var(--bad); } .toolbar .grow-field { flex: 1 1 14rem; min-inline-size: 0; } td .row { justify-content: flex-end; }',
 })
 export default class CustomersPage {
+  protected readonly can = permChecker();
   private readonly toast = inject(Toast);
   private readonly confirm = inject(Confirm);
   protected readonly i18n = inject(I18n);

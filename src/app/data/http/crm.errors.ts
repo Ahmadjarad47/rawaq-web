@@ -72,7 +72,6 @@ export const CRM_ERR_MESSAGES: Messages = {
     'crm.err.colorNotOffered': 'اللون المختار غير متوفر لهذا الموديل، اختر لونًا آخر',
     'crm.err.accessoryNotAllowed': 'أحد الإكسسوارات غير متاح لهذا الموديل، راجع الاختيار وحاول مرة أخرى',
     'crm.err.linesForSource': 'بنود الطلب غير صحيحة', 'crm.err.customerInvalid': 'بيانات العميل غير صحيحة', 'crm.err.tooLarge': 'حجم الطلب كبير جدًا',
-    'quotes.err.convertMissing': 'التحويل إلى طلب غير متاح على الخادم بعد',
   },
   en: {
     'crm.err.typeUnknown': 'Unknown customer type', 'crm.err.typeInactive': 'This customer type is inactive, pick an active one',
@@ -87,6 +86,5 @@ export const CRM_ERR_MESSAGES: Messages = {
     'crm.err.colorNotOffered': 'The chosen colour is not offered for this model, pick another colour',
     'crm.err.accessoryNotAllowed': 'An accessory is not available for this model, review your choice and try again',
     'crm.err.linesForSource': 'The request items are invalid', 'crm.err.customerInvalid': 'The customer details are invalid', 'crm.err.tooLarge': 'The request is too large',
-    'quotes.err.convertMissing': 'Converting to an order is not available on the server yet',
   },
 };

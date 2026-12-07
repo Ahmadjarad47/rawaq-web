@@ -1,6 +1,6 @@
 <div class="dash">
   <app-page-head [title]="'nav.delivery' | t" [sub]="'delivery.sub' | t">
-    <button matButton="filled" type="button" (click)="create()">{{ 'delivery.addJob' | t }}</button>
+    @if (can('delivery.create')) { <button matButton="filled" type="button" (click)="create()">{{ 'delivery.addJob' | t }}</button> }
   </app-page-head>
 
   <div class="kpis four">
@@ -36,12 +36,12 @@
               <th mat-header-cell *matHeaderCellDef [class.wknd]="weekend(day)" [class.today]="day === now">{{ dayLabel(day) }}</th>
               <td mat-cell *matCellDef="let t" class="slot" [class.wknd]="weekend(day)" [class.today]="day === now">
                 @for (j of cell(t.id, day); track j.id) {
-                  <button type="button" class="chip" [class]="'chip ' + j.status + ' ' + j.kind" (click)="edit(j)">
-                    <span class="chip-top"><b>{{ j.orderId.slice(-5) }}</b><small>{{ 'delivery.window.' + j.window | t }}</small></span>
+                  <button type="button" class="chip" [class]="'chip ' + j.status + ' ' + j.kind" [disabled]="!can('delivery.edit')" (click)="edit(j)">
+                    <span class="chip-top"><b>{{ jobOrderNo(j) }}</b><small>{{ 'delivery.window.' + j.window | t }}</small></span>
                     <span class="chip-sub">{{ 'delivery.kind.' + j.kind | t }} · {{ 'delivery.status.' + j.status | t }}</span>
                   </button>
                 }
-                @if (!weekend(day)) {
+                @if (!weekend(day) && can('delivery.create')) {
                   <button matIconButton type="button" class="add" [attr.aria-label]="'delivery.addHere' | t" [matTooltip]="'delivery.addHere' | t"
                     (click)="create({ teamId: t.id, date: day, kind: t.kind })"><mat-icon svgIcon="plus" /></button>
                 }
@@ -64,15 +64,15 @@
         <table mat-table [dataSource]="ds" matSort>
           <ng-container matColumnDef="order">
             <th mat-header-cell *matHeaderCellDef mat-sort-header>{{ 'delivery.order' | t }}</th>
-            <td mat-cell *matCellDef="let r" class="mono"><b>{{ r.order.id }}</b></td>
+            <td mat-cell *matCellDef="let r" class="mono"><b>{{ r.orderNo }}</b></td>
           </ng-container>
           <ng-container matColumnDef="name">
             <th mat-header-cell *matHeaderCellDef mat-sort-header>{{ 'common.name' | t }}</th>
-            <td mat-cell *matCellDef="let r">{{ customerName(r.order.customerId) }}</td>
+            <td mat-cell *matCellDef="let r">{{ r.customerName }}</td>
           </ng-container>
           <ng-container matColumnDef="address">
             <th mat-header-cell *matHeaderCellDef mat-sort-header>{{ 'delivery.address' | t }}</th>
-            <td mat-cell *matCellDef="let r">{{ r.order.site }}</td>
+            <td mat-cell *matCellDef="let r">{{ r.site }}</td>
           </ng-container>
           <ng-container matColumnDef="kind">
             <th mat-header-cell *matHeaderCellDef mat-sort-header>{{ 'delivery.jobKind' | t }}</th>
@@ -80,15 +80,15 @@
           </ng-container>
           <ng-container matColumnDef="due">
             <th mat-header-cell *matHeaderCellDef mat-sort-header>{{ 'delivery.due' | t }}</th>
-            <td mat-cell *matCellDef="let r">{{ r.order.dueDate | fdate }}</td>
+            <td mat-cell *matCellDef="let r">{{ r.dueDate | fdate }}</td>
           </ng-container>
           <ng-container matColumnDef="actions">
             <th mat-header-cell *matHeaderCellDef></th>
             <td mat-cell *matCellDef="let r"><div class="row">
-              @if (canPreview(r.order.id)) {
-                <button matButton="outlined" type="button" [attr.aria-label]="('door3d.previewInstall' | t) + ': ' + r.order.id" (click)="previewInstall(r.order.id)"><mat-icon svgIcon="cube" /> {{ 'door3d.previewInstall' | t }}</button>
+              @if (canPreview(r.orderId)) {
+                <button matButton="outlined" type="button" [attr.aria-label]="('door3d.previewInstall' | t) + ': ' + r.orderNo" (click)="previewInstall(r.orderId)"><mat-icon svgIcon="cube" /> {{ 'door3d.previewInstall' | t }}</button>
               }
-              <button matButton="filled" type="button" (click)="create({ orderId: r.order.id, kind: r.kind })">{{ 'delivery.schedule' | t }}</button>
+              @if (can('delivery.create')) { <button matButton="filled" type="button" (click)="create({ orderId: r.orderId, kind: r.kind })">{{ 'delivery.schedule' | t }}</button> }
             </div></td>
           </ng-container>
           <tr mat-header-row *matHeaderRowDef="cols"></tr>

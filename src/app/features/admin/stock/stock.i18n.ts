@@ -18,7 +18,7 @@ export const MESSAGES: Messages = {
     'stock.noMatchTitle': 'لا نتائج مطابقة', 'stock.noMatchText': 'غيّر التبويب أو الفلاتر.',
     'stock.err.name': 'اسم الصنف والوحدة مطلوبان', 'stock.err.num': 'الكميات والتكلفة لا يمكن أن تكون سالبة',
     'stock.err.qty': 'أدخل كمية صحيحة', 'stock.err.over': 'الكمية المصروفة أكبر من الرصيد المتاح',
-    'stock.moved': 'تم تسجيل الحركة', 'stock.alertHint': '{n} صنف تحت الحد الأدنى — الكميات المقترحة للطلب ظاهرة في الجدول.',
+    'stock.moved': 'تم تسجيل الحركة', 'stock.clamped': 'سُجّلت الحركة: الكمية المصروفة أكبر من الرصيد فصار الرصيد صفراً', 'stock.balance': 'الرصيد بعدها', 'stock.export': 'تصدير CSV', 'stock.alertHint': '{n} صنف تحت الحد الأدنى — الكميات المقترحة للطلب ظاهرة في الجدول.',
   },
   en: {
     'stock.sub': 'Raw material and hardware levels and movements',
@@ -37,6 +37,6 @@ export const MESSAGES: Messages = {
     'stock.noMatchTitle': 'No matching items', 'stock.noMatchText': 'Change the tab or filters.',
     'stock.err.name': 'Item name and unit are required', 'stock.err.num': 'Quantities and cost cannot be negative',
     'stock.err.qty': 'Enter a valid quantity', 'stock.err.over': 'Issued quantity exceeds available balance',
-    'stock.moved': 'Movement recorded', 'stock.alertHint': '{n} item(s) below minimum — suggested order quantities are shown in the table.',
+    'stock.moved': 'Movement recorded', 'stock.clamped': 'Movement recorded: the issued quantity exceeded the balance, so the balance is now zero', 'stock.balance': 'Balance after', 'stock.export': 'Export CSV', 'stock.alertHint': '{n} item(s) below minimum — suggested order quantities are shown in the table.',
   },
 };

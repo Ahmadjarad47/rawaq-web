@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, OnInit, inject, input, output, sign
 import { MatPaginator } from '@angular/material/paginator';
 import { MatSort } from '@angular/material/sort';
 import { I18n } from '../../../core/i18n/i18n.service';
+import { DATA_MODE } from '../../../data/data.config';
 import { StockItem, StockMove } from '../../../domain/stock/stock';
 import { Empty, FDatePipe, MATERIAL_UI, Modal, Pill, PillKind, TPipe, tableSource } from '../../../shared/ui';
 import { StockFacade } from './stock.facade';
@@ -28,6 +29,10 @@ import { StockFacade } from './stock.facade';
             <th mat-header-cell *matHeaderCellDef mat-sort-header class="num">{{ 'common.qty' | t }}</th>
             <td mat-cell *matCellDef="let m" class="num mono">{{ m.kind === 'in' ? '+' : m.kind === 'out' ? '−' : '=' }}{{ m.qty }} {{ item().unit }}</td>
           </ng-container>
+          <ng-container matColumnDef="balance">
+            <th mat-header-cell *matHeaderCellDef class="num">{{ 'stock.balance' | t }}</th>
+            <td mat-cell *matCellDef="let m" class="num mono">{{ m.balanceAfter ?? '—' }}</td>
+          </ng-container>
           <ng-container matColumnDef="ref">
             <th mat-header-cell *matHeaderCellDef mat-sort-header>{{ 'stock.ref' | t }}</th>
             <td mat-cell *matCellDef="let m" class="mono">{{ m.ref || '—' }}</td>
@@ -50,14 +55,13 @@ export class StockHistoryModal implements OnInit {
   readonly item = input.required<StockItem>();
   readonly closed = output<void>();
   protected readonly moves = signal<StockMove[]>([]);
-  protected readonly cols = ['date', 'kind', 'qty', 'ref', 'note'];
+  protected readonly cols = DATA_MODE === 'http' ? ['date', 'kind', 'qty', 'balance', 'ref', 'note'] : ['date', 'kind', 'qty', 'ref', 'note'];
   private readonly sort = viewChild(MatSort);
   private readonly pager = viewChild(MatPaginator);
   protected readonly ds = tableSource(this.moves, { sort: this.sort, paginator: this.pager });
 
   async ngOnInit(): Promise<void> {
-    const all = await this.facade.listMoves();
-    this.moves.set(all.filter((m) => m.itemId === this.item().id).sort((a, b) => b.date.localeCompare(a.date)));
+    this.moves.set(await this.facade.listMoves(this.item().id));
   }
   protected kindOf(m: StockMove): PillKind { return m.kind === 'in' ? 'ok' : m.kind === 'out' ? 'warn' : 'info'; }
 }

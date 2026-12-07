@@ -1,7 +1,7 @@
 <div class="stack">
   <app-page-head [title]="'nav.contacts' | t" [sub]="'contacts.sub' | t">
-    <button matButton="outlined" type="button" (click)="exportCsv()" [disabled]="!list().length">{{ 'contacts.export' | t }}</button>
-    <button matButton="filled" type="button" (click)="openNew()"><mat-icon svgIcon="plus" /> {{ 'contacts.new' | t }}</button>
+    @if (can('contacts.export')) { <button matButton="outlined" type="button" (click)="exportCsv()" [disabled]="!list().length">{{ 'contacts.export' | t }}</button> }
+    @if (can('contacts.create')) { <button matButton="filled" type="button" (click)="openNew()"><mat-icon svgIcon="plus" /> {{ 'contacts.new' | t }}</button> }
   </app-page-head>
 
   <div class="toolbar">
@@ -15,7 +15,7 @@
 
   @if (!all().length) {
     <div class="page"><app-empty icon="contacts" [title]="'contacts.emptyTitle' | t" [text]="'contacts.emptyText' | t">
-      <button matButton="filled" type="button" (click)="openNew()">{{ 'contacts.new' | t }}</button>
+      @if (can('contacts.create')) { <button matButton="filled" type="button" (click)="openNew()">{{ 'contacts.new' | t }}</button> }
     </app-empty></div>
   } @else if (!list().length) {
     <div class="page"><app-empty icon="search" [title]="'contacts.noMatchTitle' | t" [text]="'contacts.noMatchText' | t" /></div>
@@ -37,8 +37,8 @@
             <a matButton="outlined" [href]="telHref(c.phone)">{{ 'contacts.call' | t }}</a>
             <a matButton="outlined" class="wa" [href]="waHref(c.phone)" target="_blank" rel="noopener noreferrer">{{ 'contacts.whatsapp' | t }}</a>
             <span class="grow"></span>
-            <button matButton="text" type="button" (click)="openEdit(c)">{{ 'common.edit' | t }}</button>
-            <button matButton="text" class="danger" type="button" (click)="remove(c)">{{ 'common.delete' | t }}</button>
+            @if (can('contacts.edit')) { <button matButton="text" type="button" (click)="openEdit(c)">{{ 'common.edit' | t }}</button> }
+            @if (can('contacts.delete')) { <button matButton="text" class="danger" type="button" (click)="remove(c)">{{ 'common.delete' | t }}</button> }
           </div>
         </mat-card>
       }

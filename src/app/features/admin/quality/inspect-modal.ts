@@ -20,7 +20,7 @@ import { ChecklistItem, Inspection, OUTCOMES, Outcome, checklistFor, countDefect
     .it small { color: var(--mut); margin-inline-start: auto; }
   `,
   template: `
-    <app-modal [wide]="true" [heading]="'quality.inspectTitle' | t: { id: orderId() }" (closed)="closeInspect()">
+    <app-modal [wide]="true" [heading]="'quality.inspectTitle' | t: { id: orderNo() || orderId() }" (closed)="closeInspect()">
       @if (door(); as d) {
         <div class="row"><button matButton="outlined" type="button" (click)="view3d.set(d)"><mat-icon svgIcon="cube" /> {{ 'door3d.view' | t }}</button></div>
       }
@@ -52,7 +52,7 @@ import { ChecklistItem, Inspection, OUTCOMES, Outcome, checklistFor, countDefect
       @if (effective() === 'pass' && defects() > 0) { <app-alert kind="bad">{{ 'quality.passWithDefects' | t }}</app-alert> }
       <ng-container foot>
         <button matButton="text" type="button" (click)="closed.emit()">{{ 'common.cancel' | t }}</button>
-        <button matButton="filled" type="button" [disabled]="effective() === 'pass' && defects() > 0 || !inspector().trim()" (click)="submit()">{{ 'quality.submit' | t }}</button>
+        <button matButton="filled" type="button" [disabled]="busy() || effective() === 'pass' && defects() > 0 || !inspector().trim()" (click)="submit()">{{ 'quality.submit' | t }}</button>
       </ng-container>
     </app-modal>
     @if (view3d(); as r) {
@@ -61,6 +61,12 @@ import { ChecklistItem, Inspection, OUTCOMES, Outcome, checklistFor, countDefect
 })
 export class InspectModal implements OnInit {
   readonly orderId = input.required<string>();
+  /** the order's human number for the title */
+  readonly orderNo = input('');
+  /** http: the checklist the server built for this order (null = derive it from the door types) */
+  readonly checklist = input<ChecklistItem[] | null>(null);
+  /** an inspection is being recorded */
+  readonly busy = input(false);
   readonly doorTypes = input.required<DoorType[]>();
   /** the order's main door for the optional "view door in 3D" button */
   readonly door = input<Door3dRequest | null>(null);
@@ -73,7 +79,7 @@ export class InspectModal implements OnInit {
   protected readonly passes = signal<Record<string, boolean>>({});
   protected readonly notes = signal<Record<string, string>>({});
   protected readonly outcome = signal<Outcome | null>(null);
-  protected readonly items = computed<ChecklistItem[]>(() => checklistFor(this.doorTypes()));
+  protected readonly items = computed<ChecklistItem[]>(() => this.checklist() ?? checklistFor(this.doorTypes()));
   private readonly results = computed(() => this.items().map((i) => ({ itemId: i.id, pass: this.passes()[i.id] !== false, note: this.notes()[i.id] })));
   protected readonly defects = computed(() => countDefects(this.results()));
   protected readonly effective = computed<Outcome>(() => this.outcome() ?? suggestOutcome(this.results()));

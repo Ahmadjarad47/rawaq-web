@@ -46,11 +46,11 @@
           <table mat-table [dataSource]="ds" matSort>
             <ng-container matColumnDef="order">
               <th mat-header-cell *matHeaderCellDef mat-sort-header>{{ 'production.order' | t }}</th>
-              <td mat-cell *matCellDef="let r" class="mono"><b>{{ r.orderId }}</b><br /><small class="muted">{{ 'stage.' + (r.stage === 0 ? 'measure' : 'production') | t }}</small></td>
+              <td mat-cell *matCellDef="let r" class="mono"><b>{{ orderLabel(r.orderId, r.orderNo) }}</b><br /><small class="muted">{{ 'stage.' + (r.stage === 0 ? 'measure' : 'production') | t }}</small></td>
             </ng-container>
             <ng-container matColumnDef="customer">
               <th mat-header-cell *matHeaderCellDef mat-sort-header>{{ 'production.customer' | t }}</th>
-              <td mat-cell *matCellDef="let r">{{ customer(r.orderId) }}</td>
+              <td mat-cell *matCellDef="let r">{{ customer(r.orderId, r.customerName) }}</td>
             </ng-container>
             <ng-container matColumnDef="doors">
               <th mat-header-cell *matHeaderCellDef mat-sort-header class="num">{{ 'production.doors' | t }}</th>
@@ -75,7 +75,7 @@
             <ng-container matColumnDef="actions">
               <th mat-header-cell *matHeaderCellDef>{{ 'common.actions' | t }}</th>
               <td mat-cell *matCellDef="let r">
-                @if (r.stage === 0) { <button matButton="filled" type="button" (click)="start(r.orderId)">{{ 'production.start' | t }}</button> }
+                @if (r.stage === 0) { @if (can('orders.edit')) { <button matButton="filled" type="button" (click)="start(r.orderId)">{{ 'production.start' | t }}</button> } }
               </td>
             </ng-container>
             <tr mat-header-row *matHeaderRowDef="cols"></tr>
@@ -87,14 +87,14 @@
     </section>
 
     <mat-card appearance="outlined" class="page">
-      <h2>{{ 'production.stations' | t }}</h2>
+      <div class="row"><h2 class="grow">{{ 'production.stations' | t }}</h2>@if (can('production.create')) { <button matButton="outlined" type="button" (click)="newStation()">{{ 'production.addStation' | t }}</button> }</div>
       <ul class="acts">
         @for (s of prod.stations(); track s.id) {
           <li class="station">
             <div class="row">
               <b class="grow">{{ stationName(s) }}</b>
               <app-pill [kind]="s.active ? 'ok' : 'neutral'">{{ (s.active ? 'common.active' : 'common.inactive') | t }}</app-pill>
-              <button matButton="outlined" type="button" (click)="editing.set(s)">{{ 'common.edit' | t }}</button>
+              @if (can('production.edit')) { <button matButton="outlined" type="button" (click)="editing.set(s)">{{ 'common.edit' | t }}</button> }
             </div>
             <small>{{ 'production.kind.' + s.kind | t }} · {{ s.doorsPerDay }} {{ 'production.doorsDay' | t }}</small>
           </li>
@@ -105,5 +105,5 @@
 </div>
 
 @if (editing(); as st) {
-  <app-station-editor [station]="st" (saved)="saveStation($event)" (closed)="editing.set(null)" />
+  <app-station-editor [station]="st" [isNew]="st.version === undefined && !prod.byId(st.id)" (saved)="saveStation($event)" (removed)="removeStation(st)" (closed)="editing.set(null)" />
 }

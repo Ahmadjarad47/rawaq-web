@@ -48,6 +48,7 @@
       @if (q.city) { <dt>{{ 'common.city' | t }}</dt><dd>{{ q.city }}</dd> }
       @if (q.eta) { <dt>{{ 'quotes.col.eta' | t }}</dt><dd>{{ q.eta | fdate }}</dd> }
       @if (q.notes) { <dt>{{ 'common.notes' | t }}</dt><dd>{{ q.notes }}</dd> }
+      @if (q.orderId) { <dt>{{ 'quotes.order' | t }}</dt><dd><a class="mono" routerLink="/admin/orders" [queryParams]="{ open: q.orderId }">{{ q.orderNo ?? q.orderId }}</a></dd> }
     </dl>
     @if (detailLoading()) {
       <p class="muted" role="status">{{ 'quotes.loading' | t }}</p>
@@ -70,10 +71,10 @@
     <div foot>
       <a matButton="outlined" [href]="'tel:' + q.phone">{{ 'quotes.call' | t }}</a>
       <a matButton="outlined" [href]="'https://wa.me/' + digits(q.phone)" target="_blank" rel="noopener">{{ 'quotes.whatsapp' | t }}</a>
-      @if (canDelete(q)) { <button matButton="outlined" class="danger" type="button" [disabled]="busy()" (click)="remove(q)">{{ 'common.delete' | t }}</button> }
-      @if (q.status === 'new' || (http && q.status === 'lost')) { <button matButton="outlined" type="button" [disabled]="busy()" (click)="setStatus(q, 'contacted')">{{ 'quotes.markContacted' | t }}</button> }
-      @if (q.status !== 'lost' && q.status !== 'converted') { <button matButton="outlined" class="danger" type="button" [disabled]="busy()" (click)="setStatus(q, 'lost')">{{ 'quotes.markLost' | t }}</button> }
-      @if (q.status !== 'converted' && q.lines.length) { <button matButton="filled" type="button" [disabled]="busy() || detailLoading()" (click)="convert(q)">{{ 'quotes.convert' | t }}</button> }
+      @if (canDelete(q)) { @if (can('quotes.delete')) { <button matButton="outlined" class="danger" type="button" [disabled]="busy()" (click)="remove(q)">{{ 'common.delete' | t }}</button> } }
+      @if (q.status === 'new' || (http && q.status === 'lost')) { @if (can('quotes.edit')) { <button matButton="outlined" type="button" [disabled]="busy()" (click)="setStatus(q, 'contacted')">{{ 'quotes.markContacted' | t }}</button> } }
+      @if (q.status !== 'lost' && q.status !== 'converted') { @if (can('quotes.edit')) { <button matButton="outlined" class="danger" type="button" [disabled]="busy()" (click)="setStatus(q, 'lost')">{{ 'quotes.markLost' | t }}</button> } }
+      @if (q.status !== 'converted' && q.lines.length) { @if (can('orders.create')) { <button matButton="filled" type="button" [disabled]="busy() || detailLoading()" (click)="convert(q)">{{ 'quotes.convert' | t }}</button> } }
     </div>
   </app-modal>
 }

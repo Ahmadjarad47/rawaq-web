@@ -1,5 +1,7 @@
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, input, output, signal } from '@angular/core';
 import { I18n } from '../../../core/i18n/i18n.service';
+import { DATA_MODE } from '../../../data/data.config';
+import { orderNo } from '../../../domain/orders/order';
 import { IsoDate, newId, today } from '../../../domain/shared/dates';
 import { Voucher, VoucherLine } from '../../../domain/vouchers/voucher';
 import { normalizeLines, voucherShortages } from '../../../domain/vouchers/voucher-rules';
@@ -23,14 +25,14 @@ export interface VoucherDraft { voucher: Voucher; issue: boolean; }
     <app-modal [wide]="true" [heading]="(voucher() ? 'vouchers.edit' : 'vouchers.new') | t" (closed)="cancel.emit()">
       <form class="grid2" id="voucher-form" (submit)="$event.preventDefault()">
         <mat-form-field><mat-label>{{ 'vouchers.no' | t }}</mat-label>
-          <input matInput [value]="no()" readonly dir="ltr" /></mat-form-field>
+          <input matInput [value]="no()" readonly dir="ltr" [placeholder]="'vouchers.autoNo' | t" /></mat-form-field>
         <mat-form-field><mat-label>{{ 'common.date' | t }}</mat-label>
           <input matInput [matDatepicker]="dp" [value]="dateObj()" (dateChange)="setDate($event.value)" />
           <mat-datepicker-toggle matIconSuffix [for]="dp" /><mat-datepicker #dp /></mat-form-field>
         <mat-form-field class="span2"><mat-label>{{ 'vouchers.order' | t }}</mat-label>
           <mat-select [value]="orderId()" (selectionChange)="orderId.set($event.value)">
             <mat-option value="">{{ 'vouchers.noOrder' | t }}</mat-option>
-            @for (o of orderOpts(); track o.id) { <mat-option [value]="o.id">{{ o.id }} — {{ o.site }}</mat-option> }
+            @for (o of orderOpts(); track o.id) { <mat-option [value]="o.id">{{ orderNo(o) }} — {{ o.site }}</mat-option> }
           </mat-select></mat-form-field>
         <div class="field span2"><span class="lbl">{{ 'vouchers.lines' | t }}</span>
           <div class="lines">
@@ -57,6 +59,7 @@ export interface VoucherDraft { voucher: Voucher; issue: boolean; }
           <input matInput [value]="note()" (input)="note.set($any($event.target).value)" /></mat-form-field>
         @if (error()) { <app-alert kind="bad" class="span2">{{ error() }}</app-alert> }
         @for (s of shortLines(); track s) { <app-alert kind="bad" class="span2">{{ s }}</app-alert> }
+        @for (s of serverShort(); track s) { <app-alert kind="bad" class="span2">{{ s }}</app-alert> }
       </form>
       <ng-container foot>
         <button matButton="text" type="button" (click)="cancel.emit()">{{ 'common.cancel' | t }}</button>
@@ -71,6 +74,8 @@ export class VoucherForm implements OnInit {
   private readonly orders = inject(OrdersFacade);
   private readonly vouchers = inject(VouchersFacade);
   readonly voucher = input<Voucher | null>(null);
+  /** the server's short list of a refused save+issue (http) */
+  readonly serverShort = input<string[]>([]);
   readonly saved = output<VoucherDraft>();
   readonly cancel = output<void>();
 
@@ -91,7 +96,8 @@ export class VoucherForm implements OnInit {
 
   ngOnInit(): void {
     const v = this.voucher();
-    this.no.set(v?.no ?? this.vouchers.nextNo());
+    // http: the server numbers a new voucher (ISS-NNNN) when it is created
+    this.no.set(v?.no ?? (DATA_MODE === 'http' ? '' : this.vouchers.nextNo()));
     if (v) {
       this.date.set(v.date); this.orderId.set(v.orderId ?? ''); this.note.set(v.note ?? '');
       this.lines.set(v.lines.map((l) => ({ ...l, key: newId('l') })));
@@ -101,6 +107,7 @@ export class VoucherForm implements OnInit {
   protected setDate(d: Date | null): void {
     this.date.set((d ? `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` : '') as IsoDate);
   }
+  protected readonly orderNo = orderNo;
   protected avail(id: string) { return this.stock.byId(id); }
   protected addLine(): void { this.lines.update((l) => [...l, { itemId: '', qty: 0, key: newId('l') }]); }
   protected removeLine(i: number): void { this.lines.update((l) => l.filter((_, x) => x !== i)); }
@@ -123,7 +130,7 @@ export class VoucherForm implements OnInit {
     const v = this.voucher();
     this.saved.emit({
       issue,
-      voucher: { id: v?.id ?? newId('v'), no: this.no(), orderId: this.orderId() || undefined, date: this.date(), lines, status: 'draft', note: this.note().trim() || undefined },
+      voucher: { ...v, id: v?.id ?? newId('v'), no: this.no(), orderId: this.orderId() || undefined, date: this.date(), lines, status: 'draft', note: this.note().trim() || undefined },
     });
   }
 }

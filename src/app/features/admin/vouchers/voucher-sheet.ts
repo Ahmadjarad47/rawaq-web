@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, ViewEncapsulation, computed, inject, input, output } from '@angular/core';
 import { I18n } from '../../../core/i18n/i18n.service';
+import { orderNo } from '../../../domain/orders/order';
 import { Voucher } from '../../../domain/vouchers/voucher';
 import { voucherQty } from '../../../domain/vouchers/voucher-rules';
 import { FDatePipe, MATERIAL_UI, Modal, TPipe } from '../../../shared/ui';
@@ -42,7 +43,7 @@ import { StockFacade } from '../stock/stock.facade';
           <thead><tr><th>#</th><th>{{ 'vouchers.item' | t }}</th><th class="num">{{ 'common.qty' | t }}</th></tr></thead>
           <tbody>
             @for (l of voucher().lines; track l.itemId; let i = $index) {
-              <tr><td>{{ i + 1 }}</td><td>{{ itemName(l.itemId) }}</td><td class="num mono">{{ l.qty }} {{ itemUnit(l.itemId) }}</td></tr>
+              <tr><td>{{ i + 1 }}</td><td>{{ l.itemName || itemName(l.itemId) }}</td><td class="num mono">{{ l.qty }} {{ l.unit || itemUnit(l.itemId) }}</td></tr>
             }
           </tbody>
           <tfoot><tr><th colspan="2">{{ 'vouchers.totalQty' | t }}</th><th class="num mono">{{ total() }}</th></tr></tfoot>
@@ -64,7 +65,7 @@ export class VoucherSheet {
   protected readonly total = computed(() => voucherQty(this.voucher()));
   protected readonly orderLabel = computed(() => {
     const o = this.orders.byId(this.voucher().orderId);
-    return o ? `${o.id} — ${o.site}` : this.voucher().orderId ?? '—';
+    return o ? `${orderNo(o)} — ${o.site}` : this.voucher().orderNo ?? this.voucher().orderId ?? '—';
   });
   protected itemName(id: string): string { return this.stock.byId(id)?.name ?? id; }
   protected itemUnit(id: string): string { return this.stock.byId(id)?.unit ?? ''; }

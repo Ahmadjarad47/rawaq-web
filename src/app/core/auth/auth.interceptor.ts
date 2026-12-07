@@ -6,6 +6,7 @@ import { catchError, firstValueFrom, from, switchMap, throwError } from 'rxjs';
 import { API_BASE_URL } from '../../data/http/api-client';
 import { TokenStore } from './token-store';
 
+const CHANGE_PASSWORD_URL = '/admin/change-password';
 const isApi = (url: string): boolean => url.includes('/api/v1/');
 /** no Bearer (and no refresh-on-401) for sign-in, refresh and the anonymous public API */
 const isAnonymous = (url: string): boolean => /\/api\/v1\/(auth\/(login|refresh)(\?|$)|public\/)/.test(url);
@@ -37,6 +38,8 @@ export class TokenRefresher {
   }
 }
 
+const isPasswordChangeRequired = (err: HttpErrorResponse): boolean => (err.error as { code?: string } | null)?.code === 'Auth.PasswordChangeRequired';
+
 const withToken = (req: HttpRequest<unknown>, t: string | null): HttpRequest<unknown> =>
   t ? req.clone({ setHeaders: { Authorization: `Bearer ${t}` } }) : req;
 
@@ -45,8 +48,14 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
   if (!isPlatformBrowser(inject(PLATFORM_ID)) || !isApi(req.url) || isAnonymous(req.url)) return next(req);
   const tokens = inject(TokenStore);
   const refresher = inject(TokenRefresher);
+  const router = inject(Router);
   return next(withToken(req, tokens.token())).pipe(
     catchError((err: unknown) => {
+      // the account must pick a new password first: every API route answers 403 until then, send the user to that screen
+      if (err instanceof HttpErrorResponse && err.status === 403 && isPasswordChangeRequired(err)) {
+        if (!(router.url ?? '').startsWith(CHANGE_PASSWORD_URL)) void router.navigate([CHANGE_PASSWORD_URL]);
+        return throwError(() => err);
+      }
       if (!(err instanceof HttpErrorResponse) || err.status !== 401) return throwError(() => err);
       return from(refresher.refresh()).pipe(
         switchMap((t) => (t ? next(withToken(req, t)) : throwError(() => err))),

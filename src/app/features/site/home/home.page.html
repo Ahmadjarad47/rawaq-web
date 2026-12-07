@@ -1,8 +1,10 @@
 <!-- Landing page: eight short sections, alternating night / linen. One idea each, large images, hairlines instead of boxes. -->
 
 <!-- 01 · HERO -->
+<!-- full-screen door photo under a flat veil; copy sits at the bottom-start, in the dark half of the picture -->
 <section class="hero night" aria-labelledby="hero-title">
-  <div class="container hero-grid">
+  <div class="hero-bg" aria-hidden="true"><app-media key="hero-2" [eager]="true" sizes="100vw" /></div>
+  <div class="container hero-in">
     <div class="hero-text">
       <p class="tagline">{{ 'home.hero.tagline' | t }}</p>
       <h1 class="wordmark" id="hero-title">{{ 'brand.name' | t }}</h1>
@@ -12,9 +14,6 @@
         <a class="btn lg" routerLink="/doors">{{ 'site.cta.browse' | t }}</a>
       </div>
     </div>
-    <figure class="hero-img">
-      <app-media key="gallery" [eager]="true" sizes="(min-width: 900px) 52vw, 100vw" />
-    </figure>
     <ul class="hero-facts">
       @for (f of heroFacts; track f) { <li>{{ f | t }}</li> }
     </ul>

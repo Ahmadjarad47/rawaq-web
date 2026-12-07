@@ -103,15 +103,9 @@ export class BomsHttpRepository extends ByProductRepository<Bom, BomDto> {
   protected fromDto(d: BomDto): Bom { return bomFromDto(d); }
   protected toBody(b: Bom): unknown { return bomToBody(b); }
   protected productIdOf(id: string): string { return productIdOfBom(id); }
-  /** GET /boms is headers only: the lines come from GET /boms/{productId} (skipped for empty headers) */
+  /** one call: `GET /boms?include=lines` answers every BOM with its lines (no per-BOM GET) */
   protected async fetchAll(): Promise<Bom[]> {
-    const heads = await this.api.get<BomSummaryDto[]>('/boms');
-    return Promise.all(heads.map(async (h) => {
-      this.remember(h.productId, h.version);
-      if (!h.lineCount) return bomFromDto(h);
-      const r = await this.api.request<BomDto>('GET', `/boms/${encodeURIComponent(h.productId)}`);
-      this.remember(h.productId, r.body.version ?? r.etag);
-      return bomFromDto(r.body);
-    }));
+    const rows = await this.api.get<BomSummaryDto[]>('/boms', { include: 'lines' });
+    return rows.map((h) => { this.remember(h.productId, h.version); return bomFromDto(h); });
   }
 }

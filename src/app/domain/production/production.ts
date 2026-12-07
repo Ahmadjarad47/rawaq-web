@@ -3,14 +3,18 @@ import { Order, doorCount, isActive } from '../orders/order';
 
 export type StationKind = 'cutting' | 'assembly' | 'finishing' | 'packing';
 export const STATION_KINDS: StationKind[] = ['cutting', 'assembly', 'finishing', 'packing'];
-export interface Station { id: string; name: string; nameEn?: string; kind: StationKind; doorsPerDay: number; active: boolean; }
+export interface Station {
+  id: string; name: string; nameEn?: string; kind: StationKind; doorsPerDay: number; active: boolean;
+  /** http: display order and the ETag used as If-Match (absent on mock data) */
+  sortOrder?: number; version?: string;
+}
 /** workingDays use JS getDay(): 0 = Sunday … 4 = Thursday (Kuwait weekend is Fri–Sat). */
 export interface ProductionSettings { workingDays: number[]; hoursPerDay: number; }
 export const DEFAULT_SETTINGS: ProductionSettings = { workingDays: [0, 1, 2, 3, 4], hoursPerDay: 8 };
 
 export interface DayLoad { date: IsoDate; planned: number; capacity: number; over: boolean; pct: number; }
 export interface StationLoad { station: Station; days: DayLoad[]; }
-export interface QueueRow { orderId: string; doors: number; dueDate: IsoDate; startDate: IsoDate; etaDate: IsoDate; lateByDays: number; progress: number; stage: number; }
+export interface QueueRow { orderId: string; /** http: the human number and the customer (server rows) */ orderNo?: string; customerName?: string; doors: number; dueDate: IsoDate; startDate: IsoDate; etaDate: IsoDate; lateByDays: number; progress: number; stage: number; }
 
 export const isWorkDay = (iso: IsoDate, s: ProductionSettings = DEFAULT_SETTINGS): boolean =>
   s.workingDays.includes(new Date(iso + 'T00:00:00').getDay());

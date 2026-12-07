@@ -13,7 +13,7 @@
         <table mat-table [dataSource]="ds" matSort>
           <ng-container matColumnDef="customer">
             <th mat-header-cell *matHeaderCellDef mat-sort-header>{{ 'accounting.aging.customer' | t }}</th>
-            <td mat-cell *matCellDef="let r"><b>{{ name(r.customerId) }}</b></td>
+            <td mat-cell *matCellDef="let r"><b>{{ name(r) }}</b></td>
             <td mat-footer-cell *matFooterCellDef><b>{{ 'accounting.aging.total' | t }}</b></td>
           </ng-container>
           <ng-container matColumnDef="b30">
