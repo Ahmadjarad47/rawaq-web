@@ -19,7 +19,8 @@ export class OrderLookup {
   private readonly products = inject(ProductsFacade);
   load(): Promise<unknown> { return Promise.all([this.customers.load(), this.products.load()]); }
   customerName = (id: string): string => this.customers.byId(id)?.name ?? '—';
-  orderCustomer = (o: Order): string => this.customerName(o.customerId);
+  /** the customers store first; the order's own (server) customer name when that customer is not loaded */
+  orderCustomer = (o: Order): string => this.customers.byId(o.customerId)?.name ?? o.customerName ?? '—';
   productName(id: string): string {
     const p = this.products.byId(id);
     return p ? this.i18n.pick(p.name, p.nameEn) : '—';

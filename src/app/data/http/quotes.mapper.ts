@@ -19,8 +19,8 @@ export interface PublicQuoteDto {
   id: string; no: string; status: QuoteStatus; source: 'configurator' | 'contact'; total: number; eta?: string | null; createdAt: string; lines: QuoteLineDto[];
 }
 export interface QuoteCountsDto { all: number; new: number; contacted: number; converted: number; lost: number; openValue: number }
-/** POST /quotes/{id}/convert (backend part 06) */
-export interface ConvertDto { quoteId?: string; quoteNo?: string; orderId: string; orderNo: string; customerId?: string; customerCreated?: boolean; quoteVersion?: number | string }
+/** POST /quotes/{id}/convert (200 + the quote's new ETag): the order the quote became, the customer it was matched with (or created by phone) and the quote's new version */
+export interface ConvertDto { quoteId: string; quoteNo: string; orderId: string; orderNo: string; customerId: string; customerCreated: boolean; quoteVersion: number | string }
 
 export function quoteLineFromDto(d: QuoteLineDto): QuoteLine {
   return {

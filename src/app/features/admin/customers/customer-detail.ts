@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, input, output } f
 import { Router } from '@angular/router';
 import { FDatePipe, KwdPipe, MATERIAL_UI, Modal, Pill, TPipe } from '../../../shared/ui';
 import { Customer } from '../../../domain/customers/customer';
-import { customerStats, orderDue, orderTotal, paymentState, statusKey } from '../../../domain/orders/order';
+import { customerStats, orderDue, orderNo, orderTotal, paymentState, statusKey } from '../../../domain/orders/order';
 import { OrdersFacade } from '../orders/orders.facade';
 import { PAY_KIND, STATUS_KIND } from '../orders/order-ui';
 
@@ -36,7 +36,7 @@ import { PAY_KIND, STATUS_KIND } from '../orders/order-ui';
         } @else {
           <div class="tbl">
             <table mat-table [dataSource]="mine()">
-              <ng-container matColumnDef="id"><th mat-header-cell *matHeaderCellDef class="mono">{{ 'orders.col.id' | t }}</th><td mat-cell *matCellDef="let o" class="mono"><b>{{ o.id }}</b></td></ng-container>
+              <ng-container matColumnDef="id"><th mat-header-cell *matHeaderCellDef class="mono">{{ 'orders.col.id' | t }}</th><td mat-cell *matCellDef="let o" class="mono"><b>{{ no(o) }}</b></td></ng-container>
               <ng-container matColumnDef="site"><th mat-header-cell *matHeaderCellDef>{{ 'orders.col.site' | t }}</th><td mat-cell *matCellDef="let o">{{ o.site }}</td></ng-container>
               <ng-container matColumnDef="due"><th mat-header-cell *matHeaderCellDef>{{ 'orders.col.due' | t }}</th><td mat-cell *matCellDef="let o">{{ o.dueDate | fdate }}</td></ng-container>
               <ng-container matColumnDef="status"><th mat-header-cell *matHeaderCellDef>{{ 'common.status' | t }}</th><td mat-cell *matCellDef="let o"><app-pill [kind]="statusKind[key(o)]">{{ 'status.' + key(o) | t }}</app-pill></td></ng-container>
@@ -70,6 +70,7 @@ export class CustomerDetail {
   protected readonly payKind = PAY_KIND;
   protected readonly mine = computed(() => this.orders.items().filter((o) => o.customerId === this.customer().id).sort((a, b) => b.createdAt.localeCompare(a.createdAt)));
   protected readonly stats = computed(() => this.customer().stats ?? customerStats(this.orders.items(), this.customer().id));
+  protected no = orderNo;
   protected total = orderTotal;
   protected due = orderDue;
   protected pay = paymentState;

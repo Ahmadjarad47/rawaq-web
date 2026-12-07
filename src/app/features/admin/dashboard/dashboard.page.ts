@@ -6,7 +6,7 @@ import { COST_PROFILES } from '../../../data/ports/tokens';
 import { provideAnalyticsStream } from '../../../data/analytics/analytics.providers';
 import { CostProfile, profitStats } from '../../../domain/accounting/accounting';
 import { DOOR_TYPES, DoorType } from '../../../domain/catalog/product';
-import { Order, STAGES, dueWithin, orderDue, overdueOrders, salesBy, stageCounts, statusCounts } from '../../../domain/orders/order';
+import { Order, STAGES, dueWithin, orderDue, orderNo, overdueOrders, salesBy } from '../../../domain/orders/order';
 import { stockLevel } from '../../../domain/stock/stock';
 import { diffDays, today } from '../../../domain/shared/dates';
 import { Empty, FDatePipe, KwdPipe, Pill, TPipe } from '../../../shared/ui';
@@ -62,14 +62,16 @@ export default class DashboardPage {
   protected readonly lateCols = ['id', 'customer', 'due', 'late', 'rem'];
   protected readonly stockLevel = stockLevel;
   protected readonly due = orderDue;
+  protected readonly no = orderNo;
 
   protected readonly ready = computed(() => this.orders.loaded() && this.customers.loaded() && this.products.loaded() && this.stock.loaded() && this.costsLoaded());
   protected readonly sales = this.orders.revenue;
   protected readonly collected = this.orders.collected;
   protected readonly outstanding = computed(() => this.sales() - this.collected());
   protected readonly collectedPct = computed(() => (this.sales() > 0 ? Math.round((this.collected() / this.sales()) * 100) : 0));
-  protected readonly counts = computed(() => statusCounts(this.orders.items()));
-  protected readonly pipeline = computed(() => stageCounts(this.orders.items()));
+  /** http: GET /orders/counts (right whatever is loaded); mock: derived from the list */
+  protected readonly counts = this.orders.statusCounts;
+  protected readonly pipeline = this.orders.stageCounts;
   protected readonly upcoming = computed(() => dueWithin(this.orders.items(), 7));
   protected readonly overdue = computed(() => overdueOrders(this.orders.items()));
   protected readonly profit = computed(() => profitStats(this.orders.items(), this.costs()));

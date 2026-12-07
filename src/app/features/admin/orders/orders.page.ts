@@ -7,10 +7,12 @@ import { MatPaginator } from '@angular/material/paginator';
 import { MatSort } from '@angular/material/sort';
 import { FDatePipe } from '../../../shared/pipes/kwd.pipe';
 import {
-  ORDER_FILTER_KEYS, Order, OrderSort, OrderStatusKey, PaymentState, STAGES, doorCount, filterOrders, isActive, isStatusKey, orderDue, orderTotal,
-  ordersCsv, paymentState, sortOrders, statusCounts, statusKey,
+  ORDER_FILTER_KEYS, Order, OrderSort, OrderStatusKey, PaymentState, STAGES, doorCount, filterOrders, isActive, isStatusKey, orderDue, orderNo, orderTotal,
+  ordersCsv, paymentState, sortOrders, statusKey,
 } from '../../../domain/orders/order';
 import { diffDays, today } from '../../../domain/shared/dates';
+import { DATA_MODE } from '../../../data/data.config';
+import { needsDetail } from '../../../data/http/orders.mapper';
 import { OrdersFacade } from './orders.facade';
 import { OrderLookup, PAY_KIND, STATUS_KIND } from './order-ui';
 import { MESSAGES } from './orders.i18n';
@@ -50,7 +52,9 @@ export default class OrdersPage {
   protected readonly payKind = PAY_KIND;
   protected readonly now = today();
 
-  protected readonly counts = computed(() => statusCounts(this.facade.items()));
+  protected readonly exporting = signal(false);
+  /** http: the server's counters (they stay right whatever is loaded); mock: derived from the list */
+  protected readonly counts = this.facade.statusCounts;
   protected readonly rows = computed(() =>
     sortOrders(filterOrders(this.facade.items(), { status: this.tab(), pay: this.pay(), q: this.q() }, this.lookup.orderCustomer), this.sort()),
   );
@@ -60,7 +64,7 @@ export default class OrdersPage {
   protected readonly ds = tableSource(this.rows, {
     sort: this.matSort, paginator: this.pager,
     accessors: {
-      customer: (o) => this.lookup.orderCustomer(o), due: (o) => o.dueDate, stage: (o) => o.stage, status: (o) => statusKey(o),
+      id: (o) => orderNo(o), customer: (o) => this.lookup.orderCustomer(o), due: (o) => o.dueDate, stage: (o) => o.stage, status: (o) => statusKey(o),
       pay: (o) => paymentState(o), total: (o) => orderTotal(o), rem: (o) => orderDue(o),
     },
   });
@@ -81,6 +85,7 @@ export default class OrdersPage {
 
   protected setQ(e: Event): void { this.q.set((e.target as HTMLInputElement).value); }
 
+  protected no = orderNo;
   protected total = orderTotal;
   protected due = orderDue;
   protected doors = doorCount;
@@ -88,19 +93,34 @@ export default class OrdersPage {
   protected keyOf = (o: Order): OrderStatusKey => statusKey(o);
   protected lateDays = (o: Order): number => (statusKey(o) === 'overdue' ? diffDays(this.now, o.dueDate) : 0);
 
-  protected openOrder(id: string): void { this.openId.set(id); }
+  protected openOrder(id: string): void {
+    this.openId.set(id);
+    // http: the list rows carry no lines/payments and may be stale: read the order (fresh version) when it opens
+    if (DATA_MODE === 'http') this.facade.openDetail(id).catch((e) => { this.toast.show(this.facade.errorText(e)); if (!this.facade.byId(id)) this.openId.set(null); });
+  }
   protected closeOrder(): void {
     this.openId.set(null);
     if (this.open()) this.router.navigate([], { queryParams: { open: null }, queryParamsHandling: 'merge', replaceUrl: true });
   }
-  protected startEdit(o: Order): void { this.openId.set(null); this.editing.set(o); }
+  protected async startEdit(o: Order): Promise<void> {
+    // http: never edit from a list row (a PUT without its lines would delete them): make sure the lines are loaded
+    if (needsDetail(o)) { try { await this.facade.openDetail(o.id); } catch (e) { this.toast.show(this.facade.errorText(e)); return; } }
+    this.openId.set(null); this.editing.set(this.facade.byId(o.id) ?? o);
+  }
 
-  protected exportCsv(): void {
-    const csv = ordersCsv(this.rows(), this.lookup.orderCustomer);
-    const url = URL.createObjectURL(new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8' }));
-    const a = document.createElement('a');
-    a.href = url; a.download = `orders-${this.now}.csv`; a.click();
-    URL.revokeObjectURL(url);
-    this.toast.show(this.i18n.t('common.saved'));
+  /** http: the server's CSV for the same filters/sort (orders.export permission); mock: built from the visible rows */
+  protected async exportCsv(): Promise<void> {
+    if (this.exporting()) return;
+    this.exporting.set(true);
+    try {
+      const csv = DATA_MODE === 'http'
+        ? await this.facade.exportCsv({ status: this.tab(), pay: this.pay(), q: this.q(), sort: this.sort() })
+        : ordersCsv(this.rows(), this.lookup.orderCustomer);
+      const url = URL.createObjectURL(new Blob([csv.startsWith('﻿') ? csv : '﻿' + csv], { type: 'text/csv;charset=utf-8' }));
+      const a = document.createElement('a');
+      a.href = url; a.download = `orders-${this.now}.csv`; a.click();
+      URL.revokeObjectURL(url);
+      this.toast.show(this.i18n.t('common.saved'));
+    } catch (e) { this.toast.show(this.facade.errorText(e)); } finally { this.exporting.set(false); }
   }
 }

@@ -7,7 +7,7 @@ import {
 } from './quotes.mapper';
 
 export type QuoteCounts = QuoteCountsDto;
-export interface Converted { orderId: string; orderNo: string; customerId?: string; customerCreated: boolean; quoteVersion?: string }
+export interface Converted { quoteId: string; quoteNo: string; orderId: string; orderNo: string; customerId: string; customerCreated: boolean; quoteVersion: string }
 
 /** quote endpoints (docs/modules/05-quotes.md): the anonymous submit and the admin queries/commands */
 @Injectable({ providedIn: 'root' })
@@ -36,13 +36,13 @@ export class QuotesApi {
     return r.etag ? { ...out, version: r.etag } : out;
   }
   async remove(q: Quote): Promise<void> { await this.api.delete(`/quotes/${q.id}`, { ifMatch: q.version }); }
-  /** backend part 06: 404 until it is deployed (the caller turns that into a friendly message) */
+  /** POST /quotes/{id}/convert (orders.create, If-Match = the quote's version); errors: 409 Quote.AlreadyConverted, 422 Quote.NoLines / Quote.ProductMissing */
   async convert(q: Quote): Promise<Converted> {
     const r = await this.api.request<ConvertDto>('POST', `/quotes/${q.id}/convert`, { ifMatch: q.version });
     const d = r.body;
     return {
-      orderId: d.orderId, orderNo: d.orderNo, customerId: d.customerId, customerCreated: !!d.customerCreated,
-      quoteVersion: r.etag ?? (d.quoteVersion !== undefined ? String(d.quoteVersion) : undefined),
+      quoteId: d.quoteId, quoteNo: d.quoteNo, orderId: d.orderId, orderNo: d.orderNo, customerId: d.customerId, customerCreated: d.customerCreated,
+      quoteVersion: r.etag ?? String(d.quoteVersion),
     };
   }
 

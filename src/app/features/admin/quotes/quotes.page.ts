@@ -5,6 +5,7 @@ import { I18n } from '../../../core/i18n/i18n.service';
 import { Toast } from '../../../core/toast.service';
 import { ActivityFacade } from '../../../core/activity.facade';
 import { Order, nextOrderId } from '../../../domain/orders/order';
+import { RouterLink } from '@angular/router';
 import { Customer } from '../../../domain/customers/customer';
 import { Quote, QUOTE_STATUSES, QuoteStatus } from '../../../domain/quotes/quote';
 import { addDays, newId, today } from '../../../domain/shared/dates';
@@ -12,8 +13,8 @@ import { CustomersFacade } from '../customers/customers.facade';
 import { OrdersFacade } from '../orders/orders.facade';
 import { QuotesFacade } from '../../site/quotes.facade';
 import { DATA_MODE } from '../../../data/data.config';
-import { ApiError } from '../../../data/http/api-client';
 import { CRM_ERR_MESSAGES, crmErrorText } from '../../../data/http/crm.errors';
+import { ORDER_ERR_MESSAGES } from '../../../data/http/orders.errors';
 import { Alert, Confirm, Empty, FDatePipe, KwdPipe, MATERIAL_UI, Modal, PageHead, Pill, PillKind, TPipe, tableSource } from '../../../shared/ui';
 import { MESSAGES } from './quotes.i18n';
 import { Door3dModal } from '../shared/door-3d-modal';
@@ -25,7 +26,7 @@ const KIND: Record<QuoteStatus, PillKind> = { new: 'info', contacted: 'warn', co
 
 @Component({
   selector: 'app-quotes-page',
-  imports: [Alert, Empty, FDatePipe, KwdPipe, Modal, PageHead, Pill, TPipe, Door3dModal, ...MATERIAL_UI],
+  imports: [Alert, Empty, FDatePipe, KwdPipe, Modal, PageHead, Pill, RouterLink, TPipe, Door3dModal, ...MATERIAL_UI],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './quotes.page.html',
   styles: `.filters { max-inline-size: 100%; overflow-x: auto; } .filters b { margin-inline-start: .4rem; }`,
@@ -64,6 +65,7 @@ export default class QuotesPage {
   constructor() {
     inject(I18n).add(MESSAGES);
     inject(I18n).add(CRM_ERR_MESSAGES);
+    inject(I18n).add(ORDER_ERR_MESSAGES);
     registerDoor3dI18n();
     void this.facade.load(); void this.orders.load(); void this.customers.load();
   }
@@ -109,13 +111,12 @@ export default class QuotesPage {
     this.busy.set(true);
     try {
       const r = await this.facade.convert(q.id);
+      // the new order (and the customer, when the phone was new) exist on the server only: bring them into the stores
+      await Promise.all([this.orders.refresh(), r.customerCreated ? this.customers.refresh() : Promise.resolve()]).catch(() => undefined);
       this.toast.show(this.i18n.t('quotes.converted', { id: r.orderNo }));
       this.openId.set(null);
     } catch (e) {
-      // the convert endpoint ships with backend part 06: a 404/405 on the route (no problem code) = not deployed yet
-      const a = ApiError.from(e);
-      const missing = (a.status === 404 || a.status === 405) && !a.code.includes('.NotFound') && !a.code.startsWith('Quote.');
-      this.toast.show(missing ? this.i18n.t('quotes.err.convertMissing') : crmErrorText(e, this.i18n));
+      this.toast.show(crmErrorText(e, this.i18n));
     } finally { this.busy.set(false); }
   }
 

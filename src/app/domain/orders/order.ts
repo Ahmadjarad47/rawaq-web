@@ -8,10 +8,22 @@ export const ORDER_STATUSES: OrderStatus[] = ['pending', 'in_progress', 'complet
 export const STAGES = ['measure', 'production', 'quality', 'ready', 'delivered', 'installed'] as const;
 export type Stage = (typeof STAGES)[number];
 
-export interface OrderItem { productId: string; qty: number; unitPrice: number; color?: string; width?: number; height?: number; }
-export interface Payment { amount: number; date: IsoDate; method?: 'cash' | 'knet' | 'transfer' | 'cheque'; note?: string; }
+export interface OrderItem { /** http: the server line id (kept on edit; lines missing from a PUT are removed) */ id?: string; productId: string; qty: number; unitPrice: number; color?: string; width?: number; height?: number; }
+export interface Payment { /** http: the server payment id (removal is by id) */ id?: string; amount: number; date: IsoDate; method?: 'cash' | 'knet' | 'transfer' | 'cheque'; note?: string; }
+/** totals the server computed (list rows carry no lines, so they come from here); mock orders derive them from items/payments */
+export interface OrderServerTotals { total: number; paid: number; due: number; doorCount: number; paymentState: PaymentState; lateDays: number; }
 export interface Order {
   id: string;
+  /** human number `ORD-2026-00001` (the server's `no`; the mock uses the id): show this, never the uuid */
+  no?: string;
+  /** http: opaque concurrency token (ETag) for If-Match */
+  version?: string;
+  /** http: denormalised by the server (the customers store may not hold the customer yet) */
+  customerName?: string;
+  customerPhone?: string;
+  /** http: the quote this order was converted from */
+  quote?: { id: string; no: string };
+  server?: OrderServerTotals;
   customerId: string;
   site: string;
   items: OrderItem[];
@@ -23,12 +35,14 @@ export interface Order {
   notes?: string;
 }
 
-export const orderTotal = (o: Order): number => o.items.reduce((s, i) => s + i.qty * i.unitPrice, 0);
-export const orderPaid = (o: Order): number => o.payments.reduce((s, p) => s + p.amount, 0);
-export const orderDue = (o: Order): number => orderTotal(o) - orderPaid(o);
-export const doorCount = (o: Order): number => o.items.reduce((s, i) => s + i.qty, 0);
+/** what to display for an order: the server number, or the id (mock) */
+export const orderNo = (o: Pick<Order, 'id' | 'no'>): string => o.no ?? o.id;
+export const orderTotal = (o: Order): number => o.server?.total ?? o.items.reduce((s, i) => s + i.qty * i.unitPrice, 0);
+export const orderPaid = (o: Order): number => o.server?.paid ?? o.payments.reduce((s, p) => s + p.amount, 0);
+export const orderDue = (o: Order): number => o.server?.due ?? orderTotal(o) - orderPaid(o);
+export const doorCount = (o: Order): number => o.server?.doorCount ?? o.items.reduce((s, i) => s + i.qty, 0);
 export const paymentState = (o: Order): PaymentState =>
-  orderPaid(o) <= 0 ? 'unpaid' : orderPaid(o) >= orderTotal(o) ? 'paid' : 'partial';
+  o.server?.paymentState ?? (orderPaid(o) <= 0 ? 'unpaid' : orderPaid(o) >= orderTotal(o) ? 'paid' : 'partial');
 export const isActive = (o: Order): boolean => o.status === 'pending' || o.status === 'in_progress';
 export const isLate = (o: Order, now: IsoDate = today()): boolean => isActive(o) && o.dueDate < now;
 export const statusKey = (o: Order, now?: IsoDate): OrderStatusKey => (isLate(o, now) ? 'overdue' : o.status);
@@ -53,7 +67,7 @@ export const isStatusKey = (v: unknown): v is OrderStatusKey | 'all' => ORDER_FI
 /** Free-text match on order id, customer name (via `nameOf`) and site. */
 export const matchesQuery = (o: Order, q: string, nameOf: (o: Order) => string): boolean => {
   const s = q.trim().toLowerCase();
-  return !s || [o.id, nameOf(o), o.site].some((x) => (x ?? '').toLowerCase().includes(s));
+  return !s || [o.id, o.no ?? '', nameOf(o), o.site].some((x) => (x ?? '').toLowerCase().includes(s));
 };
 export const filterOrders = (orders: Order[], f: OrderFilter, nameOf: (o: Order) => string, now?: IsoDate): Order[] =>
   orders.filter(
@@ -65,9 +79,9 @@ export const filterOrders = (orders: Order[], f: OrderFilter, nameOf: (o: Order)
 export const sortOrders = (orders: Order[], by: OrderSort): Order[] => {
   const l = [...orders];
   switch (by) {
-    case 'due': return l.sort((a, b) => a.dueDate.localeCompare(b.dueDate) || a.id.localeCompare(b.id));
+    case 'due': return l.sort((a, b) => a.dueDate.localeCompare(b.dueDate) || orderNo(a).localeCompare(orderNo(b)));
     case 'amount': return l.sort((a, b) => orderTotal(b) - orderTotal(a));
-    default: return l.sort((a, b) => b.createdAt.localeCompare(a.createdAt) || b.id.localeCompare(a.id));
+    default: return l.sort((a, b) => b.createdAt.localeCompare(a.createdAt) || orderNo(b).localeCompare(orderNo(a)));
   }
 };
 /** Counts by mutually exclusive status key (overdue wins over pending/in_progress) plus `all`. */
@@ -106,6 +120,8 @@ export const checkPayment = (o: Order, amount: number): PaymentCheck =>
   o.status === 'cancelled' ? 'cancelled' : !Number.isFinite(amount) || amount <= 0 ? 'invalid' : amount > orderDue(o) + EPS ? 'exceeds' : 'ok';
 export const addPayment = (o: Order, p: Payment): Order => ({ ...o, payments: [...o.payments, { ...p, amount: Math.round(p.amount * 1000) / 1000 }] });
 export const removePayment = (o: Order, index: number): Order => ({ ...o, payments: o.payments.filter((_, i) => i !== index) });
+/** by server id when the payment has one, else by identity (mock payments carry no id) */
+export const removePaymentOf = (o: Order, p: Payment): Order => ({ ...o, payments: o.payments.filter((x) => (p.id ? x.id !== p.id : x !== p)) });
 
 /* ---------- drafts (new / edit order) ---------- */
 export interface OrderDraft { customerId: string; site: string; dueDate: IsoDate; items: OrderItem[]; notes?: string; }
@@ -152,7 +168,7 @@ export const customerStats = (orders: Order[], customerId: string): CustomerStat
 export const ordersCsv = (orders: Order[], nameOf: (o: Order) => string): string => {
   const esc = (v: string | number): string => `"${String(v).replaceAll('"', '""')}"`;
   const head = ['id', 'customer', 'site', 'status', 'stage', 'created', 'due', 'doors', 'total', 'paid', 'remaining'];
-  const rows = orders.map((o) => [o.id, nameOf(o), o.site, statusKey(o), STAGES[o.stage] ?? '', o.createdAt, o.dueDate, doorCount(o), orderTotal(o).toFixed(3), orderPaid(o).toFixed(3), orderDue(o).toFixed(3)]);
+  const rows = orders.map((o) => [orderNo(o), nameOf(o), o.site, statusKey(o), STAGES[o.stage] ?? '', o.createdAt, o.dueDate, doorCount(o), orderTotal(o).toFixed(3), orderPaid(o).toFixed(3), orderDue(o).toFixed(3)]);
   return [head, ...rows].map((r) => r.map(esc).join(',')).join('\r\n');
 };
 

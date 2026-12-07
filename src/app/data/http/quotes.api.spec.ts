@@ -153,20 +153,32 @@ describe('QuotesApi + public quote flow', () => {
       const p = facade.convert('q1');
       const req = await nextRequest(ctrl, (r) => r.method === 'POST' && r.urlWithParams === '/api/v1/quotes/q1/convert');
       expect(req.request.headers.get('If-Match')).toBe('"3"');
-      req.flush({ quoteId: 'q1', quoteNo: 'Q-0001', orderId: 'o1', orderNo: 'ORD-2026-00029', customerId: 'c1', customerCreated: true, quoteVersion: 4 });
+      req.flush({ quoteId: 'q1', quoteNo: 'Q-0001', orderId: 'o1', orderNo: 'ORD-2026-00029', customerId: 'c1', customerCreated: true, quoteVersion: 4 }, { headers: { ETag: '"4"' } });
       (await nextRequest(ctrl, (r) => r.method === 'GET' && r.urlWithParams === '/api/v1/quotes/q1')).flush({ ...listRow({ status: 'converted', orderId: 'o1', version: 4 }), order: { id: 'o1', no: 'ORD-2026-00029' }, lines: [pubLine] });
       (await nextRequest(ctrl, (r) => r.url === '/api/v1/quotes/counts')).flush({ all: 1, new: 0, contacted: 0, converted: 1, lost: 0, openValue: 0 });
       const r = await p;
-      expect(r).toMatchObject({ orderId: 'o1', orderNo: 'ORD-2026-00029', customerCreated: true });
+      expect(r).toEqual({ quoteId: 'q1', quoteNo: 'Q-0001', orderId: 'o1', orderNo: 'ORD-2026-00029', customerId: 'c1', customerCreated: true, quoteVersion: '4' });
       expect(facade.byId('q1')).toMatchObject({ status: 'converted', orderNo: 'ORD-2026-00029' });
     });
 
-    it('convert on a server without part 06 rejects with a 404 the page can recognise', async () => {
+    it('convert without an ETag falls back to the body quoteVersion', async () => {
+      const api = TestBed.inject(QuotesApi);
+      const p = api.convert({ ...(listRow() as unknown as Quote), version: '3', lines: [], createdAt: '2026-12-01', status: 'contacted' });
+      (await nextRequest(ctrl, (r) => r.method === 'POST' && r.url.endsWith('/convert'))).flush({ quoteId: 'q1', quoteNo: 'Q-0001', orderId: 'o1', orderNo: 'ORD-2026-00029', customerId: 'c1', customerCreated: false, quoteVersion: 7 });
+      expect(await p).toMatchObject({ customerCreated: false, quoteVersion: '7' });
+    });
+
+    it('convert of an already converted quote rejects with the 409 code and reloads the list', async () => {
       facade.setLocal([{ ...(listRow() as unknown as Quote), version: '3', lines: [], createdAt: '2026-12-01', status: 'contacted' }]);
       const p = facade.convert('q1').catch((e) => e);
-      (await nextRequest(ctrl, (r) => r.method === 'POST' && r.url.endsWith('/convert'))).flush(null, { status: 404, statusText: 'Not Found' });
+      (await nextRequest(ctrl, (r) => r.method === 'POST' && r.url.endsWith('/convert'))).flush({ code: 'Quote.AlreadyConverted', title: 't', detail: 'd' }, { status: 409, statusText: 'Conflict' });
+      // a 409 means our rows are stale: the list is re-read before the rejection reaches the caller
+      (await nextRequest(ctrl, (r) => r.method === 'GET' && r.url === '/api/v1/quotes')).flush({ items: [], page: 1, pageSize: 200, total: 0 });
+      (await nextRequest(ctrl, (r) => r.url === '/api/v1/quotes/counts')).flush({ all: 0, new: 0, contacted: 0, converted: 0, lost: 0, openValue: 0 });
       const e = (await p) as ApiError;
-      expect(e.status).toBe(404);
+      expect(e.status).toBe(409);
+      expect(e.code).toBe('Quote.AlreadyConverted');
+      expect(crmErrorText(e, (() => { const i = TestBed.inject(I18n); i.add(CRM_ERR_MESSAGES); i.lang.set('en'); return i; })())).toContain('already converted');
     });
   });
 

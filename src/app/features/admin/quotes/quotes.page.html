@@ -48,6 +48,7 @@
       @if (q.city) { <dt>{{ 'common.city' | t }}</dt><dd>{{ q.city }}</dd> }
       @if (q.eta) { <dt>{{ 'quotes.col.eta' | t }}</dt><dd>{{ q.eta | fdate }}</dd> }
       @if (q.notes) { <dt>{{ 'common.notes' | t }}</dt><dd>{{ q.notes }}</dd> }
+      @if (q.orderId) { <dt>{{ 'quotes.order' | t }}</dt><dd><a class="mono" routerLink="/admin/orders" [queryParams]="{ open: q.orderId }">{{ q.orderNo ?? q.orderId }}</a></dd> }
     </dl>
     @if (detailLoading()) {
       <p class="muted" role="status">{{ 'quotes.loading' | t }}</p>

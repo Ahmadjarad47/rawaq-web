@@ -86,7 +86,7 @@
           } @else {
             <div class="tbl">
               <table mat-table [dataSource]="upcoming()">
-                <ng-container matColumnDef="id"><th mat-header-cell *matHeaderCellDef>{{ 'dashboard.col.order' | t }}</th><td mat-cell *matCellDef="let o" class="mono"><b>{{ o.id }}</b></td></ng-container>
+                <ng-container matColumnDef="id"><th mat-header-cell *matHeaderCellDef>{{ 'dashboard.col.order' | t }}</th><td mat-cell *matCellDef="let o" class="mono"><b>{{ no(o) }}</b></td></ng-container>
                 <ng-container matColumnDef="customer"><th mat-header-cell *matHeaderCellDef>{{ 'dashboard.col.customer' | t }}</th><td mat-cell *matCellDef="let o">{{ lookup.orderCustomer(o) }}</td></ng-container>
                 <ng-container matColumnDef="due"><th mat-header-cell *matHeaderCellDef>{{ 'dashboard.col.due' | t }}</th><td mat-cell *matCellDef="let o">{{ o.dueDate | fdate }} <app-pill kind="warn">{{ 'dashboard.days' | t: { d: daysLeft(o) } }}</app-pill></td></ng-container>
                 <ng-container matColumnDef="stage"><th mat-header-cell *matHeaderCellDef>{{ 'dashboard.col.stage' | t }}</th><td mat-cell *matCellDef="let o">{{ 'stage.' + stages[o.stage] | t }}</td></ng-container>
@@ -105,7 +105,7 @@
           } @else {
             <div class="tbl">
               <table mat-table [dataSource]="overdue()">
-                <ng-container matColumnDef="id"><th mat-header-cell *matHeaderCellDef>{{ 'dashboard.col.order' | t }}</th><td mat-cell *matCellDef="let o" class="mono"><b>{{ o.id }}</b></td></ng-container>
+                <ng-container matColumnDef="id"><th mat-header-cell *matHeaderCellDef>{{ 'dashboard.col.order' | t }}</th><td mat-cell *matCellDef="let o" class="mono"><b>{{ no(o) }}</b></td></ng-container>
                 <ng-container matColumnDef="customer"><th mat-header-cell *matHeaderCellDef>{{ 'dashboard.col.customer' | t }}</th><td mat-cell *matCellDef="let o">{{ lookup.orderCustomer(o) }}</td></ng-container>
                 <ng-container matColumnDef="due"><th mat-header-cell *matHeaderCellDef>{{ 'dashboard.col.due' | t }}</th><td mat-cell *matCellDef="let o">{{ o.dueDate | fdate }}</td></ng-container>
                 <ng-container matColumnDef="late"><th mat-header-cell *matHeaderCellDef>{{ 'dashboard.col.late' | t }}</th><td mat-cell *matCellDef="let o"><app-pill kind="bad">{{ 'dashboard.days' | t: { d: lateDays(o) } }}</app-pill></td></ng-container>
@@ -125,7 +125,7 @@
             <app-door-viewer [spec]="n.spec" [height]="360" [autoRotate]="true" [installButton]="true" [label]="n.name" />
             <dl class="kv n3-kv">
               <dt>{{ 'door3d.next.door' | t }}</dt><dd>{{ n.name }} <small class="muted">· {{ 'color.' + n.spec.colorId | t }} · <span dir="ltr">{{ n.spec.widthCm }}×{{ n.spec.heightCm }} {{ 'door3d.cm' | t }}</span></small></dd>
-              <dt>{{ 'dashboard.col.order' | t }}</dt><dd class="mono"><b>{{ n.order.id }}</b></dd>
+              <dt>{{ 'dashboard.col.order' | t }}</dt><dd class="mono"><b>{{ no(n.order) }}</b></dd>
               <dt>{{ 'door3d.next.customer' | t }}</dt><dd>{{ lookup.orderCustomer(n.order) }}</dd>
               <dt>{{ 'door3d.next.site' | t }}</dt><dd>{{ n.order.site }}</dd>
               <dt>{{ 'door3d.next.due' | t }}</dt><dd>{{ n.order.dueDate | fdate }} @if (n.late) { <app-pill kind="bad">{{ 'door3d.next.overdue' | t }}</app-pill> } @else { <app-pill kind="warn">{{ 'dashboard.days' | t: { d: daysLeft(n.order) } }}</app-pill> }</dd>

@@ -3,13 +3,13 @@ import * as T from '../ports/tokens';
 import { LocalRepository } from './local-repository';
 
 /** Swap this for provideHttpData() when the .NET API exists — features never notice. */
-export type MockSkipKey = 'products' | 'costs' | 'customers' | 'contacts' | 'activities';
+export type MockSkipKey = 'products' | 'costs' | 'customers' | 'contacts' | 'activities' | 'orders';
 export function provideMockData(skip: readonly MockSkipKey[] = []): EnvironmentProviders {
   const skipped = (k: MockSkipKey) => skip.includes(k);
   return makeEnvironmentProviders([
     ...(skipped('customers') ? [] : [{ provide: T.CUSTOMERS, useValue: new LocalRepository('customers', () => import('./seed').then((m) => m.seedCustomers())) }]),
     ...(skipped('products') ? [] : [{ provide: T.PRODUCTS, useValue: new LocalRepository('products', () => import('./seed').then((m) => m.seedProducts())) }]),
-    { provide: T.ORDERS, useValue: new LocalRepository('orders', () => import('./seed').then((m) => m.seedOrders())) },
+    ...(skipped('orders') ? [] : [{ provide: T.ORDERS, useValue: new LocalRepository('orders', () => import('./seed').then((m) => m.seedOrders())) }]),
     { provide: T.STOCK_ITEMS, useValue: new LocalRepository('stock', () => import('./seed').then((m) => m.seedStock())) },
     { provide: T.STOCK_MOVES, useValue: new LocalRepository('stock-moves', () => import('./seed').then((m) => m.seedMoves())) },
     { provide: T.VOUCHERS, useValue: new LocalRepository('vouchers', () => import('./seed').then((m) => m.seedVouchers())) },
