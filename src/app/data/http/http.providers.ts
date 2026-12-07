@@ -13,19 +13,20 @@ import { provideUsersMock } from '../mock/users.providers';
 import { provideCatalogHttp } from './catalog.providers';
 import { provideCrmHttp } from './crm.providers';
 import { provideIdentityHttp } from './identity.providers';
+import { provideInventoryHttp } from './inventory.providers';
 import { provideMasterDataHttp } from './masterdata.providers';
 import { provideOrdersHttp } from './orders.providers';
 import { provideQuotesHttp } from './quotes.providers';
 
 /** which module groups already live on the API and so must not get their mock repositories (http mode) */
-export interface MockSkip { users?: boolean; masterData?: boolean; catalog?: boolean; crm?: boolean; quotes?: boolean; orders?: boolean }
+export interface MockSkip { users?: boolean; masterData?: boolean; catalog?: boolean; crm?: boolean; quotes?: boolean; orders?: boolean; inventory?: boolean }
 
 /** the 9 mock provider groups (localStorage repositories); `skip` leaves the tokens of modules that are on the API to their http providers */
 export function provideAllMockData(skip: MockSkip = {}): EnvironmentProviders {
   return makeEnvironmentProviders([
-    provideMockData([...(skip.catalog ? (['products', 'costs'] as const) : []), ...(skip.crm ? (['customers', 'contacts', 'activities'] as const) : []), ...(skip.orders ? (['orders'] as const) : [])]),
+    provideMockData([...(skip.catalog ? (['products', 'costs'] as const) : []), ...(skip.crm ? (['customers', 'contacts', 'activities'] as const) : []), ...(skip.orders ? (['orders'] as const) : []), ...(skip.inventory ? (['stock', 'stock-moves', 'vouchers'] as const) : [])]),
     ...(skip.catalog ? [] : [provideBomMock()]),
-    providePurchasingMock(),
+    ...(skip.inventory ? [] : [providePurchasingMock()]),
     provideProductionMock(),
     provideQualityMock(),
     provideDeliveryMock(),
@@ -36,7 +37,7 @@ export function provideAllMockData(skip: MockSkip = {}): EnvironmentProviders {
 }
 
 /**
- * HTTP data layer. Identity, master data, the catalog, CRM (customers, contacts, activities), quotes and orders are live on the API; every other collection still resolves to
+ * HTTP data layer. Identity, master data, the catalog, CRM (customers, contacts, activities), quotes, orders and inventory (stock, moves, vouchers, purchase orders, BOMs) are live on the API; every other collection still resolves to
  * its mock repository until its backend part lands. Modules are switched one by one, see src/app/data/http/README.md.
  */
 export function provideHttpData(): EnvironmentProviders {
@@ -49,6 +50,7 @@ export function provideHttpData(): EnvironmentProviders {
     provideCrmHttp(),
     provideQuotesHttp(),
     provideOrdersHttp(),
-    provideAllMockData({ users: true, masterData: true, catalog: true, crm: true, quotes: true, orders: true }),
+    provideInventoryHttp(),
+    provideAllMockData({ users: true, masterData: true, catalog: true, crm: true, quotes: true, orders: true, inventory: true }),
   ]);
 }

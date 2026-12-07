@@ -40,7 +40,7 @@
         </ng-container>
         <ng-container matColumnDef="lines">
           <th mat-header-cell *matHeaderCellDef mat-sort-header>{{ 'vouchers.lines' | t }}</th>
-          <td mat-cell *matCellDef="let v">{{ 'vouchers.linesCount' | t: { n: v.lines.length } }}</td>
+          <td mat-cell *matCellDef="let v">{{ 'vouchers.linesCount' | t: { n: lineCount(v) } }}</td>
         </ng-container>
         <ng-container matColumnDef="status">
           <th mat-header-cell *matHeaderCellDef mat-sort-header>{{ 'common.status' | t }}</th>
@@ -50,7 +50,7 @@
           <th mat-header-cell *matHeaderCellDef>{{ 'common.actions' | t }}</th>
           <td mat-cell *matCellDef="let v"><div class="row">
             @if (v.status === 'draft') { <button matButton="filled" type="button" (click)="issue(v)">{{ 'vouchers.issue' | t }}</button> }
-            <button matButton="text" type="button" (click)="sheet.set(v)">{{ 'vouchers.view' | t }}</button>
+            <button matButton="text" type="button" (click)="openSheet(v)">{{ 'vouchers.view' | t }}</button>
             @if (v.status !== 'cancelled') {
               <button matIconButton type="button" [matMenuTriggerFor]="rowMenu" [matMenuTriggerData]="{ v: v }" [attr.aria-label]="'common.actions' | t"><mat-icon svgIcon="menu" /></button>
             }
@@ -71,5 +71,5 @@
   }
 </div>
 
-@if (formOpen()) { <app-voucher-form [voucher]="editing()" (saved)="onSaved($event)" (cancel)="formOpen.set(false)" /> }
+@if (formOpen()) { <app-voucher-form [voucher]="editing()" [serverShort]="formShort()" (saved)="onSaved($event)" (cancel)="formOpen.set(false)" /> }
 @if (sheet(); as v) { <app-voucher-sheet [voucher]="v" (closed)="sheet.set(null)" /> }

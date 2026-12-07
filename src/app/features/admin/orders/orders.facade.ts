@@ -67,6 +67,10 @@ export class OrdersFacade extends EntityStore<Order> {
   }
   async refreshCounts(): Promise<void> { if (this.api) this.counts.set(await this.api.counts()); }
 
+  /**
+   * TODO(part 08 API): once `GET /orders?include=items,payments` exists (not in docs/modules/06-orders.md nor the endpoint code yet), replace this per-order N+1
+   * (one detail GET per row) with a single list call using that include; `OrdersApi.listAll()` is the place, `hydrate` then goes away.
+   */
   /** http: fills the rows with their lines/payments (a few parallel detail reads); a row changed meanwhile by a command is left alone */
   hydrate(): Promise<void> {
     const api = this.api;

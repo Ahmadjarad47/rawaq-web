@@ -3,6 +3,7 @@ import { MatPaginator } from '@angular/material/paginator';
 import { MatSort } from '@angular/material/sort';
 import { I18n } from '../../../core/i18n/i18n.service';
 import { Toast } from '../../../core/toast.service';
+import { DATA_MODE } from '../../../data/data.config';
 import { STOCK_CATEGORIES, StockCategory, StockItem, StockLevel, StockMove, stockLevel } from '../../../domain/stock/stock';
 import { suggestedReorderQty } from '../../../domain/stock/stock-rules';
 import { Alert, Empty, KwdPipe, MATERIAL_UI, PageHead, Pill, PillKind, TPipe, tableSource } from '../../../shared/ui';
@@ -29,6 +30,9 @@ export default class Page {
   protected readonly i18n = inject(I18n);
   protected readonly cats = STOCK_CATEGORIES;
   protected readonly tabs: Tab[] = ['all', 'low', 'out'];
+  /** the server CSV export exists only over the API */
+  protected readonly http = DATA_MODE === 'http';
+  protected readonly exporting = signal(false);
 
   protected readonly tab = signal<Tab>('all');
   protected readonly cat = signal<'' | StockCategory>('');
@@ -73,15 +77,28 @@ export default class Page {
   protected openNew(): void { this.editing.set(null); this.formOpen.set(true); }
   protected openEdit(k: StockItem): void { this.editing.set(k); this.formOpen.set(true); }
   protected async onSaved(k: StockItem): Promise<void> {
-    await this.facade.save(k);
+    try { await this.facade.save(k); } catch (e) { this.toast.show(this.facade.errorText(e)); return; }
     this.formOpen.set(false);
     this.toast.show(this.i18n.t('common.saved'));
   }
   protected async onMoved(m: StockMove): Promise<void> {
     const item = this.moving();
-    await this.facade.move(m);
+    let r;
+    try { r = await this.facade.move(m); } catch (e) { this.toast.show(this.facade.errorText(e)); return; }
     this.moving.set(null);
-    this.toast.show(this.i18n.t('stock.moved'));
+    this.toast.show(this.i18n.t(r?.clamped ? 'stock.clamped' : 'stock.moved'));
     if (item) void this.activity.log('stock', `حركة مخزون: ${item.name}`, `Stock movement: ${item.name}`);
+  }
+  /** http: the server's CSV (stock.export) for the visible tab/category/search */
+  protected async exportCsv(): Promise<void> {
+    if (this.exporting()) return;
+    this.exporting.set(true);
+    try {
+      const csv = await this.facade.exportCsv({ level: this.tab(), category: this.cat() || undefined, q: this.q() });
+      const url = URL.createObjectURL(new Blob([csv.startsWith('﻿') ? csv : '﻿' + csv], { type: 'text/csv;charset=utf-8' }));
+      const a = document.createElement('a');
+      a.href = url; a.download = `stock-${new Date().toLocaleDateString('sv-SE')}.csv`; a.click();
+      URL.revokeObjectURL(url);
+    } catch (e) { this.toast.show(this.facade.errorText(e)); } finally { this.exporting.set(false); }
   }
 }

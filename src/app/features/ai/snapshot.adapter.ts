@@ -6,7 +6,7 @@ import { Order, doorCount, isActive } from '../../domain/orders/order';
 import { EtaSnapshot, defaultSnapshot } from '../../domain/planning/eta-engine';
 import { IsoDate, today } from '../../domain/shared/dates';
 
-/** Stock item id → ETA material key. Items not listed here are not constraints. */
+/** Mock stock item id → ETA material key (the API's items carry `materialKey` themselves). Items without one are not constraints. */
 export const STOCK_TO_MATERIAL: Record<string, string> = {
   k1: 'profile_white', k2: 'profile_grey', k3: 'board_wpc', k4: 'film_walnut', k5: 'film_oak', k6: 'film_black',
   k7: 'hinges', k8: 'lock', k9: 'handle', k10: 'glass', k14: 'edge',
@@ -20,7 +20,7 @@ export const buildSnapshot = (stock: StockItem[], orders: Order[], day: IsoDate 
   const levels: Record<string, number> = {};
   const mins: Record<string, number> = {};
   for (const k of stock) {
-    const m = STOCK_TO_MATERIAL[k.id];
+    const m = k.materialKey ?? STOCK_TO_MATERIAL[k.id];
     if (!m || !k.active) continue;
     levels[m] = k.qty;
     mins[m] = k.min;

@@ -3,10 +3,16 @@ import { StockItem } from '../stock/stock';
 
 export type PoStatus = 'draft' | 'sent' | 'received' | 'cancelled';
 export const PO_STATUSES: PoStatus[] = ['draft', 'sent', 'received', 'cancelled'];
-export interface PoLine { itemId: string; qty: number; unitCost: number; }
+export interface PoLine { itemId: string; qty: number; unitCost: number; itemName?: string; unit?: string; }
 export interface PurchaseOrder {
-  /** 'PO-0001' */
+  /** mock: 'PO-0001'; http: the server uuid (show `poNo(po)`) */
   id: string;
+  /** http: the human number 'PO-0001' */
+  no?: string;
+  /** http: ETag (If-Match) */
+  version?: string;
+  /** http list rows carry no lines: the server's totals */
+  server?: { total: number; lineCount: number };
   supplier: string;
   date: IsoDate;
   expectedDate: IsoDate;
@@ -16,10 +22,18 @@ export interface PurchaseOrder {
 }
 export interface Shortage { itemId: string; qty: number; }
 
-export const poTotal = (p: Pick<PurchaseOrder, 'lines'>): number => p.lines.reduce((s, l) => s + l.qty * l.unitCost, 0);
+export const poNo = (p: Pick<PurchaseOrder, 'id' | 'no'>): string => p.no ?? p.id;
+type PoTotals = Pick<PurchaseOrder, 'lines'> & { server?: PurchaseOrder['server'] };
+/** total of the lines, or the server's total for a list row that has none yet */
+export const poTotal = (p: PoTotals): number => (!p.lines.length && p.server ? p.server.total : p.lines.reduce((s, l) => s + l.qty * l.unitCost, 0));
+export const poLineCount = (p: PoTotals): number => (!p.lines.length && p.server ? p.server.lineCount : p.lines.length);
+/** one supplier's suggested lines (GET /purchase-orders/suggestions); `reason` low = under the minimum, bom = open orders need more than is on hand */
+export interface PoSuggestionLine { itemId: string; itemName: string; unit: string; qty: number; unitCost: number; reason: 'low' | 'bom'; }
+export interface PoSuggestion { supplier: string; lines: PoSuggestionLine[]; total: number; }
+export interface PoSummary { openCount: number; openValue: number; byStatus: Record<PoStatus, number>; }
 export const isOpen = (p: PurchaseOrder): boolean => p.status === 'draft' || p.status === 'sent';
-export const nextPoId = (existing: Pick<PurchaseOrder, 'id'>[], offset = 0): string =>
-  'PO-' + String(Math.max(0, ...existing.map((p) => +p.id.replace(/\D/g, '') || 0)) + 1 + offset).padStart(4, '0');
+export const nextPoId = (existing: Pick<PurchaseOrder, 'id' | 'no'>[], offset = 0): string =>
+  'PO-' + String(Math.max(0, ...existing.map((p) => +poNo(p).replace(/\D/g, '') || 0)) + 1 + offset).padStart(4, '0');
 export const suppliersOf = (items: Pick<StockItem, 'supplier'>[]): string[] =>
   [...new Set(items.map((k) => k.supplier?.trim()).filter((s): s is string => !!s))].sort((a, b) => a.localeCompare(b));
 /** low-stock reorder quantity: top up to twice the minimum */

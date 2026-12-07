@@ -14,6 +14,11 @@ describe('buildSnapshot', () => {
     expect(s.minStock?.['film_walnut']).toBe(150);
     expect(s.today).toBe('2026-12-06');
   });
+  it('API items (uuid ids) map through their own materialKey', () => {
+    const s = buildSnapshot([{ ...k('6f1c-uuid', 40, 25), materialKey: 'film_oak' }, k('7a2d-uuid', 9)], [], '2026-12-06');
+    expect(s.stock).toEqual({ film_oak: 40 });
+    expect(s.minStock?.['film_oak']).toBe(25);
+  });
   it('queue counts doors of active orders still at measure/production only', () => {
     const s = buildSnapshot([], [o('a', 0, 10, 'pending'), o('b', 1, 10), o('c', 3, 50), o('d', 0, 99, 'cancelled'), o('e', 5, 20, 'completed')]);
     expect(s.openOrdersLoad).toBe(15); // 10 + 5

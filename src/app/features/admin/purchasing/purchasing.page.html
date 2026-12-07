@@ -31,7 +31,7 @@
       <table mat-table [dataSource]="ds" matSort>
         <ng-container matColumnDef="id">
           <th mat-header-cell *matHeaderCellDef mat-sort-header>{{ 'purchasing.col.id' | t }}</th>
-          <td mat-cell *matCellDef="let p"><b class="mono">{{ p.id }}</b></td>
+          <td mat-cell *matCellDef="let p"><b class="mono">{{ poNo(p) }}</b></td>
         </ng-container>
         <ng-container matColumnDef="supplier">
           <th mat-header-cell *matHeaderCellDef mat-sort-header>{{ 'purchasing.col.supplier' | t }}</th>
@@ -47,7 +47,7 @@
         </ng-container>
         <ng-container matColumnDef="lines">
           <th mat-header-cell *matHeaderCellDef mat-sort-header class="num">{{ 'purchasing.col.lines' | t }}</th>
-          <td mat-cell *matCellDef="let p" class="num">{{ p.lines.length }}</td>
+          <td mat-cell *matCellDef="let p" class="num">{{ lineCount(p) }}</td>
         </ng-container>
         <ng-container matColumnDef="total">
           <th mat-header-cell *matHeaderCellDef mat-sort-header class="num">{{ 'purchasing.col.total' | t }}</th>
@@ -60,7 +60,7 @@
         <ng-container matColumnDef="actions">
           <th mat-header-cell *matHeaderCellDef>{{ 'purchasing.col.actions' | t }}</th>
           <td mat-cell *matCellDef="let p"><div class="row">
-            <button matButton="outlined" type="button" (click)="editing.set(p)">{{ (p.status === 'draft' ? 'purchasing.act.edit' : 'purchasing.act.view') | t }}</button>
+            <button matButton="outlined" type="button" (click)="openPo(p)">{{ (p.status === 'draft' ? 'purchasing.act.edit' : 'purchasing.act.view') | t }}</button>
             @if (p.status === 'draft') { <button matButton="filled" type="button" (click)="send(p)">{{ 'purchasing.act.send' | t }}</button> }
             @if (p.status === 'sent') { <button matButton="filled" type="button" (click)="receive(p)">{{ 'purchasing.act.receive' | t }}</button> }
             @if (p.status !== 'received') {

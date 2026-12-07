@@ -20,8 +20,8 @@ export interface CostProfileDto { productId: string; materialCost: number; labor
 export interface ProcessMinutesDto { cutting: number; assembly: number; finishing: number; packing: number }
 export interface BomLineDto { lineNo?: number; itemId: string; itemName?: string | null; unit?: string | null; qtyPerDoor: number; wastePct: number }
 export interface BomDto { productId: string; lines: BomLineDto[]; processMinutes: ProcessMinutesDto; version: number | string }
-/** GET /boms row: the header without lines */
-export interface BomSummaryDto { productId: string; lineCount: number; processMinutes: ProcessMinutesDto; version: number | string }
+/** GET /boms row; `lines` is null without `?include=lines` (the list reads them in the same call) */
+export interface BomSummaryDto { productId: string; lineCount: number; processMinutes: ProcessMinutesDto; version: number | string; lines?: BomLineDto[] | null }
 
 /* ---------- products ---------- */
 
@@ -59,7 +59,7 @@ export const productIdOfBom = (id: string): string => id.replace(/^bom-/, '');
 
 export const bomFromDto = (d: BomDto | BomSummaryDto): Bom => ({
   id: bomIdFor(d.productId), productId: d.productId,
-  lines: ('lines' in d ? d.lines : []).map((l): BomLine => ({ itemId: l.itemId, qtyPerDoor: Number(l.qtyPerDoor), wastePct: Number(l.wastePct) })),
+  lines: (d.lines ?? []).map((l): BomLine => ({ itemId: l.itemId, qtyPerDoor: Number(l.qtyPerDoor), wastePct: Number(l.wastePct) })),
   processMinutes: minutes(d.processMinutes),
 });
 export const bomToBody = (b: Bom): { lines: { itemId: string; qtyPerDoor: number; wastePct: number }[]; processMinutes: Record<ProcessStage, number> } => ({

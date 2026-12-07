@@ -3,7 +3,7 @@ import { I18n } from '../../../core/i18n/i18n.service';
 import { TextFieldModule } from '@angular/cdk/text-field';
 import { Alert, KwdPipe, MATERIAL_UI, Modal, TPipe } from '../../../shared/ui';
 import { isoDate } from '../../../domain/shared/dates';
-import { PoLine, PurchaseOrder, poTotal, suppliersOf } from '../../../domain/purchasing/purchase-order';
+import { PoLine, PurchaseOrder, poNo, poTotal, suppliersOf } from '../../../domain/purchasing/purchase-order';
 import { StockFacade } from '../stock/stock.facade';
 
 @Component({
@@ -35,7 +35,7 @@ export class PoEditor {
   protected readonly byIndex = (i: number): number => i;
   protected toDate(iso: string | undefined): Date | null { return iso ? new Date(iso + 'T00:00:00') : null; }
   protected fromDate(d: Date | null): string { return d ? isoDate(0, d) : ''; }
-  protected readonly heading = computed(() => (this.isNew() ? this.i18n.t('purchasing.editor.new') : this.i18n.t('purchasing.editor.title', { id: this.po().id })));
+  protected readonly heading = computed(() => (this.isNew() ? this.i18n.t('purchasing.editor.new') : this.i18n.t('purchasing.editor.title', { id: poNo(this.po()) })));
 
   protected patch(p: Partial<PurchaseOrder>): void { this.error.set(''); this.draft.update((d) => ({ ...d, ...p })); }
   protected setLine(i: number, p: Partial<PoLine>): void {
