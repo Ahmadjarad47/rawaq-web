@@ -57,7 +57,7 @@
           <table mat-table [dataSource]="custDs" matSort #cSort="matSort">
             <ng-container matColumnDef="customer">
               <th mat-header-cell *matHeaderCellDef mat-sort-header>{{ 'accounting.col.customer' | t }}</th>
-              <td mat-cell *matCellDef="let r">{{ customerName(r.key) }}</td>
+              <td mat-cell *matCellDef="let r">{{ customerName(r) }}</td>
             </ng-container>
             <ng-container matColumnDef="revenue">
               <th mat-header-cell *matHeaderCellDef mat-sort-header class="num">{{ 'accounting.col.revenue' | t }}</th>

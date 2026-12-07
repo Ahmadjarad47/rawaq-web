@@ -136,7 +136,7 @@ export class WebAnalytics {
   });
   protected readonly regionsSeries = computed(() => {
     const s = this.s();
-    return [{ data: s ? REGIONS.map((k) => ({ x: this.t('an.reg.' + k), y: s.regions[k] })).sort((a, b) => b.y - a.y) : [] }];
+    return [{ data: s ? REGIONS.filter((k) => k !== 'unknown' || s.regions[k] > 0).map((k) => ({ x: this.t('an.reg.' + k), y: s.regions[k] })).sort((a, b) => b.y - a.y) : [] }];
   });
 
   // ───────── funnel ─────────

@@ -4,6 +4,8 @@ import { DATA_MODE } from '../../../data/data.config';
 import { JOBS, TEAMS } from '../../../data/ports/delivery.tokens';
 import { EntityStore } from '../../../data/entity-store';
 import { CRM_ERR_MESSAGES } from '../../../data/http/crm.errors';
+import { InsightsApi } from '../../../data/http/insights.api';
+import { DeliveryKpis as ServerKpis } from '../../../data/http/insights.mapper';
 import { OperationsApi } from '../../../data/http/operations.api';
 import { OPS_ERR_MESSAGES, isOpsConflict, opsErrorText } from '../../../data/http/operations.errors';
 import { jobFieldsChanged } from '../../../data/http/operations.mapper';
@@ -23,6 +25,9 @@ const HTTP = DATA_MODE === 'http';
 @Injectable({ providedIn: 'root' })
 export class DeliveryFacade extends EntityStore<Job> {
   private readonly api = HTTP ? inject(OperationsApi) : null;
+  private readonly insights = HTTP ? inject(InsightsApi) : null;
+  /** http: GET /insights/delivery (today / this week / failed / open over ALL jobs, not just the loaded window); null until read and in mock */
+  readonly report = signal<ServerKpis | null>(null);
   private readonly teamRepo = inject(TEAMS);
   private readonly orders = inject(OrdersFacade);
   private readonly i18n = inject(I18n);
@@ -48,7 +53,7 @@ export class DeliveryFacade extends EntityStore<Job> {
     const api = this.api;
     await (this.httpLoad ??= (async () => {
       const w = jobsWindow();
-      const [jobs, teams] = await Promise.all([api.listJobs(w), api.listTeams(), this.refreshReady()]);
+      const [jobs, teams] = await Promise.all([api.listJobs(w), api.listTeams(), this.refreshReady(), this.refreshKpis()]);
       this.window = w;
       this.setLocal(jobs); this._teams.set(teams);
     })().catch((e) => { this.httpLoad = undefined; this.loaded.set(true); throw e; }));
@@ -68,6 +73,11 @@ export class DeliveryFacade extends EntityStore<Job> {
   /** jobs inside [from, to] are replaced by the fresh rows (a moved/deleted job disappears), the rest stay */
   private mergeRange(from: IsoDate, to: IsoDate, fresh: Job[]): void {
     this.setLocal([...this.items().filter((j) => j.date < from || j.date > to), ...fresh]);
+  }
+  /** http: re-reads the delivery KPIs (an unchanged report answers 304); keeps the numbers shown when it fails */
+  async refreshKpis(): Promise<void> {
+    if (!this.insights) return;
+    try { this.report.set(await this.insights.delivery()); } catch { /* keep the numbers shown */ }
   }
   /** http: the waiting list (no-op in mock, the page derives it from the orders) */
   async refreshReady(): Promise<void> {
@@ -99,7 +109,7 @@ export class DeliveryFacade extends EntityStore<Job> {
       }
     } catch (e) { await this.recover(e); throw e; }
     this.upsertLocal(saved);
-    await this.refreshReady();
+    await Promise.all([this.refreshReady(), this.refreshKpis()]);
     return saved;
   }
   /** moves the order after a job status change in mock mode (http: the server did it); returns the stage it reached or null */
@@ -117,7 +127,7 @@ export class DeliveryFacade extends EntityStore<Job> {
     const cur = this.byId(job.id) ?? job;
     try { await api.removeJob(cur); } catch (e) { await this.recover(e); throw e; }
     this.removeLocal(job.id);
-    await this.refreshReady();
+    await Promise.all([this.refreshReady(), this.refreshKpis()]);
   }
 
   // ---- teams (no screen yet: commands for when it lands) ----
@@ -157,6 +167,6 @@ export class DeliveryFacade extends EntityStore<Job> {
       weeks.forEach((s, i) => this.mergeRange(s, addDays(s, 6), extra[i]));
       this._teams.set(teams);
     } catch { /* offline: keep what is shown */ }
-    await this.refreshReady();
+    await Promise.all([this.refreshReady(), this.refreshKpis()]);
   }
 }

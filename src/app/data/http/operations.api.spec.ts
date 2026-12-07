@@ -132,16 +132,21 @@ describe('operations over the API', () => {
       results: [{ itemId: 'dim-size', pass: true }, { itemId: 'surf-clean', pass: false, note: 'خدش' }],
     };
 
-    it('the history is every page of /inspections with include=results (newest first); the queue and the order checklist have their own endpoints', async () => {
+    it('the history is ONE page of the latest /inspections (no results: the KPIs and the Pareto are /insights/quality); the queue and the order checklist have their own endpoints', async () => {
       const f = facade();
       const p = f.load();
       const req = await nextRequest(ctrl, (r) => r.url === '/api/v1/inspections');
-      expect(req.request.params.get('include')).toBe('results');
-      expect(req.request.params.get('pageSize')).toBe('200');
-      req.flush({ items: [inspectionRow(), inspectionRow({ id: 'qi0', date: '2026-12-01', outcome: 'pass', defectsCount: 0, results: [] })], page: 1, pageSize: 200, total: 2 });
+      expect(req.request.params.has('include')).toBe(false);
+      expect(req.request.params.get('pageSize')).toBe('100');
+      req.flush({ items: [inspectionRow({ results: null }), inspectionRow({ id: 'qi0', date: '2026-12-01', outcome: 'pass', defectsCount: 0, results: [] })], page: 1, pageSize: 100, total: 2 });
       await p;
       expect(f.history().map((i) => i.id)).toEqual(['qi1', 'qi0']);
-      expect(f.defects().map((d) => [d.item.id, d.count])).toEqual([['surf-clean', 1]]); // the defect statistics come from the results that rode along with the list
+      const rp = f.refreshReport();
+      const ins = await nextRequest(ctrl, (r) => r.url === '/api/v1/insights/quality');
+      ins.flush({ kpis: { total: 40, firstPassYield: 56, rejects: 3, reworks: 5, passes: 32 }, pareto: [{ itemCode: 'surf-clean', ar: 'السطح', en: 'Surface', category: 'surface', count: 2, pct: 100 }] });
+      await rp;
+      expect(f.kpis()).toEqual({ total: 40, firstPassYield: 56, rejects: 3, reworks: 5, passes: 32 }); // server numbers, not derived from the 2 loaded rows
+      expect(f.defects().map((d) => [d.item.id, d.count, d.pct])).toEqual([['surf-clean', 2, 100]]);
       const qp = f.refreshQueue();
       (await nextRequest(ctrl, (r) => r.url === '/api/v1/quality/queue')).flush([qualityQueueRow()]);
       await qp;
@@ -166,6 +171,7 @@ describe('operations over the API', () => {
       req.flush({ inspection: inspectionRow(), order: { id: 'o1', stage: 1, status: 'in-progress', version: 8 } }, { ...created, headers: { ETag: '"1"' } });
       (await nextRequest(ctrl, (r) => r.url === '/api/v1/orders/counts')).flush(countsBody);
       (await nextRequest(ctrl, (r) => r.url === '/api/v1/quality/queue')).flush([]);
+      (await nextRequest(ctrl, (r) => r.url === '/api/v1/insights/quality')).flush({ kpis: { total: 1, firstPassYield: 0, rejects: 0, reworks: 1, passes: 0 }, pareto: [] });
       const saved = await p;
       expect(saved).toMatchObject({ id: 'qi1', orderNo: 'ORD-2026-00001', stageAfter: 1 });
       expect(f.items().map((i) => i.id)).toEqual(['qi1']);
@@ -197,6 +203,8 @@ describe('operations over the API', () => {
     const facade = () => TestBed.inject(DeliveryFacade);
     const week = () => jobsWindow();
     /** loadAll: the window of jobs, the teams and the waiting list, three GETs */
+    /** GET /insights/delivery: the KPIs over all jobs (not just the loaded window) */
+    const kpis = { today: 1, week: 2, failed: 0, open: 3, weekStart: '2026-12-06' };
     const loadAll = async (f: DeliveryFacade, jobs = [jobRow()], teams = [teamRow()], ready: unknown[] = []) => {
       const p = f.loadAll();
       const j = await nextRequest(ctrl, (r) => r.url === '/api/v1/jobs');
@@ -205,6 +213,7 @@ describe('operations over the API', () => {
       j.flush(jobs);
       (await nextRequest(ctrl, (r) => r.url === '/api/v1/teams')).flush(teams);
       (await nextRequest(ctrl, (r) => r.url === '/api/v1/jobs/ready-to-schedule')).flush(ready);
+      (await nextRequest(ctrl, (r) => r.url === '/api/v1/insights/delivery')).flush(kpis);
       await p;
     };
 
@@ -247,6 +256,7 @@ describe('operations over the API', () => {
       expect(req.request.body).toEqual({ orderId: 'o1', teamId: 't1', kind: 'delivery', date: '2026-12-08', window: 'pm', address: 'فيلا القرين', notes: 'بوابة' });
       req.flush(jobRow({ window: 'pm', notes: 'بوابة', version: 1 }), { ...created, headers: { ETag: '"1"' } });
       (await nextRequest(ctrl, (r) => r.url === '/api/v1/jobs/ready-to-schedule')).flush([]);
+(await nextRequest(ctrl, (r) => r.url === '/api/v1/insights/delivery')).flush(kpis);
       expect(await p).toMatchObject({ id: 'j1', version: '1', window: 'pm' });
       expect(f.items().map((j) => j.id)).toEqual(['j1']);
     });
@@ -260,6 +270,7 @@ describe('operations over the API', () => {
       expect(req.request.body).toEqual({ teamId: 't1', date: '2026-12-09', window: 'pm', address: 'فيلا القرين', notes: null });
       req.flush(jobRow({ date: '2026-12-09', window: 'pm', version: 4 }), { headers: { ETag: '"4"' } });
       (await nextRequest(ctrl, (r) => r.url === '/api/v1/jobs/ready-to-schedule')).flush([]);
+(await nextRequest(ctrl, (r) => r.url === '/api/v1/insights/delivery')).flush(kpis);
       expect(await p).toMatchObject({ date: '2026-12-09', version: '4' });
     });
 
@@ -273,6 +284,7 @@ describe('operations over the API', () => {
       expect(req.request.headers.get('If-Match')).toBe('"3"');
       req.flush({ job: jobRow({ status: 'on-the-way', version: 4 }), order: null }, { headers: { ETag: '"4"' } });
       (await nextRequest(ctrl, (r) => r.url === '/api/v1/jobs/ready-to-schedule')).flush([]);
+(await nextRequest(ctrl, (r) => r.url === '/api/v1/insights/delivery')).flush(kpis);
       expect(await p).toMatchObject({ status: 'on_the_way', version: '4' });
       expect(orders().byId('o1')).toMatchObject({ stage: 3, version: '7' });
       await settle();
@@ -292,6 +304,7 @@ describe('operations over the API', () => {
       st.flush({ job: jobRow({ status: 'done', completedAt: '2026-12-08T10:00:00Z', version: 5 }), order: { id: 'o1', stage: 4, status: 'in-progress', version: 9 } }, { headers: { ETag: '"5"' } });
       (await nextRequest(ctrl, (r) => r.url === '/api/v1/orders/counts')).flush(countsBody);
       (await nextRequest(ctrl, (r) => r.url === '/api/v1/jobs/ready-to-schedule')).flush([]);
+(await nextRequest(ctrl, (r) => r.url === '/api/v1/insights/delivery')).flush(kpis);
       expect(await p).toMatchObject({ status: 'done', completedAt: '2026-12-08T10:00:00Z', version: '5' });
       expect(orders().byId('o1')).toMatchObject({ stage: 4, version: '9' });
       await settle();
@@ -306,6 +319,7 @@ describe('operations over the API', () => {
       expect(req.request.headers.get('If-Match')).toBe('"3"');
       req.flush(null, { status: 204, statusText: 'No Content' });
       (await nextRequest(ctrl, (r) => r.url === '/api/v1/jobs/ready-to-schedule')).flush([]);
+(await nextRequest(ctrl, (r) => r.url === '/api/v1/insights/delivery')).flush(kpis);
       await p;
       expect(f.items()).toEqual([]);
       expect(f.errorText(new ApiError(409, 'Job.NotDeletable', 't', ''))).toBe(TestBed.inject(I18n).t('ops.err.jobNotDeletable'));
@@ -319,6 +333,7 @@ describe('operations over the API', () => {
       (await nextRequest(ctrl, (r) => r.url === '/api/v1/jobs')).flush([jobRow({ window: 'pm', version: 9 })]);
       (await nextRequest(ctrl, (r) => r.url === '/api/v1/teams')).flush([teamRow()]);
       (await nextRequest(ctrl, (r) => r.url === '/api/v1/jobs/ready-to-schedule')).flush([]);
+(await nextRequest(ctrl, (r) => r.url === '/api/v1/insights/delivery')).flush(kpis);
       (await nextRequest(ctrl, (r) => r.url === '/api/v1/orders')).flush({ items: [], page: 1, pageSize: 200, total: 0 });
       (await nextRequest(ctrl, (r) => r.url === '/api/v1/orders/counts')).flush(countsBody);
       const e = await p;
@@ -345,6 +360,7 @@ describe('operations over the API', () => {
       (await nextRequest(ctrl, (r) => r.url === '/api/v1/jobs')).flush([]);
       (await nextRequest(ctrl, (r) => r.url === '/api/v1/teams')).flush([teamRow({ id: 't7', members: ['سالم'], version: 2 })]);
       (await nextRequest(ctrl, (r) => r.url === '/api/v1/jobs/ready-to-schedule')).flush([]);
+(await nextRequest(ctrl, (r) => r.url === '/api/v1/insights/delivery')).flush(kpis);
       (await nextRequest(ctrl, (r) => r.url === '/api/v1/orders')).flush({ items: [], page: 1, pageSize: 200, total: 0 });
       (await nextRequest(ctrl, (r) => r.url === '/api/v1/orders/counts')).flush(countsBody);
       const e = await d;

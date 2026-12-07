@@ -1,6 +1,7 @@
 import { provideHttpClient, withFetch, withInterceptors } from '@angular/common/http';
 import { EnvironmentProviders, makeEnvironmentProviders } from '@angular/core';
 import { authInterceptor } from '../../core/auth/auth.interceptor';
+import { provideSiteTracker } from '../analytics/site-tracker';
 import { provideBomMock } from '../mock/bom.providers';
 import { provideDeliveryMock } from '../mock/delivery.providers';
 import { provideLookupsMock } from '../mock/lookups.providers';
@@ -36,7 +37,7 @@ export function provideAllMockData(skip: MockSkip = {}): EnvironmentProviders {
 }
 
 /**
- * HTTP data layer. Identity, master data, the catalog, CRM (customers, contacts, activities), quotes, orders, inventory (stock, moves, vouchers, purchase orders, BOMs) and operations (stations, production load/queue, inspections, teams, jobs) are live on the API; every other collection still resolves to
+ * HTTP data layer. Identity, master data, the catalog, CRM (customers, contacts, activities), quotes, orders, inventory (stock, moves, vouchers, purchase orders, BOMs) and operations (stations, production load/queue, inspections, teams, jobs) are live on the API; the reports (insights: dashboard, profit, aging, quality, delivery) and the public ETA snapshot are read-only `InsightsApi` calls (no repositories); every other collection still resolves to
  * its mock repository until its backend part lands. Modules are switched one by one, see src/app/data/http/README.md.
  */
 export function provideHttpData(): EnvironmentProviders {
@@ -51,6 +52,8 @@ export function provideHttpData(): EnvironmentProviders {
     provideOrdersHttp(),
     provideInventoryHttp(),
     provideOperationsHttp(),
+    // anonymous page-view beacons of the public site (browser only, DNT/GPC respected)
+    provideSiteTracker(),
     provideAllMockData({ users: true, masterData: true, catalog: true, crm: true, quotes: true, orders: true, inventory: true, operations: true }),
   ]);
 }

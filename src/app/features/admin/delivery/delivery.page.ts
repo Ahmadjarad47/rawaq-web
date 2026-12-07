@@ -44,7 +44,8 @@ export default class Page {
   protected readonly view3d = signal<Door3dRequest | null>(null);
 
   protected readonly days = computed(() => weekDays(weekStart(this.now, this.weekOffset())));
-  protected readonly kpis = computed(() => deliveryKpis(this.d.items(), this.now, weekDays(weekStart(this.now))));
+  /** http: the server's counts over all jobs; mock: derived from the jobs in the store */
+  protected readonly kpis = computed(() => this.d.report() ?? deliveryKpis(this.d.items(), this.now, weekDays(weekStart(this.now))));
   /** http: the server's waiting list; mock: orders in stage 3/4 without a live job */
   protected readonly toSchedule = computed<ToScheduleRow[]>(() => HTTP ? this.d.ready() : readyToSchedule(this.orders.items(), this.d.items()).map(({ order, kind }) => ({
     orderId: order.id, orderNo: orderNo(order), customerName: this.customerName(order.customerId), site: order.site, dueDate: order.dueDate, kind,

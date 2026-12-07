@@ -94,3 +94,96 @@ describe('SseAnalyticsStream', () => {
     expect(stopFb).toHaveBeenCalled();
   });
 });
+
+describe('SseAnalyticsStream with single-use tickets', () => {
+  beforeEach(() => { vi.useFakeTimers(); vi.stubGlobal('EventSource', FakeES); });
+  afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
+
+  const flush = () => vi.advanceTimersByTimeAsync(0);
+  let n = 0;
+  const tickets = () => vi.fn(async () => `t${++n}`);
+  const make = (ticket: () => Promise<string>, fallback: AnalyticsStream | null = null) =>
+    new SseAnalyticsStream('/api/v1/analytics/stream', fallback, (u) => new FakeES(u) as unknown as EventSource, ticket);
+
+  it('fetches a ticket before the first open and connects with it in the query', async () => {
+    n = 0;
+    const t = tickets();
+    make(t).connect(handlers().h);
+    expect(t).toHaveBeenCalledTimes(1);
+    await flush();
+    expect(FakeES.last.url).toBe('/api/v1/analytics/stream?ticket=t1');
+  });
+
+  it('every reconnect (closed stream, watchdog) uses a FRESH ticket, never the consumed one', async () => {
+    n = 0;
+    const t = tickets();
+    const { h } = handlers();
+    make(t).connect(h);
+    await flush();
+    const first = FakeES.last;
+    first.emit('snapshot', emptyState(Date.now()));
+    first.fail(true); // the browser gave up (e.g. 401 on a used ticket)
+    vi.advanceTimersByTime(5_100);
+    await flush();
+    expect(t).toHaveBeenCalledTimes(2);
+    expect(FakeES.last.url).toBe('/api/v1/analytics/stream?ticket=t2');
+    FakeES.last.emit('snapshot', emptyState(Date.now()));
+    await vi.advanceTimersByTimeAsync(12_100); // silent: the watchdog reopens
+    expect(t).toHaveBeenCalledTimes(3);
+    expect(FakeES.last.url).toBe('/api/v1/analytics/stream?ticket=t3');
+  });
+
+  it('a drop while the browser would retry on its own (not CLOSED) cancels that retry and reopens with a new ticket', async () => {
+    n = 0;
+    const t = tickets();
+    const { h, statuses } = handlers();
+    make(t).connect(h);
+    await flush();
+    const first = FakeES.last;
+    first.emit('snapshot', emptyState(Date.now()));
+    first.fail(false);
+    expect(first.closed).toBe(true);
+    expect(statuses.at(-1)).toBe('reconnecting');
+    vi.advanceTimersByTime(5_100);
+    await flush();
+    expect(FakeES.last).not.toBe(first);
+    expect(FakeES.last.url).toContain('ticket=t2');
+  });
+
+  it('a ticket request that fails before the first snapshot hands over to the simulator', async () => {
+    const fb = { connect: vi.fn(() => () => {}) };
+    make(() => Promise.reject(new Error('401')), fb).connect(handlers().h);
+    await flush();
+    expect(fb.connect).toHaveBeenCalledTimes(1);
+  });
+
+  it('a ticket request that fails after being live retries later (status reconnecting, no fallback)', async () => {
+    n = 0;
+    let fail = false;
+    const t = vi.fn(async () => { if (fail) throw new Error('down'); return `t${++n}`; });
+    const fb = { connect: vi.fn(() => () => {}) };
+    const { h, statuses } = handlers();
+    make(t, fb).connect(h);
+    await flush();
+    FakeES.last.emit('snapshot', emptyState(Date.now()));
+    fail = true;
+    FakeES.last.fail(true);
+    await vi.advanceTimersByTimeAsync(5_100); // reopen -> ticket rejected
+    expect(statuses.at(-1)).toBe('reconnecting');
+    fail = false;
+    await vi.advanceTimersByTimeAsync(5_100);
+    expect(FakeES.last.url).toContain('ticket=t2');
+    expect(fb.connect).not.toHaveBeenCalled();
+  });
+
+  it('stopping while the ticket is in flight never opens a source', async () => {
+    let resolve!: (v: string) => void;
+    const t = () => new Promise<string>((r) => { resolve = r; });
+    const before = FakeES.last;
+    const stop = make(t).connect(handlers().h);
+    stop();
+    resolve('late');
+    await flush();
+    expect(FakeES.last).toBe(before);
+  });
+});

@@ -1,4 +1,6 @@
-import { Injectable, computed, inject } from '@angular/core';
+import { Injectable, computed, inject, signal } from '@angular/core';
+import { DATA_MODE } from '../../data/data.config';
+import { InsightsApi } from '../../data/http/insights.api';
 import { StockFacade } from '../admin/stock/stock.facade';
 import { OrdersFacade } from '../admin/orders/orders.facade';
 import { StockItem } from '../../domain/stock/stock';
@@ -31,11 +33,28 @@ export const buildSnapshot = (stock: StockItem[], orders: Order[], day: IsoDate 
   return defaultSnapshot(day, { stock: levels, minStock: mins, openOrdersLoad: Math.round(queue) });
 };
 
+const HTTP = DATA_MODE === 'http';
+
+/**
+ * The engine's snapshot for the public pages and the admin ETA panel.
+ * http: ONE anonymous GET /public/eta-snapshot (stock levels per material key, queue load, station capacity, minutes per door; the BOM usage and supplier lead times stay client
+ * constants) — the public site never loads stock or orders. mock: derived from the local stock + orders.
+ */
 @Injectable({ providedIn: 'root' })
 export class SnapshotAdapter {
-  private readonly stock = inject(StockFacade);
-  private readonly orders = inject(OrdersFacade);
-  readonly ready = computed(() => this.stock.loaded() && this.orders.loaded());
-  readonly snapshot = computed(() => buildSnapshot(this.stock.items(), this.orders.items(), today()));
-  load(): Promise<unknown> { return Promise.all([this.stock.load(), this.orders.load()]); }
+  private readonly insights = HTTP ? inject(InsightsApi) : null;
+  private readonly stock = HTTP ? null : inject(StockFacade);
+  private readonly orders = HTTP ? null : inject(OrdersFacade);
+  private readonly remote = signal<EtaSnapshot>(defaultSnapshot(today()));
+  private readonly remoteReady = signal(false);
+  private httpLoad?: Promise<void>;
+  readonly ready = computed(() => (this.insights ? this.remoteReady() : this.stock!.loaded() && this.orders!.loaded()));
+  readonly snapshot = computed(() => (this.insights ? this.remote() : buildSnapshot(this.stock!.items(), this.orders!.items(), today())));
+
+  load(): Promise<unknown> {
+    const api = this.insights;
+    if (!api) return Promise.all([this.stock!.load(), this.orders!.load()]);
+    // an unreachable API keeps the engine defaults (no stock constraint) instead of blocking the page
+    return (this.httpLoad ??= api.etaSnapshot().then((s) => this.remote.set(s), () => undefined).finally(() => this.remoteReady.set(true)));
+  }
 }

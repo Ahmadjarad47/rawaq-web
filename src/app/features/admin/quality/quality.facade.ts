@@ -4,22 +4,26 @@ import { DATA_MODE } from '../../../data/data.config';
 import { INSPECTIONS } from '../../../data/ports/quality.tokens';
 import { EntityStore } from '../../../data/entity-store';
 import { CRM_ERR_MESSAGES } from '../../../data/http/crm.errors';
+import { InsightsApi } from '../../../data/http/insights.api';
+import { QualityReport } from '../../../data/http/insights.mapper';
 import { OperationsApi } from '../../../data/http/operations.api';
 import { OPS_ERR_MESSAGES, isOpsConflict, opsErrorText } from '../../../data/http/operations.errors';
-import { ChecklistItem, Inspection, QualityQueueRow, defectsByItem, qualityKpis, stageAfter } from '../../../domain/quality/quality';
+import { ChecklistItem, DefectStat, Inspection, QualityKpis, QualityQueueRow, defectsByItem, qualityKpis, stageAfter } from '../../../domain/quality/quality';
 import { OrdersFacade } from '../orders/orders.facade';
 
 const HTTP = DATA_MODE === 'http';
 
 /**
  * Inspections. mock: the localStorage repository; recording saves the inspection and moves the order with the domain rule (`stageAfter`).
- * http: the history is `GET /inspections?include=results` (immutable rows), the waiting list is `GET /quality/queue`, the checklist of an order is
+ * http: the history is the latest `GET /inspections` page (immutable rows), the waiting list is `GET /quality/queue`, the checklist of an order is
  * `GET /quality/checklist?orderId=`, and recording is ONE `POST /inspections` whose answer carries the order's new stage/status/version
  * (applied to the orders facade: no separate stage write).
+ * The KPIs (first-pass yield, rejects, reworks) and the defect Pareto are `GET /insights/quality` in http (the server aggregates; the history table only holds the latest rows).
  */
 @Injectable({ providedIn: 'root' })
 export class QualityFacade extends EntityStore<Inspection> {
   private readonly api = HTTP ? inject(OperationsApi) : null;
+  private readonly insights = HTTP ? inject(InsightsApi) : null;
   private readonly orders = inject(OrdersFacade);
   private readonly i18n = inject(I18n);
   /** http: orders waiting for their inspection (stage 2, by due date) with their reject counts */
@@ -27,8 +31,19 @@ export class QualityFacade extends EntityStore<Inspection> {
   constructor() { super(inject(INSPECTIONS)); this.i18n.add(CRM_ERR_MESSAGES); this.i18n.add(OPS_ERR_MESSAGES); }
   /** newest first */
   readonly history = computed(() => [...this.items()].sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id)));
-  readonly kpis = computed(() => qualityKpis(this.items()));
-  readonly defects = computed(() => defectsByItem(this.items()));
+  /** http: GET /insights/quality (KPIs + Pareto over all history, or a `from`/`to` range) */
+  private readonly report = signal<QualityReport | null>(null);
+  readonly kpis = computed<QualityKpis>(() => this.report()?.kpis ?? qualityKpis(this.items()));
+  readonly defects = computed<DefectStat[]>(() => {
+    const r = this.report();
+    return r ? r.pareto.map((p) => ({ item: { id: p.itemCode, ar: p.ar, en: p.en, category: p.category }, count: p.count, pct: p.pct })) : defectsByItem(this.items());
+  });
+
+  /** http: re-reads the KPIs and the Pareto (an unchanged report answers 304); no-op in mock (derived from the list) */
+  async refreshReport(from?: string, to?: string): Promise<void> {
+    if (!this.insights) return;
+    try { this.report.set(await this.insights.quality(from, to)); } catch { /* keep the numbers shown */ }
+  }
 
   /** http: re-reads the waiting list (no-op in mock, the page derives it from the orders) */
   async refreshQueue(): Promise<void> {
@@ -51,7 +66,7 @@ export class QualityFacade extends EntityStore<Inspection> {
     try { r = await api.recordInspection(insp); } catch (e) { await this.recover(e); throw e; }
     this.upsertLocal(r.inspection);
     this.orders.applyState(r.order);
-    await this.refreshQueue();
+    await Promise.all([this.refreshQueue(), this.refreshReport()]);
     return r.inspection;
   }
 

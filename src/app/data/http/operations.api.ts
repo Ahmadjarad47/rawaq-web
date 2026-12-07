@@ -52,6 +52,11 @@ export class OperationsApi {
     }
     return out;
   }
+  /** the newest `limit` inspections (one page, no results: the history table needs the row only; the KPIs and the Pareto come from `/insights/quality`) */
+  async latestInspections(limit = 100): Promise<Inspection[]> {
+    const r = await this.api.get<PagedList<InspectionDto>>('/inspections', { page: 1, pageSize: limit });
+    return r.items.map((d) => inspectionFromDto(d));
+  }
   async getInspection(id: string): Promise<Inspection> { const r = await this.api.request<InspectionDto>('GET', `/inspections/${encodeURIComponent(id)}`); return inspectionFromDto(r.body, r.etag); }
   /** ONE command: the server saves the inspection and moves the order (pass 3, rework 1, reject 2) in the same transaction and answers with both */
   async recordInspection(i: Inspection): Promise<RecordInspectionResult> {

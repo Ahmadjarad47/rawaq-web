@@ -78,7 +78,7 @@ export default class Page {
 
   constructor() {
     inject(I18n).add(MESSAGES);
-    void this.orders.load(); void this.customers.load(); void this.products.load(); void this.q.load(); void this.q.refreshQueue();
+    void this.orders.load(); void this.customers.load(); void this.products.load(); void this.q.load(); void this.q.refreshQueue(); void this.q.refreshReport();
   }
   private customer(o: Order): string { return o.customerName ?? this.customers.byId(o.customerId)?.name ?? '—'; }
   /** the human order number of an inspection row (server rows carry it; mock rows use the order id) */
