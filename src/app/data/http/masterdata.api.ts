@@ -31,6 +31,18 @@ export class MasterDataApi {
   /** one fetch per app instance, shared by the three facades */
   bundle(): Promise<MasterData> { return (this.bundleP ??= this.fetchBundle()); }
 
+  /**
+   * re-read the public bundle (admin changed prices/accessories while a visitor had the page open): unlike the start-up read this one throws
+   * when the API is unreachable, so a failed refresh never replaces live data with the built-in defaults
+   */
+  async refreshBundle(): Promise<MasterData> {
+    if (this.transfer.hasKey(BUNDLE_KEY)) this.transfer.remove(BUNDLE_KEY);
+    const md = bundleFromDto(await this.api.get<BundleDto>('/public/master-data'));
+    this.fellBack = false;
+    this.bundleP = Promise.resolve(md);
+    return md;
+  }
+
   private async fetchBundle(): Promise<MasterData> {
     if (this.transfer.hasKey(BUNDLE_KEY)) return bundleFromDto(this.transfer.get(BUNDLE_KEY, null as unknown as BundleDto));
     const done = this.server ? this.pending.add() : null;

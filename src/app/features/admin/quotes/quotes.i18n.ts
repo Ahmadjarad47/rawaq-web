@@ -11,7 +11,7 @@ export const MESSAGES: Messages = {
     'quotes.empty': 'لا توجد طلبات عروض أسعار', 'quotes.emptyText': 'ستظهر هنا الطلبات التي يرسلها العملاء من الموقع.',
     'quotes.detail': 'عرض سعر', 'quotes.lines': 'البنود', 'quotes.accessories': 'إكسسوارات',
     'quotes.markContacted': 'تم التواصل', 'quotes.markLost': 'تعليم كمفقود', 'quotes.convert': 'تحويل إلى طلب', 'quotes.converted': 'تم إنشاء الطلب {id}',
-    'quotes.noLines': 'لا توجد بنود (طلب تواصل عام)', 'quotes.call': 'اتصال', 'quotes.whatsapp': 'واتساب',
+    'quotes.noLines': 'لا توجد بنود (طلب تواصل عام)', 'quotes.loading': 'جاري تحميل العرض…', 'quotes.deleteConfirm': 'حذف عرض السعر {id}؟', 'quotes.call': 'اتصال', 'quotes.whatsapp': 'واتساب',
   },
   en: {
     'quotes.sub': 'Quote requests from the public site and the door configurator',
@@ -23,6 +23,6 @@ export const MESSAGES: Messages = {
     'quotes.empty': 'No quote requests', 'quotes.emptyText': 'Requests submitted from the website will appear here.',
     'quotes.detail': 'Quote', 'quotes.lines': 'Items', 'quotes.accessories': 'Accessories',
     'quotes.markContacted': 'Mark contacted', 'quotes.markLost': 'Mark lost', 'quotes.convert': 'Convert to order', 'quotes.converted': 'Order {id} created',
-    'quotes.noLines': 'No items (general contact request)', 'quotes.call': 'Call', 'quotes.whatsapp': 'WhatsApp',
+    'quotes.noLines': 'No items (general contact request)', 'quotes.loading': 'Loading quote…', 'quotes.deleteConfirm': 'Delete quote {id}?', 'quotes.call': 'Call', 'quotes.whatsapp': 'WhatsApp',
   },
 };

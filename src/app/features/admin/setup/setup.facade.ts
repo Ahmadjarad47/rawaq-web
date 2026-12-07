@@ -148,3 +148,12 @@ export const loadMasterData = async (): Promise<void> => {
   await Promise.all(f.map((x) => x.load()));
   f.forEach((x) => x.publish());
 };
+
+/** http: re-read the public bundle and republish the registries (accessories, prices, size limits) - used when the server rejects a stale choice. Needs an injection context. */
+export const refreshMasterData = async (): Promise<void> => {
+  const api = inject(MasterDataApi);
+  const f = [inject(LookupsFacade), inject(SettingsFacade), inject(SiteProjectsFacade)] as const;
+  const b = await api.refreshBundle();
+  f[0].setLocal(b.lookups); f[1].setLocal([b.settings]); f[2].setLocal(b.projects);
+  f.forEach((x) => x.publish());
+};

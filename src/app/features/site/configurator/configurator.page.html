@@ -16,7 +16,7 @@
         <h2 class="fx-rise" style="--i: 2">{{ 'site.cfg.done.title' | t }}</h2>
         <p class="muted fx-rise" style="--i: 3">{{ 'site.cfg.done.sub' | t: { name: q.customerName } }}</p>
         <dl class="kv">
-          <dt>{{ 'site.cfg.done.ref' | t }}</dt><dd><b class="mono ref" dir="ltr" [style.--n]="q.id.length">{{ q.id }}</b></dd>
+          <dt>{{ 'site.cfg.done.ref' | t }}</dt><dd><b class="mono ref" dir="ltr" [style.--n]="q.no.length">{{ q.no }}</b></dd>
           <dt>{{ 'site.cfg.done.eta' | t }}</dt><dd><b>{{ q.eta | fdate }}</b></dd>
           <dt>{{ 'site.cfg.total' | t }}</dt><dd><b>{{ q.total | kwd }}</b></dd>
         </dl>
@@ -181,7 +181,7 @@
                   <span>{{ 'site.cfg.consent' | t }}</span>
                 </label>
                 @if (submitted() && errors().consent) { <small class="err">{{ errors().consent | t }}</small> }
-                @if (failed()) { <p class="alert bad" role="alert">{{ 'site.cfg.fail' | t }}</p> }
+                @if (failed()) { <p class="alert bad" role="alert">{{ failMsg() || ('site.cfg.fail' | t) }}</p> }
                 <p class="muted"><small>{{ 'site.cfg.nonbinding' | t }}</small></p>
                 <button class="btn brass lg" type="submit" [disabled]="sending()">{{ (sending() ? 'site.cfg.sending' : 'site.cfg.submit') | t }}</button>
               </form>

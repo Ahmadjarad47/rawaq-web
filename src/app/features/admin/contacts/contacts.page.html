@@ -47,5 +47,5 @@
 </div>
 
 @if (formOpen()) {
-  <app-contact-form [contact]="editing()" (saved)="onSaved($event)" (cancel)="formOpen.set(false)" />
+  <app-contact-form [contact]="editing()" [serverError]="saveError()" (saved)="onSaved($event)" (cancel)="formOpen.set(false)" />
 }

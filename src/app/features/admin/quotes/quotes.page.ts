@@ -11,7 +11,10 @@ import { addDays, newId, today } from '../../../domain/shared/dates';
 import { CustomersFacade } from '../customers/customers.facade';
 import { OrdersFacade } from '../orders/orders.facade';
 import { QuotesFacade } from '../../site/quotes.facade';
-import { Alert, Empty, FDatePipe, KwdPipe, MATERIAL_UI, Modal, PageHead, Pill, PillKind, TPipe, tableSource } from '../../../shared/ui';
+import { DATA_MODE } from '../../../data/data.config';
+import { ApiError } from '../../../data/http/api-client';
+import { CRM_ERR_MESSAGES, crmErrorText } from '../../../data/http/crm.errors';
+import { Alert, Confirm, Empty, FDatePipe, KwdPipe, MATERIAL_UI, Modal, PageHead, Pill, PillKind, TPipe, tableSource } from '../../../shared/ui';
 import { MESSAGES } from './quotes.i18n';
 import { Door3dModal } from '../shared/door-3d-modal';
 import { Door3dRequest } from '../shared/door-3d.helpers';
@@ -34,10 +37,15 @@ export default class QuotesPage {
   private readonly customers = inject(CustomersFacade);
   private readonly activity = inject(ActivityFacade);
   private readonly toast = inject(Toast);
+  private readonly confirm = inject(Confirm);
+  protected readonly http = DATA_MODE === 'http';
 
   protected readonly statuses = QUOTE_STATUSES;
   protected readonly tab = signal<QuoteStatus | 'all'>('all');
   protected readonly openId = signal<string | null>(null);
+  /** http: the list rows carry no lines; the detail is fetched when a row opens */
+  protected readonly detailLoading = signal(false);
+  protected readonly busy = signal(false);
   protected readonly view3d = signal<Door3dRequest | null>(null);
   protected readonly list = computed(() => this.facade.items().filter((q) => this.tab() === 'all' || q.status === this.tab()));
   protected readonly selected = computed(() => this.facade.byId(this.openId() ?? undefined));
@@ -47,36 +55,74 @@ export default class QuotesPage {
   private readonly pager = viewChild(MatPaginator);
   protected readonly ds = tableSource(this.list, {
     sort: this.sort, paginator: this.pager,
-    accessors: { customer: (q) => q.customerName, doors: (q) => this.doors(q), date: (q) => q.createdAt, eta: (q) => q.eta, source: (q) => q.source },
+    accessors: { id: (q) => q.no, customer: (q) => q.customerName, doors: (q) => this.doors(q), date: (q) => q.createdAt, eta: (q) => q.eta, source: (q) => q.source },
   });
-  protected readonly openValue = computed(() => this.facade.open().reduce((s, q) => s + q.total, 0));
-  protected readonly convertedCount = computed(() => this.facade.items().filter((q) => q.status === 'converted').length);
+  protected readonly openValue = computed(() => this.facade.summary().openValue);
+  protected readonly convertedCount = computed(() => this.facade.summary().converted);
+  protected readonly openCount = computed(() => this.facade.summary().new + this.facade.summary().contacted);
 
   constructor() {
     inject(I18n).add(MESSAGES);
+    inject(I18n).add(CRM_ERR_MESSAGES);
     registerDoor3dI18n();
     void this.facade.load(); void this.orders.load(); void this.customers.load();
   }
   protected kind = (s: QuoteStatus): PillKind => KIND[s];
-  protected count = (t: QuoteStatus | 'all'): number => (t === 'all' ? this.facade.count() : this.facade.items().filter((q) => q.status === t).length);
-  protected doors = (q: Quote): number => q.lines.reduce((s, l) => s + l.qty, 0);
+  protected count = (t: QuoteStatus | 'all'): number => this.facade.summary()[t];
+  protected doors = (q: Quote): number => q.doorCount ?? q.lines.reduce((s, l) => s + l.qty, 0);
   protected digits = (p: string): string => p.replace(/\D/g, '');
   protected accSum = (l: Quote['lines'][number]): number => l.accessories.reduce((s, a) => s + a.price, 0);
 
   protected show3d(q: Quote, l: Quote['lines'][number]): void {
-    this.view3d.set({ spec: specFromQuoteLine(l), heading: this.i18n.pick(l.productName, l.productNameEn), subtitle: `${q.id} · ${q.customerName}` });
+    this.view3d.set({ spec: specFromQuoteLine(l), heading: this.i18n.pick(l.productName, l.productNameEn), subtitle: `${q.no} · ${q.customerName}` });
   }
   /** Escape/overlay closes only the top modal while the 3D viewer is open */
   protected closeDetail(): void { if (!this.view3d()) this.openId.set(null); }
 
+  protected async open(id: string): Promise<void> {
+    this.openId.set(id);
+    if (!this.http) return;
+    this.detailLoading.set(true);
+    try { await this.facade.openDetail(id); } catch (e) { this.toast.show(crmErrorText(e, this.i18n)); this.openId.set(null); } finally { this.detailLoading.set(false); }
+  }
+
   protected async setStatus(q: Quote, s: QuoteStatus): Promise<void> {
-    await this.facade.setStatus(q.id, s);
+    if (this.busy()) return;
+    this.busy.set(true);
+    try { await this.facade.setStatus(q.id, s); } catch (e) { this.toast.show(crmErrorText(e, this.i18n)); return; } finally { this.busy.set(false); }
     this.toast.show(this.i18n.t('common.saved'));
+  }
+
+  /** http: only new/lost quotes that were not converted can be deleted (spam) */
+  protected canDelete = (q: Quote): boolean => this.http && (q.status === 'new' || q.status === 'lost');
+  protected async remove(q: Quote): Promise<void> {
+    if (this.busy() || !(await this.confirm.ask(this.i18n.t('quotes.deleteConfirm', { id: q.no })))) return;
+    this.busy.set(true);
+    try { await this.facade.remove(q.id); } catch (e) { this.toast.show(crmErrorText(e, this.i18n)); return; } finally { this.busy.set(false); }
+    this.toast.show(this.i18n.t('common.deleted'));
+    this.openId.set(null);
+  }
+
+  /** http: the server finds/creates the customer by phone, creates the order and marks the quote converted (one transaction) */
+  private async convertHttp(q: Quote): Promise<void> {
+    if (this.busy()) return;
+    this.busy.set(true);
+    try {
+      const r = await this.facade.convert(q.id);
+      this.toast.show(this.i18n.t('quotes.converted', { id: r.orderNo }));
+      this.openId.set(null);
+    } catch (e) {
+      // the convert endpoint ships with backend part 06: a 404/405 on the route (no problem code) = not deployed yet
+      const a = ApiError.from(e);
+      const missing = (a.status === 404 || a.status === 405) && !a.code.includes('.NotFound') && !a.code.startsWith('Quote.');
+      this.toast.show(missing ? this.i18n.t('quotes.err.convertMissing') : crmErrorText(e, this.i18n));
+    } finally { this.busy.set(false); }
   }
 
   /** Finds (by phone) or creates the customer, then creates a pending order from the quote lines. */
   protected async convert(q: Quote): Promise<void> {
     if (!q.lines.length) return;
+    if (this.http) return this.convertHttp(q);
     let c = this.customers.items().find((x) => this.digits(x.phone) === this.digits(q.phone));
     if (!c) {
       const nc: Customer = { id: newId('c'), name: q.customerName, type: 'individual', phone: q.phone, email: q.email, city: q.city, status: 'active', createdAt: today() };
@@ -89,7 +135,7 @@ export default class QuotesPage {
     };
     await this.orders.save(order);
     await this.facade.setStatus(q.id, 'converted');
-    await this.activity.log('order', `طلب جديد ${order.id} من عرض ${q.id}`, `New order ${order.id} from quote ${q.id}`);
+    await this.activity.log('order', `طلب جديد ${order.id} من عرض ${q.no}`, `New order ${order.id} from quote ${q.no}`);
     this.toast.show(this.i18n.t('quotes.converted', { id: order.id }));
     this.openId.set(null);
   }

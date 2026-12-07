@@ -69,7 +69,7 @@ export class CustomerDetail {
   protected readonly statusKind = STATUS_KIND;
   protected readonly payKind = PAY_KIND;
   protected readonly mine = computed(() => this.orders.items().filter((o) => o.customerId === this.customer().id).sort((a, b) => b.createdAt.localeCompare(a.createdAt)));
-  protected readonly stats = computed(() => customerStats(this.orders.items(), this.customer().id));
+  protected readonly stats = computed(() => this.customer().stats ?? customerStats(this.orders.items(), this.customer().id));
   protected total = orderTotal;
   protected due = orderDue;
   protected pay = paymentState;
