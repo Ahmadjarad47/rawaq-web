@@ -1,20 +1,16 @@
 <div class="site" appScrollProgress appSmoothScroll>
   <div class="scroll-progress" aria-hidden="true"></div>
-  <header class="site-head" [class.menu-on]="menuOpen()">
+  <header class="site-head">
     <div class="container bar">
-      <a class="brand" routerLink="/" (click)="closeMenu()">
+      <a class="brand" routerLink="/">
         <img src="logo-88.webp" width="40" height="40" [alt]="'brand.name' | t" />
         <span><b>{{ 'brand.name' | t }}</b><small>{{ 'brand.sub' | t }}</small></span>
       </a>
-      <!-- desktop: plain text links with a hairline under the active one · phones (≤880px): the same links in a full-screen menu -->
-      <nav id="site-nav" class="site-nav" [attr.aria-label]="'site.nav.main' | t">
-        @for (n of nav; track n.path; let i = $index) {
-          <a [routerLink]="n.path" routerLinkActive="active" ariaCurrentWhenActive="page" [routerLinkActiveOptions]="{ exact: n.exact }" [style.--i]="i" (click)="closeMenu()">{{ n.key | t }}</a>
+      <!-- desktop: plain text links with a hairline under the active one (phones use the bottom tab bar below) -->
+      <nav class="site-nav" [attr.aria-label]="'site.nav.main' | t">
+        @for (n of nav; track n.path) {
+          <a [routerLink]="n.path" routerLinkActive="active" ariaCurrentWhenActive="page" [routerLinkActiveOptions]="{ exact: n.exact }">{{ n.key | t }}</a>
         }
-        <div class="menu-foot">
-          <a [href]="'https://wa.me/' + contact.whatsapp" target="_blank" rel="noopener"><app-sicon name="whatsapp" [size]="18" /> {{ 'site.contact.whatsapp' | t }}</a>
-          <a [href]="'tel:' + contact.phone.replaceAll(' ', '')" dir="ltr"><app-sicon name="phone" [size]="18" /> {{ contact.phone }}</a>
-        </div>
       </nav>
       <div class="tools">
         <button class="tool lang" type="button" (click)="i18n.toggle()" [attr.aria-label]="'lang.switch' | t">{{ 'lang.switch' | t }}</button>
@@ -25,14 +21,24 @@
           </span>
         </button>
         <a class="cta" routerLink="/configurator">{{ 'site.cta.configure' | t }}</a>
-        <button class="tool menu-btn" type="button" (click)="toggleMenu()" aria-controls="site-nav" [attr.aria-expanded]="menuOpen()" [attr.aria-label]="'site.nav.menu' | t">
-          <app-sicon [name]="menuOpen() ? 'close' : 'menu'" [size]="22" />
-        </button>
       </div>
     </div>
   </header>
 
   <main><router-outlet /></main>
+
+  <!-- phones (≤880px): floating bottom tab bar within thumb reach; the configurator is the raised centre action -->
+  <nav class="site-tabbar" [attr.aria-label]="'site.nav.main' | t">
+    @for (n of nav; track n.path) {
+      <a class="tb-item" [class.fab]="n.fab" [routerLink]="n.path" routerLinkActive="active" ariaCurrentWhenActive="page" [routerLinkActiveOptions]="{ exact: n.exact }">
+        <span class="tb-ic">
+          @if (!n.fab) { <span class="tb-pill" aria-hidden="true"></span> }
+          <app-sicon [name]="n.icon" [size]="n.fab ? 24 : 22" />
+        </span>
+        <span class="tb-tx">{{ (n.tab ?? n.key) | t }}</span>
+      </a>
+    }
+  </nav>
 
   <footer class="site-foot">
     <div class="container foot-top" appReveal="up">

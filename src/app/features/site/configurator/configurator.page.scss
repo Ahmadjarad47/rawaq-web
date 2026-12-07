@@ -85,7 +85,7 @@ textarea { min-block-size: 80px; resize: vertical; }
   /* the 3D labels already show the live dimensions; the order summary lives in the action bar + step 6 */
   .specs, .spec-note, .sum-side { display: none; }
   .nav {
-    position: sticky; z-index: 5; inset-block-end: calc(var(--tabbar-h, 0px) + 1.1rem + env(safe-area-inset-bottom));
+    position: sticky; z-index: 5; inset-block-end: calc(var(--tabbar-clear, 0px) + .75rem + env(safe-area-inset-bottom));
     margin-inline: -.4rem; padding: .55rem; align-items: center;
     background: color-mix(in srgb, var(--card) 92%, transparent); backdrop-filter: blur(12px);
     border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 10px 28px rgba(0, 0, 0, .16);
