@@ -9,9 +9,9 @@
 }
 .site .stage app-door-art { block-size: 94%; }
 
-.site:not(:has(.hero, .page-head, app-home-world)) .site-head { margin-block-end: 0; }
-.site:not(:has(.hero, .page-head, app-home-world)) .site-head::before { opacity: 1 !important; }
-.site:not(:has(.hero, .page-head, app-home-world)) .sec:first-child { padding-block-start: clamp(2rem, 4vw, 4rem); }
+.site:not(:has(.hero, .page-head, .home-page)) .site-head { margin-block-end: 0; }
+.site:not(:has(.hero, .page-head, .home-page)) .site-head::before { opacity: 1 !important; }
+.site:not(:has(.hero, .page-head, .home-page)) .sec:first-child { padding-block-start: clamp(2rem, 4vw, 4rem); }
 
 .site-head {
   position: sticky; inset-block-start: 0; z-index: 50; view-transition-name: site-head; margin-block-end: calc(-1 * var(--head-h));
