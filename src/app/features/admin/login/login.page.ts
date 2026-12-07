@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { CHANGE_PASSWORD_URL } from '../../../core/auth/auth.guard';
 import { AuthService } from '../../../core/auth/auth.service';
 import { DATA_MODE } from '../../../data/data.config';
@@ -59,6 +59,7 @@ import { MATERIAL_UI } from '../../../shared/ui/material';
 export default class LoginPage {
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
   private readonly toast = inject(Toast);
   private readonly users = inject(UsersStore);
   private readonly roles = inject(RolesStore);
@@ -77,6 +78,8 @@ export default class LoginPage {
 
   constructor() {
     void this.auth.init();
+    // the stream told us this session was revoked (signed out from another device / by an admin)
+    if (this.route.snapshot.queryParamMap.get('reason') === 'revoked') this.errKey.set('auth.err.revoked');
     effect(() => { if (this.auth.isLoggedIn()) void this.router.navigateByUrl(this.auth.mustChangePassword() ? CHANGE_PASSWORD_URL : this.home()); });
   }
   protected roleName(id: string): string { const r = this.roles.byId(id); return r ? this.i18n.pick(r.name, r.nameEn) : ''; }

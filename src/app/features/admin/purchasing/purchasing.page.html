@@ -1,6 +1,6 @@
 <div class="stack">
   <app-page-head [title]="'nav.purchasing' | t" [sub]="'purchasing.sub' | t">
-    <button matButton="filled" type="button" (click)="newPo()"><mat-icon svgIcon="plus" />{{ 'purchasing.new' | t }}</button>
+    @if (can('purchasing.create')) { <button matButton="filled" type="button" (click)="newPo()"><mat-icon svgIcon="plus" />{{ 'purchasing.new' | t }}</button> }
   </app-page-head>
 
   <div class="kpis four">
@@ -11,7 +11,7 @@
   </div>
 
   <div class="toolbar">
-    <button matButton="outlined" type="button" (click)="suggest()"><mat-icon svgIcon="purchase" />{{ 'purchasing.suggest' | t }}</button>
+    @if (can('purchasing.create')) { <button matButton="outlined" type="button" (click)="suggest()"><mat-icon svgIcon="purchase" />{{ 'purchasing.suggest' | t }}</button> }
     <mat-checkbox [checked]="includeBom()" (change)="includeBom.set($event.checked)">{{ 'purchasing.includeBom' | t }}</mat-checkbox>
   </div>
 
@@ -61,8 +61,8 @@
           <th mat-header-cell *matHeaderCellDef>{{ 'purchasing.col.actions' | t }}</th>
           <td mat-cell *matCellDef="let p"><div class="row">
             <button matButton="outlined" type="button" (click)="openPo(p)">{{ (p.status === 'draft' ? 'purchasing.act.edit' : 'purchasing.act.view') | t }}</button>
-            @if (p.status === 'draft') { <button matButton="filled" type="button" (click)="send(p)">{{ 'purchasing.act.send' | t }}</button> }
-            @if (p.status === 'sent') { <button matButton="filled" type="button" (click)="receive(p)">{{ 'purchasing.act.receive' | t }}</button> }
+            @if (p.status === 'draft') { @if (can('purchasing.approve')) { <button matButton="filled" type="button" (click)="send(p)">{{ 'purchasing.act.send' | t }}</button> } }
+            @if (p.status === 'sent') { @if (can('purchasing.edit')) { <button matButton="filled" type="button" (click)="receive(p)">{{ 'purchasing.act.receive' | t }}</button> } }
             @if (p.status !== 'received') {
               <button matIconButton type="button" [matMenuTriggerFor]="rowMenu" [matMenuTriggerData]="{ p: p }" [attr.aria-label]="'purchasing.col.actions' | t"><mat-icon svgIcon="menu" /></button>
             }
@@ -75,8 +75,8 @@
     </div>
     <mat-menu #rowMenu="matMenu">
       <ng-template matMenuContent let-p="p">
-        @if (p.status === 'draft' || p.status === 'sent') { <button mat-menu-item type="button" class="danger" (click)="cancel(p)">{{ 'purchasing.act.cancel' | t }}</button> }
-        @if (p.status === 'draft' || p.status === 'cancelled') { <button mat-menu-item type="button" class="danger" (click)="remove(p)">{{ 'purchasing.act.delete' | t }}</button> }
+        @if (p.status === 'draft' || p.status === 'sent') { @if (can('purchasing.edit')) { <button mat-menu-item type="button" class="danger" (click)="cancel(p)">{{ 'purchasing.act.cancel' | t }}</button> } }
+        @if (p.status === 'draft' || p.status === 'cancelled') { @if (can('purchasing.delete')) { <button mat-menu-item type="button" class="danger" (click)="remove(p)">{{ 'purchasing.act.delete' | t }}</button> } }
       </ng-template>
     </mat-menu>
     }

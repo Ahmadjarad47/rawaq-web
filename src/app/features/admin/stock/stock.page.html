@@ -1,7 +1,7 @@
 <div class="stack">
   <app-page-head [title]="'nav.stock' | t" [sub]="'stock.sub' | t">
-    @if (http) { <button matButton="outlined" type="button" (click)="exportCsv()" [disabled]="!all().length || exporting()">{{ 'stock.export' | t }}</button> }
-    <button matButton="filled" type="button" (click)="openNew()"><mat-icon svgIcon="plus" /> {{ 'stock.new' | t }}</button>
+    @if (http) { @if (can('stock.export')) { <button matButton="outlined" type="button" (click)="exportCsv()" [disabled]="!all().length || exporting()">{{ 'stock.export' | t }}</button> } }
+    @if (can('stock.create')) { <button matButton="filled" type="button" (click)="openNew()"><mat-icon svgIcon="plus" /> {{ 'stock.new' | t }}</button> }
   </app-page-head>
 
   <div class="kpis four">
@@ -37,7 +37,7 @@
 
   @if (!all().length) {
     <div class="page"><app-empty icon="stock" [title]="'stock.emptyTitle' | t" [text]="'stock.emptyText' | t">
-      <button matButton="filled" type="button" (click)="openNew()">{{ 'stock.new' | t }}</button>
+      @if (can('stock.create')) { <button matButton="filled" type="button" (click)="openNew()">{{ 'stock.new' | t }}</button> }
     </app-empty></div>
   } @else if (!list().length) {
     <div class="page"><app-empty icon="search" [title]="'stock.noMatchTitle' | t" [text]="'stock.noMatchText' | t" /></div>
@@ -78,7 +78,7 @@
         <ng-container matColumnDef="actions">
           <th mat-header-cell *matHeaderCellDef>{{ 'common.actions' | t }}</th>
           <td mat-cell *matCellDef="let k"><div class="row">
-            <button matButton="outlined" type="button" (click)="moving.set(k)">{{ 'stock.move' | t }}</button>
+            @if (can('stock.edit')) { <button matButton="outlined" type="button" (click)="moving.set(k)">{{ 'stock.move' | t }}</button> }
             <button matIconButton type="button" [matMenuTriggerFor]="rowMenu" [matMenuTriggerData]="{ k: k }" [attr.aria-label]="'common.actions' | t"><mat-icon svgIcon="menu" /></button>
           </div></td>
         </ng-container>
@@ -90,7 +90,7 @@
     <mat-menu #rowMenu="matMenu">
       <ng-template matMenuContent let-k="k">
         <button mat-menu-item type="button" (click)="history.set(k)">{{ 'stock.history' | t }}</button>
-        <button mat-menu-item type="button" (click)="openEdit(k)">{{ 'common.edit' | t }}</button>
+        @if (can('stock.edit')) { <button mat-menu-item type="button" (click)="openEdit(k)">{{ 'common.edit' | t }}</button> }
       </ng-template>
     </mat-menu>
   }

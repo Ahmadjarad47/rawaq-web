@@ -14,6 +14,7 @@ import { newId, today } from '../../../domain/shared/dates';
 import { LOAD_DAYS, ProductionFacade } from './production.facade';
 import { MESSAGES, logText } from './production.i18n';
 import { StationEditor } from './station-editor';
+import { permChecker } from '../../../core/auth/can';
 
 const HTTP = DATA_MODE === 'http';
 
@@ -25,6 +26,7 @@ const HTTP = DATA_MODE === 'http';
   styleUrl: './production.page.scss',
 })
 export default class Page {
+  protected readonly can = permChecker();
   private readonly i18n = inject(I18n);
   private readonly toast = inject(Toast);
   private readonly confirm = inject(Confirm);

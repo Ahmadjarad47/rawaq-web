@@ -13,6 +13,7 @@ import { Door3dModal } from '../shared/door-3d-modal';
 import { Door3dRequest, orderItemSpec } from '../shared/door-3d.helpers';
 import { registerDoor3dI18n } from '../shared/door-3d.i18n';
 import { OrderLookup, PAY_KIND, STATUS_KIND, dateOf, isoOfDate, msg } from './order-ui';
+import { permChecker } from '../../../core/auth/can';
 
 type Method = 'cash' | 'knet' | 'transfer' | 'cheque';
 
@@ -25,6 +26,7 @@ type Method = 'cash' | 'knet' | 'transfer' | 'cheque';
   styleUrl: './order-detail.scss',
 })
 export class OrderDetail {
+  protected readonly can = permChecker();
   readonly order = input.required<Order>();
   readonly closed = output<void>();
   readonly edit = output<void>();

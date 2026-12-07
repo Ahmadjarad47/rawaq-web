@@ -5,6 +5,7 @@ import { Customer } from '../../../domain/customers/customer';
 import { customerStats, orderDue, orderNo, orderTotal, paymentState, statusKey } from '../../../domain/orders/order';
 import { OrdersFacade } from '../orders/orders.facade';
 import { PAY_KIND, STATUS_KIND } from '../orders/order-ui';
+import { permChecker } from '../../../core/auth/can';
 
 @Component({
   selector: 'app-customer-detail',
@@ -50,14 +51,15 @@ import { PAY_KIND, STATUS_KIND } from '../orders/order-ui';
         }
       </div>
       <ng-container foot>
-        <button matButton="outlined" class="danger" type="button" (click)="remove.emit()">{{ 'common.delete' | t }}</button>
+        @if (can('customers.delete')) { <button matButton="outlined" class="danger" type="button" (click)="remove.emit()">{{ 'common.delete' | t }}</button> }
         <span class="grow"></span>
-        <button matButton="outlined" type="button" (click)="edit.emit()">{{ 'common.edit' | t }}</button>
+        @if (can('customers.edit')) { <button matButton="outlined" type="button" (click)="edit.emit()">{{ 'common.edit' | t }}</button> }
         <button matButton="filled" type="button" (click)="closed.emit()">{{ 'common.close' | t }}</button>
       </ng-container>
     </app-modal>`,
 })
 export class CustomerDetail {
+  protected readonly can = permChecker();
   readonly customer = input.required<Customer>();
   readonly closed = output<void>();
   readonly edit = output<void>();

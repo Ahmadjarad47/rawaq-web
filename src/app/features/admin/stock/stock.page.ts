@@ -13,6 +13,7 @@ import { StockItemForm } from './item-form';
 import { StockMoveModal } from './move-modal';
 import { MESSAGES } from './stock.i18n';
 import { StockFacade } from './stock.facade';
+import { permChecker } from '../../../core/auth/can';
 
 type Tab = 'all' | 'low' | 'out';
 
@@ -24,6 +25,7 @@ type Tab = 'all' | 'low' | 'out';
   styleUrl: './stock.page.scss',
 })
 export default class Page {
+  protected readonly can = permChecker();
   protected readonly facade = inject(StockFacade);
   private readonly toast = inject(Toast);
   private readonly activity = inject(ActivityFacade);

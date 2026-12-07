@@ -141,8 +141,14 @@ export class DeliveryFacade extends EntityStore<Job> {
   errorText(e: unknown): string { return opsErrorText(e, this.i18n); }
   /** a stale/conflicting write means our rows are stale: re-read the loaded range, the teams and the waiting list (and the orders when one left its stage) */
   private async recover(e: unknown): Promise<void> {
+    if (!this.api || !isOpsConflict(e)) return;
+    await this.refreshLoaded();
+    await this.orders.refresh().catch(() => undefined);
+  }
+  /** http: re-reads the loaded job range(s), the teams and the waiting list (live events from other users); no-op in mock or before the first load */
+  async refreshLoaded(): Promise<void> {
     const api = this.api;
-    if (!api || !isOpsConflict(e)) return;
+    if (!api || !this.window) return;
     try {
       const w = this.window;
       const weeks = [...this.extraWeeks];
@@ -152,6 +158,5 @@ export class DeliveryFacade extends EntityStore<Job> {
       this._teams.set(teams);
     } catch { /* offline: keep what is shown */ }
     await this.refreshReady();
-    await this.orders.refresh().catch(() => undefined);
   }
 }

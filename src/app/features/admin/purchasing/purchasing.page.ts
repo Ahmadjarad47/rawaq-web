@@ -15,6 +15,7 @@ import { BomFacade } from '../bom/bom.facade';
 import { PurchasingFacade } from './purchasing.facade';
 import { MESSAGES } from './purchasing.i18n';
 import { PoEditor } from './po-editor';
+import { permChecker } from '../../../core/auth/can';
 
 const HTTP = DATA_MODE === 'http';
 type Tab = 'all' | PoStatus;
@@ -28,6 +29,7 @@ const KIND: Record<PoStatus, PillKind> = { draft: 'neutral', sent: 'info', recei
   styleUrl: './purchasing.page.scss',
 })
 export default class Page {
+  protected readonly can = permChecker();
   private readonly pos = inject(PurchasingFacade);
   private readonly stock = inject(StockFacade);
   private readonly orders = inject(OrdersFacade);

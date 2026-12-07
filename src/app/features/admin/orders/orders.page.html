@@ -1,7 +1,7 @@
 <div class="stack no-print">
   <app-page-head [title]="'orders.title' | t" [sub]="'orders.sub' | t">
-    <button matButton="outlined" type="button" (click)="exportCsv()" [disabled]="!rows().length || exporting()">{{ 'orders.export' | t }}</button>
-    <button matButton="filled" type="button" (click)="creating.set(true)"><mat-icon svgIcon="plus" />{{ 'orders.new' | t }}</button>
+    @if (can('orders.export')) { <button matButton="outlined" type="button" (click)="exportCsv()" [disabled]="!rows().length || exporting()">{{ 'orders.export' | t }}</button> }
+    @if (can('orders.create')) { <button matButton="filled" type="button" (click)="creating.set(true)"><mat-icon svgIcon="plus" />{{ 'orders.new' | t }}</button> }
   </app-page-head>
 
   <mat-button-toggle-group class="filters" [value]="tab()" (change)="tab.set($event.value)" [hideSingleSelectionIndicator]="true" aria-label="status">
@@ -43,7 +43,7 @@
   } @else if (!facade.items().length) {
     <div class="page">
       <app-empty icon="orders" [title]="'orders.empty.title' | t" [text]="'orders.empty.text' | t">
-        <button matButton="filled" type="button" (click)="creating.set(true)">{{ 'orders.new' | t }}</button>
+        @if (can('orders.create')) { <button matButton="filled" type="button" (click)="creating.set(true)">{{ 'orders.new' | t }}</button> }
       </app-empty>
     </div>
   } @else if (!rows().length) {

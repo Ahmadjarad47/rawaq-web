@@ -1,6 +1,6 @@
 <div class="stack">
   <app-page-head [title]="'nav.vouchers' | t" [sub]="'vouchers.sub' | t">
-    <button matButton="filled" type="button" (click)="openNew()"><mat-icon svgIcon="plus" /> {{ 'vouchers.new' | t }}</button>
+    @if (can('vouchers.create')) { <button matButton="filled" type="button" (click)="openNew()"><mat-icon svgIcon="plus" /> {{ 'vouchers.new' | t }}</button> }
   </app-page-head>
 
   @if (shortages(); as s) {
@@ -19,7 +19,7 @@
 
   @if (!all().length) {
     <div class="page"><app-empty icon="voucher" [title]="'vouchers.emptyTitle' | t" [text]="'vouchers.emptyText' | t">
-      <button matButton="filled" type="button" (click)="openNew()">{{ 'vouchers.new' | t }}</button>
+      @if (can('vouchers.create')) { <button matButton="filled" type="button" (click)="openNew()">{{ 'vouchers.new' | t }}</button> }
     </app-empty></div>
   } @else if (!list().length) {
     <div class="page"><app-empty icon="voucher" [title]="'vouchers.noMatchTitle' | t" [text]="'vouchers.noMatchText' | t" /></div>
@@ -49,7 +49,7 @@
         <ng-container matColumnDef="actions">
           <th mat-header-cell *matHeaderCellDef>{{ 'common.actions' | t }}</th>
           <td mat-cell *matCellDef="let v"><div class="row">
-            @if (v.status === 'draft') { <button matButton="filled" type="button" (click)="issue(v)">{{ 'vouchers.issue' | t }}</button> }
+            @if (v.status === 'draft') { @if (can('vouchers.edit')) { <button matButton="filled" type="button" (click)="issue(v)">{{ 'vouchers.issue' | t }}</button> } }
             <button matButton="text" type="button" (click)="openSheet(v)">{{ 'vouchers.view' | t }}</button>
             @if (v.status !== 'cancelled') {
               <button matIconButton type="button" [matMenuTriggerFor]="rowMenu" [matMenuTriggerData]="{ v: v }" [attr.aria-label]="'common.actions' | t"><mat-icon svgIcon="menu" /></button>
@@ -63,9 +63,9 @@
     </div>
     <mat-menu #rowMenu="matMenu">
       <ng-template matMenuContent let-v="v">
-        @if (v.status === 'draft') { <button mat-menu-item type="button" (click)="openEdit(v)">{{ 'common.edit' | t }}</button> }
-        @if (v.status !== 'cancelled') { <button mat-menu-item type="button" (click)="cancelVoucher(v)">{{ 'vouchers.cancelV' | t }}</button> }
-        @if (v.status === 'draft') { <button mat-menu-item type="button" (click)="remove(v)">{{ 'common.delete' | t }}</button> }
+        @if (v.status === 'draft') { @if (can('vouchers.edit')) { <button mat-menu-item type="button" (click)="openEdit(v)">{{ 'common.edit' | t }}</button> } }
+        @if (v.status !== 'cancelled') { @if (can('vouchers.edit')) { <button mat-menu-item type="button" (click)="cancelVoucher(v)">{{ 'vouchers.cancelV' | t }}</button> } }
+        @if (v.status === 'draft') { @if (can('vouchers.delete')) { <button mat-menu-item type="button" (click)="remove(v)">{{ 'common.delete' | t }}</button> } }
       </ng-template>
     </mat-menu>
   }

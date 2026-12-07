@@ -12,6 +12,7 @@ import { setupErrorText } from '../setup/setup.errors';
 import { Door3dModal } from '../shared/door-3d-modal';
 import { Door3dRequest, productSpec } from '../shared/door-3d.helpers';
 import { registerDoor3dI18n } from '../shared/door-3d.i18n';
+import { permChecker } from '../../../core/auth/can';
 
 @Component({
   selector: 'app-bom-editor',
@@ -21,6 +22,7 @@ import { registerDoor3dI18n } from '../shared/door-3d.i18n';
   styleUrl: './bom-editor.scss',
 })
 export class BomEditor {
+  protected readonly can = permChecker();
   protected readonly products = inject(ProductsFacade);
   protected readonly stock = inject(StockFacade);
   private readonly costs = inject(CostFacade);

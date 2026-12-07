@@ -29,6 +29,8 @@ export class LookupsFacade extends EntityStore<LookupItem> {
   /** http: usage counters of the open list, per code (`GET /lookups/usage`) */
   readonly usage = signal<Record<string, LookupUsage[]>>({});
   private adminP?: Promise<void>;
+  /** true once an admin screen loaded the admin list (live events then re-read it instead of the public bundle) */
+  get adminLoaded(): boolean { return !!this.adminP; }
   constructor() {
     super(inject(LOOKUPS));
     effect(() => {
@@ -79,6 +81,8 @@ export class LookupsFacade extends EntityStore<LookupItem> {
 export class SettingsFacade extends EntityStore<AppSettings> {
   private readonly api = HTTP ? inject(MasterDataApi) : null;
   private adminP?: Promise<void>;
+  /** true once an admin screen loaded the admin list (live events then re-read it instead of the public bundle) */
+  get adminLoaded(): boolean { return !!this.adminP; }
   constructor() {
     super(inject(SETTINGS));
     effect(() => { const s = this.byId('main'); if (this.loaded()) untracked(() => applySettings(s)); });
@@ -113,6 +117,8 @@ export class SettingsFacade extends EntityStore<AppSettings> {
 export class SiteProjectsFacade extends EntityStore<SiteProject> {
   private readonly api = HTTP ? inject(MasterDataApi) : null;
   private adminP?: Promise<void>;
+  /** true once an admin screen loaded the admin list (live events then re-read it instead of the public bundle) */
+  get adminLoaded(): boolean { return !!this.adminP; }
   constructor() {
     super(inject(SITE_PROJECTS));
     effect(() => { const l = this.items(); if (this.loaded()) untracked(() => applySiteContent({ projects: l })); });

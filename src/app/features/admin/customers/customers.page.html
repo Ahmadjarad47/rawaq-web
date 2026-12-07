@@ -1,6 +1,6 @@
 <div class="stack">
   <app-page-head [title]="'customers.title' | t" [sub]="'customers.sub' | t">
-    <button matButton="filled" type="button" (click)="form.set('new')"><mat-icon svgIcon="plus" />{{ 'customers.new' | t }}</button>
+    @if (can('customers.create')) { <button matButton="filled" type="button" (click)="form.set('new')"><mat-icon svgIcon="plus" />{{ 'customers.new' | t }}</button> }
   </app-page-head>
 
   <div class="toolbar">
@@ -25,7 +25,7 @@
   } @else if (!facade.items().length) {
     <div class="page">
       <app-empty icon="customers" [title]="'customers.empty.title' | t" [text]="'customers.empty.text' | t">
-        <button matButton="filled" type="button" (click)="form.set('new')">{{ 'customers.new' | t }}</button>
+        @if (can('customers.create')) { <button matButton="filled" type="button" (click)="form.set('new')">{{ 'customers.new' | t }}</button> }
       </app-empty>
     </div>
   } @else if (!rows().length) {
@@ -44,8 +44,8 @@
           <ng-container matColumnDef="out"><th mat-header-cell *matHeaderCellDef mat-sort-header class="num">{{ 'customers.col.outstanding' | t }}</th><td mat-cell *matCellDef="let r" class="num"><b [class.neg]="r.s.outstanding > 0.0005">{{ r.s.outstanding | kwd }}</b></td></ng-container>
           <ng-container matColumnDef="status"><th mat-header-cell *matHeaderCellDef mat-sort-header>{{ 'common.status' | t }}</th><td mat-cell *matCellDef="let r"><app-pill [kind]="r.c.status === 'active' ? 'ok' : 'neutral'">{{ 'common.' + r.c.status | t }}</app-pill></td></ng-container>
           <ng-container matColumnDef="act"><th mat-header-cell *matHeaderCellDef><span class="sr-only">{{ 'common.actions' | t }}</span></th><td mat-cell *matCellDef="let r" (click)="$event.stopPropagation()" (keydown.enter)="$event.stopPropagation()"><div class="row">
-              <button matButton="outlined" type="button" (click)="form.set(r.c)">{{ 'common.edit' | t }}</button>
-              <button matButton="outlined" class="danger" type="button" (click)="remove(r.c)">{{ 'common.delete' | t }}</button>
+              @if (can('customers.edit')) { <button matButton="outlined" type="button" (click)="form.set(r.c)">{{ 'common.edit' | t }}</button> }
+              @if (can('customers.delete')) { <button matButton="outlined" class="danger" type="button" (click)="remove(r.c)">{{ 'common.delete' | t }}</button> }
             </div></td></ng-container>
           <tr mat-header-row *matHeaderRowDef="cols"></tr>
           <tr mat-row *matRowDef="let r; columns: cols" class="click" tabindex="0" (click)="detailId.set(r.c.id)" (keydown.enter)="detailId.set(r.c.id)"></tr>

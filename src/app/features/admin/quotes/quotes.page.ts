@@ -21,6 +21,7 @@ import { Door3dModal } from '../shared/door-3d-modal';
 import { Door3dRequest } from '../shared/door-3d.helpers';
 import { registerDoor3dI18n } from '../shared/door-3d.i18n';
 import { specFromQuoteLine } from '../../../shared/three/door-spec';
+import { permChecker } from '../../../core/auth/can';
 
 const KIND: Record<QuoteStatus, PillKind> = { new: 'info', contacted: 'warn', converted: 'ok', lost: 'neutral' };
 
@@ -32,6 +33,7 @@ const KIND: Record<QuoteStatus, PillKind> = { new: 'info', contacted: 'warn', co
   styles: `.filters { max-inline-size: 100%; overflow-x: auto; } .filters b { margin-inline-start: .4rem; }`,
 })
 export default class QuotesPage {
+  protected readonly can = permChecker();
   protected readonly i18n = inject(I18n);
   protected readonly facade = inject(QuotesFacade);
   private readonly orders = inject(OrdersFacade);

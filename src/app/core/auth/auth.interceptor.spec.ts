@@ -85,4 +85,21 @@ describe('authInterceptor', () => {
     await vi.waitFor(() => expect(status).toBe(401));
     ctrl.verify();
   });
+
+  it('403 Auth.PasswordChangeRequired sends the user to /admin/change-password (no refresh) and surfaces the error', () => {
+    tokens.set('tok');
+    let status = 0;
+    http.get('/api/v1/orders').subscribe({ error: (e) => (status = e.status) });
+    ctrl.expectOne('/api/v1/orders').flush({ code: 'Auth.PasswordChangeRequired', title: 'x' }, { status: 403, statusText: 'Forbidden' });
+    expect(status).toBe(403);
+    expect(navigate).toHaveBeenCalledWith(['/admin/change-password']);
+    ctrl.verify(); // not treated as an expired token
+  });
+
+  it('any other 403 is just an error: no redirect', () => {
+    tokens.set('tok');
+    http.get('/api/v1/orders').subscribe({ error: () => undefined });
+    ctrl.expectOne('/api/v1/orders').flush({ code: 'Auth.Forbidden' }, { status: 403, statusText: 'Forbidden' });
+    expect(navigate).not.toHaveBeenCalled();
+  });
 });

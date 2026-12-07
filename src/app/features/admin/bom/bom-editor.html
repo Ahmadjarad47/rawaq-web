@@ -10,14 +10,14 @@
       <button matButton="outlined" type="button" (click)="show3d()"><mat-icon svgIcon="cube" /> {{ 'door3d.view' | t }}</button>
     }
     @if (dirty()) { <app-pill kind="warn">{{ 'bom.unsaved' | t }}</app-pill> }
-    <button matButton="outlined" type="button" [disabled]="!dirty()" (click)="discard()">{{ 'bom.discard' | t }}</button>
-    <button matButton="filled" type="button" [disabled]="!dirty()" (click)="save()">{{ 'bom.save' | t }}</button>
+    @if (can('bom.edit')) { <button matButton="outlined" type="button" [disabled]="!dirty()" (click)="discard()">{{ 'bom.discard' | t }}</button> }
+    @if (can('bom.edit')) { <button matButton="filled" type="button" [disabled]="!dirty()" (click)="save()">{{ 'bom.save' | t }}</button> }
   </div>
   @if (error()) { <app-alert kind="bad">{{ error() }}</app-alert> }
 
   <div class="cols">
     <section class="page flush">
-      <div class="head-row"><h2>{{ 'bom.lines' | t }}</h2><button matButton="outlined" type="button" (click)="addLine()"><mat-icon svgIcon="plus" />{{ 'bom.addLine' | t }}</button></div>
+      <div class="head-row"><h2>{{ 'bom.lines' | t }}</h2>@if (can('bom.edit')) { <button matButton="outlined" type="button" (click)="addLine()"><mat-icon svgIcon="plus" />{{ 'bom.addLine' | t }}</button> }</div>
       @if (bom().lines.length === 0) {
         <app-empty icon="bom" [title]="'bom.empty' | t" [text]="'bom.emptyText' | t" />
       } @else {
@@ -58,7 +58,7 @@
           </ng-container>
           <ng-container matColumnDef="del">
             <th mat-header-cell *matHeaderCellDef></th>
-            <td mat-cell *matCellDef="let l; let i = index"><button matIconButton type="button" (click)="removeLine(i)" [attr.aria-label]="'common.delete' | t"><mat-icon svgIcon="close" /></button></td>
+            <td mat-cell *matCellDef="let l; let i = index">@if (can('bom.edit')) { <button matIconButton type="button" (click)="removeLine(i)" [attr.aria-label]="'common.delete' | t"><mat-icon svgIcon="close" /></button> }</td>
           </ng-container>
           <tr mat-header-row *matHeaderRowDef="cols"></tr>
           <tr mat-row *matRowDef="let row; columns: cols"></tr>

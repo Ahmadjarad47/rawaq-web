@@ -15,6 +15,7 @@ import { VoucherDraft, VoucherForm } from './voucher-form';
 import { VoucherSheet } from './voucher-sheet';
 import { MESSAGES } from './vouchers.i18n';
 import { VouchersFacade } from './vouchers.facade';
+import { permChecker } from '../../../core/auth/can';
 
 type Tab = 'all' | VoucherStatus;
 
@@ -25,6 +26,7 @@ type Tab = 'all' | VoucherStatus;
   templateUrl: './vouchers.page.html',
 })
 export default class Page {
+  protected readonly can = permChecker();
   private readonly facade = inject(VouchersFacade);
   private readonly stock = inject(StockFacade);
   private readonly orders = inject(OrdersFacade);

@@ -17,6 +17,7 @@ import { OrderLookup, PAY_KIND, STATUS_KIND } from './order-ui';
 import { MESSAGES } from './orders.i18n';
 import { OrderForm } from './order-form';
 import { OrderDetail } from './order-detail';
+import { permChecker } from '../../../core/auth/can';
 
 @Component({
   selector: 'app-orders-page',
@@ -26,6 +27,7 @@ import { OrderDetail } from './order-detail';
   styleUrl: './orders.page.scss',
 })
 export default class OrdersPage {
+  protected readonly can = permChecker();
   private readonly router = inject(Router);
   private readonly toast = inject(Toast);
   protected readonly i18n = inject(I18n);

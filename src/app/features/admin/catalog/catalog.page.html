@@ -1,6 +1,6 @@
 <div class="stack">
   <app-page-head [title]="'nav.catalog' | t" [sub]="'catalog.sub' | t">
-    <button matButton="filled" type="button" (click)="openNew()"><mat-icon svgIcon="plus" /> {{ 'catalog.new' | t }}</button>
+    @if (can('catalog.create')) { <button matButton="filled" type="button" (click)="openNew()"><mat-icon svgIcon="plus" /> {{ 'catalog.new' | t }}</button> }
   </app-page-head>
 
   <div class="toolbar">
@@ -33,7 +33,7 @@
 
   @if (!all().length) {
     <div class="page"><app-empty icon="catalog" [title]="'catalog.emptyTitle' | t" [text]="'catalog.emptyText' | t">
-      <button matButton="filled" type="button" (click)="openNew()">{{ 'catalog.new' | t }}</button>
+      @if (can('catalog.create')) { <button matButton="filled" type="button" (click)="openNew()">{{ 'catalog.new' | t }}</button> }
     </app-empty></div>
   } @else if (!list().length) {
     <div class="page"><app-empty icon="search" [title]="'catalog.noMatchTitle' | t" [text]="'catalog.noMatchText' | t" /></div>
@@ -56,8 +56,8 @@
             @if (!p.active) { <app-pill kind="bad">{{ 'common.inactive' | t }}</app-pill> }
             <div class="row acts-row">
               <button matButton="outlined" type="button" [attr.aria-label]="('door3d.view' | t) + ': ' + name(p)" (click)="show3d(p)"><mat-icon svgIcon="cube" /> {{ 'door3d.viewShort' | t }}</button>
-              <button matButton="outlined" type="button" (click)="openEdit(p)">{{ 'common.edit' | t }}</button>
-              <button matButton="text" class="danger" type="button" (click)="remove(p)">{{ 'common.delete' | t }}</button>
+              @if (can('catalog.edit')) { <button matButton="outlined" type="button" (click)="openEdit(p)">{{ 'common.edit' | t }}</button> }
+              @if (can('catalog.delete')) { <button matButton="text" class="danger" type="button" (click)="remove(p)">{{ 'common.delete' | t }}</button> }
             </div>
           </mat-card-content>
         </mat-card>
@@ -116,8 +116,8 @@
     <mat-menu #rowMenu="matMenu">
       <ng-template matMenuContent let-p="p">
         <button mat-menu-item type="button" (click)="show3d(p)"><mat-icon svgIcon="cube" />{{ 'door3d.btn' | t }}</button>
-        <button mat-menu-item type="button" (click)="openEdit(p)">{{ 'common.edit' | t }}</button>
-        <button mat-menu-item type="button" class="danger" (click)="remove(p)">{{ 'common.delete' | t }}</button>
+        @if (can('catalog.edit')) { <button mat-menu-item type="button" (click)="openEdit(p)">{{ 'common.edit' | t }}</button> }
+        @if (can('catalog.delete')) { <button mat-menu-item type="button" class="danger" (click)="remove(p)">{{ 'common.delete' | t }}</button> }
       </ng-template>
     </mat-menu>
   }

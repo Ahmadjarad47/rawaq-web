@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, OnInit, input, output, signal } from '@angular/core';
 import { Alert, MATERIAL_UI, Modal, TPipe } from '../../../shared/ui';
 import { STATION_KINDS, Station } from '../../../domain/production/production';
+import { permChecker } from '../../../core/auth/can';
 
 @Component({
   selector: 'app-station-editor',
@@ -23,7 +24,7 @@ import { STATION_KINDS, Station } from '../../../domain/production/production';
         @if (error()) { <app-alert kind="bad" class="span2">{{ error() | t }}</app-alert> }
       </form>
       <ng-container foot>
-        @if (!isNew()) { <button matButton="outlined" class="danger" type="button" (click)="removed.emit()">{{ 'common.delete' | t }}</button> }
+        @if (!isNew()) { @if (can('production.delete')) { <button matButton="outlined" class="danger" type="button" (click)="removed.emit()">{{ 'common.delete' | t }}</button> } }
         <span class="grow"></span>
         <button matButton="text" type="button" (click)="closed.emit()">{{ 'common.cancel' | t }}</button>
         <button matButton="filled" type="button" (click)="submit()">{{ 'common.save' | t }}</button>
@@ -31,6 +32,7 @@ import { STATION_KINDS, Station } from '../../../domain/production/production';
     </app-modal>`,
 })
 export class StationEditor implements OnInit {
+  protected readonly can = permChecker();
   readonly station = input.required<Station>();
   readonly isNew = input(false);
   readonly removed = output<void>();

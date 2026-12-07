@@ -9,7 +9,7 @@
       <h3 class="sec">{{ 'orders.detail.stage' | t }}</h3>
       <div class="steps">
         @for (s of stages; track s; let i = $index) {
-          <button class="step" type="button" [class.done]="i <= order().stage" [class.cur]="i === order().stage" [disabled]="cancelled() || busy()"
+          <button class="step" type="button" [class.done]="i <= order().stage" [class.cur]="i === order().stage" [disabled]="cancelled() || busy() || !can('orders.edit')"
                   [attr.aria-current]="i === order().stage ? 'step' : null" (click)="setStage(i)">
             <b>{{ i + 1 }}</b>{{ 'stage.' + s | t }}
           </button>
@@ -54,7 +54,7 @@
             @for (p of order().payments; track p.id ?? $index) {
               <li class="pay-row">
                 <span><b>{{ p.amount | kwd }}</b> <small>{{ p.method ? ('method.' + p.method | t) : '' }} · {{ p.date | fdate }}</small></span>
-                <button matButton="text" class="danger" type="button" [disabled]="busy()" (click)="dropPayment(p)">{{ 'orders.detail.removePayment' | t }}</button>
+                @if (can('accounting.create')) { <button matButton="text" class="danger" type="button" [disabled]="busy()" (click)="dropPayment(p)">{{ 'orders.detail.removePayment' | t }}</button> }
               </li>
             }
           </ul>
@@ -64,7 +64,7 @@
         } @else if (remaining() <= 0.0005) {
           <app-alert kind="ok">{{ 'orders.pay.fullNote' | t }}</app-alert>
         } @else {
-          <form class="pay-form" (submit)="$event.preventDefault(); submitPayment()">
+          <form class="pay-form" [hidden]="!can('accounting.create')" (submit)="$event.preventDefault(); submitPayment()">
             <h3 class="sec">{{ 'orders.detail.addPayment' | t }}</h3>
             <div class="grid2">
               <mat-form-field>
@@ -133,11 +133,11 @@
   </section>
 
   <ng-container foot>
-    <button matButton="outlined" class="danger no-print" type="button" [disabled]="busy()" (click)="remove()">{{ 'common.delete' | t }}</button>
-    <button matButton="outlined" class="no-print" type="button" [disabled]="busy()" (click)="toggleCancel()">{{ (cancelled() ? 'orders.detail.reopen' : 'orders.detail.cancel') | t }}</button>
+    @if (can('orders.delete')) { <button matButton="outlined" class="danger no-print" type="button" [disabled]="busy()" (click)="remove()">{{ 'common.delete' | t }}</button> }
+    @if (can('orders.edit')) { <button matButton="outlined" class="no-print" type="button" [disabled]="busy()" (click)="toggleCancel()">{{ (cancelled() ? 'orders.detail.reopen' : 'orders.detail.cancel') | t }}</button> }
     <span class="grow no-print"></span>
     <button matButton="outlined" class="no-print" type="button" (click)="print()">{{ 'common.print' | t }}</button>
-    <button matButton="outlined" class="no-print" type="button" (click)="edit.emit()">{{ 'common.edit' | t }}</button>
+    @if (can('orders.edit')) { <button matButton="outlined" class="no-print" type="button" (click)="edit.emit()">{{ 'common.edit' | t }}</button> }
     <button matButton="filled" class="no-print" type="button" (click)="closed.emit()">{{ 'common.close' | t }}</button>
   </ng-container>
 </app-modal>

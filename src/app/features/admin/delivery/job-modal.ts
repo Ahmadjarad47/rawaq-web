@@ -4,6 +4,7 @@ import { Alert, MATERIAL_UI, Modal, TPipe } from '../../../shared/ui';
 import { I18n } from '../../../core/i18n/i18n.service';
 import { JOB_STATUSES, Job, JobKind, JobStatus, JobWindow, Team, completionStage } from '../../../domain/delivery/delivery';
 import { STAGES } from '../../../domain/orders/order';
+import { permChecker } from '../../../core/auth/can';
 
 export interface OrderOption { id: string; label: string; site: string; kind: JobKind; }
 
@@ -52,7 +53,7 @@ export interface OrderOption { id: string; label: string; site: string; kind: Jo
       </div>
       @if (error()) { <app-alert kind="bad">{{ error() | t }}</app-alert> }
       <ng-container foot>
-        @if (!isNew()) { <button matButton="outlined" class="danger" type="button" (click)="removed.emit()">{{ 'common.delete' | t }}</button> }
+        @if (!isNew()) { @if (can('delivery.delete')) { <button matButton="outlined" class="danger" type="button" (click)="removed.emit()">{{ 'common.delete' | t }}</button> } }
         <span class="grow"></span>
         @if (orderId()) {
           <button matButton="outlined" type="button" (click)="preview.emit(orderId())"><mat-icon svgIcon="cube" /> {{ 'door3d.previewInstall' | t }}</button>
@@ -63,6 +64,7 @@ export interface OrderOption { id: string; label: string; site: string; kind: Jo
     </app-modal>`,
 })
 export class JobModal implements OnInit {
+  protected readonly can = permChecker();
   readonly job = input.required<Job>();
   readonly isNew = input(true);
   readonly options = input.required<OrderOption[]>();

@@ -19,6 +19,9 @@ export class CrmApi {
   contactsCsv(q?: string): Promise<string> { return this.api.getText('/contacts/export', { q }); }
   customersCsv(f: { q?: string; type?: string; status?: string } = {}): Promise<string> { return this.api.getText('/customers/export', f); }
 
+  /** one activity (live events announce an id) */
+  async activity(id: string): Promise<Activity> { return activityFromDto(await this.api.get<ActivityDto>(`/activities/${id}`)); }
+
   /** newest activities first (the dashboard shows a handful) */
   async activities(limit = 30, kind?: string): Promise<Activity[]> {
     const r = await this.api.get<CursorPage<ActivityDto>>('/activities', { limit, kind });

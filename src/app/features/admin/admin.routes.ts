@@ -7,6 +7,8 @@ import { materialStylesGuard } from '../../core/ui/material-styles';
 import { provideAdminMaterial } from '../../core/ui/material-providers';
 import { Toast } from '../../core/toast.service';
 import { Confirm } from '../../shared/ui/confirm';
+import { LiveEvents } from '../../core/live-events.service';
+import { provideLiveHandlers } from './live-topics';
 
 /** Each module is a lazy default-exported page component at features/admin/<path>/<path>.page.ts */
 const pages: Record<string, () => Promise<unknown>> = {
@@ -54,5 +56,5 @@ const ADMIN_ROOT: Routes = [
 ];
 
 export const ADMIN_ROUTES: Routes = [
-  { path: '', providers: [provideAdminMaterial(), Toast, Confirm], canActivate: [materialStylesGuard], children: ADMIN_ROOT },
+  { path: '', providers: [provideAdminMaterial(), Toast, Confirm, provideLiveHandlers(), LiveEvents], canActivate: [materialStylesGuard], children: ADMIN_ROOT },
 ];

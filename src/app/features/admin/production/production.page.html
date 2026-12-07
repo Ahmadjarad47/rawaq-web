@@ -75,7 +75,7 @@
             <ng-container matColumnDef="actions">
               <th mat-header-cell *matHeaderCellDef>{{ 'common.actions' | t }}</th>
               <td mat-cell *matCellDef="let r">
-                @if (r.stage === 0) { <button matButton="filled" type="button" (click)="start(r.orderId)">{{ 'production.start' | t }}</button> }
+                @if (r.stage === 0) { @if (can('orders.edit')) { <button matButton="filled" type="button" (click)="start(r.orderId)">{{ 'production.start' | t }}</button> } }
               </td>
             </ng-container>
             <tr mat-header-row *matHeaderRowDef="cols"></tr>
@@ -87,14 +87,14 @@
     </section>
 
     <mat-card appearance="outlined" class="page">
-      <div class="row"><h2 class="grow">{{ 'production.stations' | t }}</h2><button matButton="outlined" type="button" (click)="newStation()">{{ 'production.addStation' | t }}</button></div>
+      <div class="row"><h2 class="grow">{{ 'production.stations' | t }}</h2>@if (can('production.create')) { <button matButton="outlined" type="button" (click)="newStation()">{{ 'production.addStation' | t }}</button> }</div>
       <ul class="acts">
         @for (s of prod.stations(); track s.id) {
           <li class="station">
             <div class="row">
               <b class="grow">{{ stationName(s) }}</b>
               <app-pill [kind]="s.active ? 'ok' : 'neutral'">{{ (s.active ? 'common.active' : 'common.inactive') | t }}</app-pill>
-              <button matButton="outlined" type="button" (click)="editing.set(s)">{{ 'common.edit' | t }}</button>
+              @if (can('production.edit')) { <button matButton="outlined" type="button" (click)="editing.set(s)">{{ 'common.edit' | t }}</button> }
             </div>
             <small>{{ 'production.kind.' + s.kind | t }} · {{ s.doorsPerDay }} {{ 'production.doorsDay' | t }}</small>
           </li>
