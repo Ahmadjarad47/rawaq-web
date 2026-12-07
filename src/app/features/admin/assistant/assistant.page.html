@@ -1,57 +1,148 @@
 <div class="dash">
   <app-page-head [title]="'assistant.title' | t" [sub]="'assistant.sub' | t">
-    <app-pill kind="info">{{ 'assistant.badge' | t }}</app-pill>
-    <button matButton="outlined" type="button" (click)="clear()">{{ 'assistant.clear' | t }}</button>
+    @if (mode() === 'server') {
+      @if (remaining() !== null) {
+        <app-pill [kind]="remaining() === 0 ? 'bad' : (remaining() ?? 0) <= 3 ? 'warn' : 'ok'">{{ 'assistant.remaining' | t: { n: remaining() ?? 0 } }}</app-pill>
+      }
+    } @else if (mode() === 'local') {
+      <app-pill kind="info">{{ 'assistant.badge' | t }}</app-pill>
+    }
+    @if (mode() === 'server') {
+      <button class="toggle" matButton="outlined" type="button" (click)="toggleDrawer()">{{ 'assistant.conversations' | t }}</button>
+    } @else if (mode() === 'local') {
+      <button matButton="outlined" type="button" (click)="clear()">{{ 'assistant.clear' | t }}</button>
+    }
   </app-page-head>
 
-  <div class="page chat">
-    <div class="log" role="log" aria-live="polite">
-      @for (m of messages(); track m.id) {
-        <div class="msg" [class.user]="m.role === 'user'" [class.bot]="m.role === 'bot'">
-          <span class="who">{{ (m.role === 'user' ? 'assistant.you' : 'assistant.bot') | t }}</span>
-          <div class="bubble">
-            @if (m.pending) {
-              <span class="muted">{{ 'assistant.thinking' | t }}</span>
-            } @else if (m.error) {
-              <app-alert kind="bad">{{ 'assistant.error' | t }}</app-alert>
-            } @else if (m.answer; as a) {
-              <h3>{{ pick(a.title) }}</h3>
-              <p>{{ pick(a.summary) }}</p>
-              @if (a.table; as tbl) {
-                <div class="tbl mini">
-                  <table mat-table [dataSource]="tbl.rows">
-                    @for (h of tbl.head; track $index; let i = $index) {
-                      <ng-container [matColumnDef]="'c' + i">
-                        <th mat-header-cell *matHeaderCellDef>{{ pick(h) }}</th>
-                        <td mat-cell class="wrap" *matCellDef="let r">{{ cell(r[i]) }}</td>
-                      </ng-container>
-                    }
-                    <tr mat-header-row *matHeaderRowDef="cols(tbl.head.length)"></tr>
-                    <tr mat-row *matRowDef="let r; columns: cols(tbl.head.length)"></tr>
-                  </table>
-                </div>
+  @if (disabledBanner()) {
+    <app-alert kind="warn">{{ 'assistant.disabled' | t }}</app-alert>
+  }
+  @if (statusError(); as err) {
+    <app-alert kind="bad">{{ err }}</app-alert>
+  }
+
+  <div class="layout" [class.with-list]="mode() === 'server'">
+    @if (mode() === 'server') {
+      @if (drawer()) { <div class="scrim" (click)="drawer.set(false)" aria-hidden="true"></div> }
+      <aside class="list page" [class.open]="drawer()" [attr.aria-label]="'assistant.conversations' | t">
+        <button matButton="filled" type="button" class="new" [disabled]="busy()" (click)="newChat()">
+          <mat-icon svgIcon="plus" />{{ 'assistant.new' | t }}
+        </button>
+        <ul class="convs">
+          @for (c of conversations(); track c.id) {
+            <li [class.active]="c.id === activeId()">
+              @if (renamingId() === c.id) {
+                <input class="rename" type="text" maxlength="120" [value]="renameDraft()" (input)="onRenameInput($event)"
+                  (keydown.enter)="commitRename(c)" (keydown.escape)="cancelRename()" (blur)="commitRename(c)"
+                  [attr.aria-label]="'assistant.rename' | t" #ri />
+              } @else {
+                <button type="button" class="open" [disabled]="busy()" (click)="select(c)">
+                  <span class="t">{{ c.title || ('assistant.untitled' | t) }}</span>
+                  <span class="s muted">{{ 'assistant.qcount' | t: { n: c.questionCount } }}</span>
+                </button>
+                <span class="acts">
+                  <button matButton type="button" [disabled]="busy()" (click)="startRename(c, $event)">{{ 'assistant.rename' | t }}</button>
+                  <button matButton type="button" [disabled]="busy()" (click)="remove(c, $event)">{{ 'assistant.delete' | t }}</button>
+                </span>
               }
-              <p class="how"><mat-icon svgIcon="ai" /><span><b>{{ 'assistant.how' | t }}:</b> {{ pick(a.how) }}</span></p>
-            } @else if (m.text) {
-              <p>{{ m.role === 'bot' ? (m.text | t) : m.text }}</p>
-            }
+            </li>
+          } @empty {
+            <li class="none muted">{{ 'assistant.noConvs' | t }}</li>
+          }
+        </ul>
+        @if (hasMore()) {
+          <button matButton="outlined" type="button" (click)="more()">{{ 'assistant.more' | t }}</button>
+        }
+      </aside>
+    }
+
+    <section class="page chat">
+      <div class="log" role="log" aria-live="polite" #log (scroll)="onScroll($event)">
+        @for (m of messages(); track m.id) {
+          <div class="msg" [class.user]="m.role === 'user'" [class.bot]="m.role === 'bot'">
+            <span class="who">{{ (m.role === 'user' ? 'assistant.you' : 'assistant.bot') | t }}</span>
+            <div class="bubble">
+              @if (m.role === 'user') {
+                <p class="plain">{{ m.text }}</p>
+              } @else if (m.key) {
+                <p>{{ m.key | t }}</p>
+              } @else if (m.answer; as a) {
+                <h3>{{ pick(a.title) }}</h3>
+                <p>{{ pick(a.summary) }}</p>
+                @if (a.table; as tbl) {
+                  <div class="tbl mini">
+                    <table mat-table [dataSource]="tbl.rows">
+                      @for (h of tbl.head; track $index; let i = $index) {
+                        <ng-container [matColumnDef]="'c' + i">
+                          <th mat-header-cell *matHeaderCellDef>{{ pick(h) }}</th>
+                          <td mat-cell class="wrap" *matCellDef="let r">{{ cell(r[i]) }}</td>
+                        </ng-container>
+                      }
+                      <tr mat-header-row *matHeaderRowDef="cols(tbl.head.length)"></tr>
+                      <tr mat-row *matRowDef="let r; columns: cols(tbl.head.length)"></tr>
+                    </table>
+                  </div>
+                }
+                <p class="how"><mat-icon svgIcon="ai" /><span><b>{{ 'assistant.how' | t }}:</b> {{ pick(a.how) }}</span></p>
+              } @else {
+                @if (m.tools?.length) {
+                  <div class="tools">
+                    @for (t of m.tools; track t.key) {
+                      <span class="chip" [class]="'chip ' + t.state">
+                        @if (t.state === 'denied') { <mat-icon svgIcon="lock" /> } @else if (t.state === 'done') { <mat-icon svgIcon="check" /> }
+                        {{ t.label }}
+                      </span>
+                    }
+                  </div>
+                }
+                @if (m.streaming && !m.text) {
+                  <span class="muted">{{ 'assistant.thinking' | t }}</span>
+                }
+                @if (m.html) {
+                  <div class="md" [innerHTML]="m.html"></div>
+                }
+                @if (m.status === 'interrupted') {
+                  <span class="muted note">{{ 'assistant.interrupted' | t }}</span>
+                }
+                @if (m.error) {
+                  <app-alert kind="bad">{{ m.error }}</app-alert>
+                }
+              }
+            </div>
           </div>
+        }
+      </div>
+
+      @if (empty() && mode() !== 'loading') {
+        <div class="quick" role="group" [attr.aria-label]="'assistant.quick' | t">
+          @for (k of quick; track k) {
+            <button matButton="outlined" type="button" [disabled]="busy() || limitReached()" (click)="ask(qtext(k))">{{ qtext(k) }}</button>
+          }
         </div>
       }
-      <div #end></div>
-    </div>
 
-    <div class="quick" role="group" [attr.aria-label]="'assistant.quick' | t">
-      @for (k of quick; track k) {
-        <button matButton="outlined" type="button" [disabled]="busy()" (click)="ask(qtext(k))">{{ qtext(k) }}</button>
+      @if (limitReached()) {
+        <app-alert kind="warn">{{ 'assistant.dailyLimit' | t }}</app-alert>
+      } @else if (full()) {
+        <app-alert kind="warn">{{ 'assistant.full' | t }}</app-alert>
       }
-    </div>
 
-    <form class="composer" (submit)="onSubmit($event)">
-      <mat-form-field subscriptSizing="dynamic">
-        <input matInput type="text" [value]="draft()" (input)="onInput($event)" [placeholder]="'assistant.placeholder' | t" [attr.aria-label]="'assistant.placeholder' | t" autocomplete="off" />
-      </mat-form-field>
-      <button matIconButton type="submit" [disabled]="busy() || !draft().trim()" [attr.aria-label]="'assistant.send' | t" [matTooltip]="'assistant.send' | t"><mat-icon svgIcon="chevron-down" class="send" /></button>
-    </form>
+      <form class="composer" (submit)="onSubmit($event)">
+        <div class="field">
+          <mat-form-field subscriptSizing="dynamic">
+            <textarea matInput rows="2" [attr.maxlength]="maxLen" [value]="draft()" (input)="onInput($event)" (keydown)="onKey($event)"
+              [placeholder]="'assistant.placeholder' | t" [attr.aria-label]="'assistant.placeholder' | t"></textarea>
+          </mat-form-field>
+          @if (draft().length > maxLen * 0.8) {
+            <span class="counter muted" [class.over]="draft().length >= maxLen">{{ draft().length }} / {{ maxLen }}</span>
+          }
+        </div>
+        @if (busy() && mode() === 'server') {
+          <button matIconButton type="button" (click)="stop()" [attr.aria-label]="'assistant.stop' | t" [matTooltip]="'assistant.stop' | t"><mat-icon svgIcon="close" /></button>
+        } @else {
+          <button matIconButton type="submit" [disabled]="!canSend()" [attr.aria-label]="'assistant.send' | t" [matTooltip]="'assistant.send' | t"><mat-icon svgIcon="chevron-down" class="send" /></button>
+        }
+      </form>
+    </section>
   </div>
 </div>
