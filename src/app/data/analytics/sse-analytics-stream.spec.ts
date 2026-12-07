@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { emptyState } from '../../domain/analytics/analytics';
 import { AnalyticsStream, StreamHandlers, StreamStatus } from '../ports/analytics.tokens';
-import { SseAnalyticsStream } from './sse-analytics-stream';
+import { SseAnalyticsStream, backoffMs } from './sse-analytics-stream';
 
 /** minimal EventSource double */
 class FakeES {
@@ -176,6 +176,30 @@ describe('SseAnalyticsStream with single-use tickets', () => {
     expect(fb.connect).not.toHaveBeenCalled();
   });
 
+  it('without a fallback a failing ticket shows offline and retries with growing delays, then recovers', async () => {
+    n = 0;
+    let fail = true;
+    const t = vi.fn(async () => { if (fail) throw new Error('down'); return `t${++n}`; });
+    vi.spyOn(Math, 'random').mockReturnValue(0.5); // jitter factor 1.0
+    const { h, statuses } = handlers();
+    make(t, null).connect(h);
+    await flush();
+    expect(statuses.at(-1)).toBe('offline');
+    expect(t).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(1_000); // 1st retry after 1 s
+    expect(t).toHaveBeenCalledTimes(2);
+    await vi.advanceTimersByTimeAsync(1_900); // next delay is 2 s: not yet
+    expect(t).toHaveBeenCalledTimes(2);
+    await vi.advanceTimersByTimeAsync(200);
+    expect(t).toHaveBeenCalledTimes(3);
+    fail = false;
+    await vi.advanceTimersByTimeAsync(4_100);
+    expect(FakeES.last.url).toContain('ticket=t1');
+    FakeES.last.emit('snapshot', emptyState(Date.now()));
+    expect(statuses.at(-1)).toBe('live');
+    vi.restoreAllMocks();
+  });
+
   it('stopping while the ticket is in flight never opens a source', async () => {
     let resolve!: (v: string) => void;
     const t = () => new Promise<string>((r) => { resolve = r; });
@@ -185,5 +209,16 @@ describe('SseAnalyticsStream with single-use tickets', () => {
     resolve('late');
     await flush();
     expect(FakeES.last).toBe(before);
+  });
+});
+
+describe('backoffMs', () => {
+  it('doubles from 1 s, caps at 30 s and applies +-20% jitter', () => {
+    const mid = () => 0.5;
+    expect([0, 1, 2, 3, 4].map((a) => backoffMs(a, mid))).toEqual([1_000, 2_000, 4_000, 8_000, 16_000]);
+    expect(backoffMs(5, mid)).toBe(30_000);
+    expect(backoffMs(20, () => 1)).toBe(30_000);
+    expect(backoffMs(0, () => 0)).toBeCloseTo(800);
+    expect(backoffMs(0, () => 1)).toBeCloseTo(1_200);
   });
 });

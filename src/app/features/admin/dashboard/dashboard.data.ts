@@ -103,8 +103,11 @@ export class DashboardData {
     void this.refresh();
     inject(DestroyRef).onDestroy(inject(DashboardRefresh).register(() => this.refresh())); // live events re-read the reports while the page is open
     if (typeof window !== 'undefined') {
-      const t = setInterval(() => void this.refresh(), POLL_MS);
-      inject(DestroyRef).onDestroy(() => clearInterval(t));
+      // a hidden tab does not poll; it refreshes once when it becomes visible again
+      const t = setInterval(() => { if (document.visibilityState === 'visible') void this.refresh(); }, POLL_MS);
+      const onVisible = () => { if (document.visibilityState === 'visible') void this.refresh(); };
+      document.addEventListener('visibilitychange', onVisible);
+      inject(DestroyRef).onDestroy(() => { clearInterval(t); document.removeEventListener('visibilitychange', onVisible); });
     }
   }
 

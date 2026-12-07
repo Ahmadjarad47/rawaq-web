@@ -40,6 +40,16 @@ describe('authInterceptor', () => {
     expect(ctrl.expectOne('/other/thing').request.headers.has('Authorization')).toBe(false);
   });
 
+  it('never sends the token to a foreign origin, even when its path contains /api/v1/', () => {
+    tokens.set('tok');
+    http.get('https://evil.example.com/api/v1/orders').subscribe();
+    expect(ctrl.expectOne('https://evil.example.com/api/v1/orders').request.headers.has('Authorization')).toBe(false);
+    http.get('//evil.example.com/api/v1/orders').subscribe();
+    expect(ctrl.expectOne('//evil.example.com/api/v1/orders').request.headers.has('Authorization')).toBe(false);
+    http.get(location.origin + '/api/v1/orders').subscribe();
+    expect(ctrl.expectOne(location.origin + '/api/v1/orders').request.headers.get('Authorization')).toBe('Bearer tok');
+  });
+
   it('on 401 does ONE refresh for concurrent calls, then retries each once', async () => {
     tokens.set('old');
     const results: string[] = [];

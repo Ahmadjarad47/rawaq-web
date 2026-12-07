@@ -31,6 +31,33 @@ describe('HttpRepository', () => {
     ctrl.verify();
   });
 
+  it('page() reads ONE page with the filters/sort as query params, remembers the versions, and never loops', async () => {
+    const p = repo.page({ q: 'منى', type: 'contractor', sort: '-total', status: undefined }, 3, 25);
+    const r = await nextRequest(ctrl, (x) => x.url === '/api/v1/things');
+    expect(r.request.params.get('q')).toBe('منى');
+    expect(r.request.params.get('type')).toBe('contractor');
+    expect(r.request.params.get('sort')).toBe('-total');
+    expect(r.request.params.has('status')).toBe(false);
+    expect(r.request.params.get('page')).toBe('3');
+    expect(r.request.params.get('pageSize')).toBe('25');
+    r.flush({ items: [{ id: 'a', name: 'A', version: 5 }], page: 3, pageSize: 25, total: 50000 });
+    const out = await p;
+    expect(out).toEqual({ items: [{ id: 'a', name: 'A' }], total: 50000 });
+    expect(repo.version('a')).toBe('5');
+    await new Promise((x) => setTimeout(x));
+    ctrl.verify(); // total is 50000 but only the asked page was requested
+  });
+
+  it('page() keeps the configured fixed query (status/sort) unless the caller overrides it', async () => {
+    const r2 = new HttpRepository<Thing, ThingDto>(TestBed.inject(ApiClient), { path: '/things', query: { status: 'all', sort: 'name' } });
+    const p = r2.page({ sort: '-orders' }, 1, 10);
+    const r = await nextRequest(ctrl, (x) => x.url === '/api/v1/things');
+    expect(r.request.params.get('status')).toBe('all');
+    expect(r.request.params.get('sort')).toBe('-orders');
+    r.flush({ items: [], page: 1, pageSize: 10, total: 0 });
+    await p;
+  });
+
   it('list() follows CursorPage', async () => {
     const p = repo.list();
     (await nextRequest(ctrl, (r) => r.urlWithParams === '/api/v1/things?page=1&pageSize=200')).flush({ items: [{ id: 'a', name: 'A' }], nextCursor: 'c1', hasMore: true });

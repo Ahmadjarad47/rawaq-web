@@ -2,12 +2,18 @@ import { Injectable, inject } from '@angular/core';
 import { Order, OrderDraft, OrderSort, OrderStatusKey, PaymentState } from '../../domain/orders/order';
 import { ApiClient, QueryParams } from './api-client';
 import { PagedList } from './http-repository';
+import { Paged } from '../server-pager';
 import {
   OrderCounts, OrderCountsDto, OrderDto, OrderListDto, orderCountsFromDto, orderFromDto, orderStatusToApi, orderToBody, paymentBody,
 } from './orders.mapper';
 
 /** the list filters the endpoint (and the CSV export) understands; `status` uses the SPA keys (`in_progress`), mapped to `in-progress` on the wire */
 export interface OrderQuery { status?: OrderStatusKey | 'all'; pay?: PaymentState | 'all'; q?: string; sort?: OrderSort; customerId?: string; stage?: number }
+/** `OrderQuery` + the list-only filters (`active` = pending/in-progress, `from`/`to` = order date) */
+export interface OrderListQuery extends OrderQuery { active?: boolean; from?: string; to?: string }
+export type OrderInclude = 'items' | 'payments';
+/** the API's page size ceiling */
+export const MAX_PAGE_SIZE = 200;
 export interface NewPayment { amount: number; date: string; method?: 'cash' | 'knet' | 'transfer' | 'cheque'; note?: string }
 
 const params = (f: OrderQuery): QueryParams => ({
@@ -21,16 +27,19 @@ const params = (f: OrderQuery): QueryParams => ({
 export class OrdersApi {
   private readonly api = inject(ApiClient);
 
-  /** every order, newest first, in ONE paged list call (`include=items,payments`: lines and payments ride in the rows, no per-order read); the notes, phone and quote link come with `detail()` */
-  async listAll(): Promise<Order[]> {
-    const out: Order[] = [];
-    for (let page = 1; page < 1000; page++) {
-      const r = await this.api.get<PagedList<OrderListDto>>('/orders', { status: 'all', sort: 'newest', include: 'items,payments', page, pageSize: 200 });
-      out.push(...r.items.map((d) => orderFromDto(d)));
-      if (!r.items.length || out.length >= r.total) break;
-    }
-    return out;
+  /**
+   * ONE server page of orders (`GET /orders`): filters, sort and paging are the server's. The list rows carry the server's totals; `include` (items/payments) only when the
+   * caller really needs the lines (the list screen does not). `total` is the number of orders that match the filters (drives the paginator).
+   */
+  async list(f: OrderListQuery, page: number, pageSize: number, include: OrderInclude[] = []): Promise<Paged<Order>> {
+    const r = await this.api.get<PagedList<OrderListDto>>('/orders', {
+      ...params(f), status: params(f)['status'] ?? 'all', sort: f.sort ?? 'newest', active: f.active, from: f.from, to: f.to,
+      include: include.length ? include.join(',') : undefined, page, pageSize: Math.min(pageSize, MAX_PAGE_SIZE),
+    });
+    return { items: r.items.map((d) => orderFromDto(d)), total: r.total };
   }
+  /** the working set the pickers/BOM/vouchers need: the active orders (nearest due date first) with their lines and payments, ONE bounded page, never the whole table */
+  active(limit = MAX_PAGE_SIZE): Promise<Paged<Order>> { return this.list({ active: true, sort: 'due' }, 1, limit, ['items', 'payments']); }
   async counts(): Promise<OrderCounts> { return orderCountsFromDto(await this.api.get<OrderCountsDto>('/orders/counts')); }
   detail(id: string): Promise<Order> { return this.read('GET', `/orders/${encodeURIComponent(id)}`); }
 

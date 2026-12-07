@@ -1,0 +1,56 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  test-and-build:
+    name: Unit tests and production build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install
+        run: npm ci
+      - name: Format check
+        run: npx prettier --check "src/**/*.{ts,html,scss}"
+        continue-on-error: true
+      - name: Unit tests (Vitest)
+        run: npx ng test --watch=false
+      - name: Production build (budgets enforced)
+        run: npx ng build --configuration production
+      - name: Demo build (Netlify)
+        run: npm run build:demo
+      - name: Dependency audit (production deps, high and above)
+        run: npm audit --omit=dev --audit-level=high
+
+  docker:
+    name: Docker image builds
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    needs: test-and-build
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - name: Build image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: false
+          tags: rawaq-web:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max

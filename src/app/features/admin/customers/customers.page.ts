@@ -1,9 +1,10 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { I18n } from '../../../core/i18n/i18n.service';
 import { Toast } from '../../../core/toast.service';
-import { MatPaginator } from '@angular/material/paginator';
-import { MatSort } from '@angular/material/sort';
-import { Alert, Confirm, Empty, KwdPipe, MATERIAL_UI, PageHead, Pill, TPipe, tableSource } from '../../../shared/ui';
+import { PageEvent } from '@angular/material/paginator';
+import { Sort } from '@angular/material/sort';
+import { debounced } from '../../../data/server-pager';
+import { Alert, Confirm, Empty, KwdPipe, MATERIAL_UI, PageHead, Pill, TPipe } from '../../../shared/ui';
 import { CUSTOMER_TYPES, Customer, CustomerType } from '../../../domain/customers/customer';
 import { CustomerStats, customerHasOrders, customerStats } from '../../../domain/orders/order';
 import { DATA_MODE } from '../../../data/data.config';
@@ -31,42 +32,47 @@ export default class CustomersPage {
   protected readonly orders = inject(OrdersFacade);
 
   protected readonly types = CUSTOMER_TYPES;
-  protected readonly q = signal('');
-  protected readonly type = signal<CustomerType | 'all'>('all');
+  /** SERVER paged (http): the search text, type filter and sort live in the pager's query; every change refetches one page (page 1) */
+  protected readonly pager = this.facade.pager;
+  protected readonly type = computed(() => this.pager.query().type);
+  /** the search box text (the query follows ~300ms after the last keystroke) */
+  protected readonly q = signal(this.facade.pager.query().q);
   protected readonly form = signal<Customer | 'new' | null>(null);
   protected readonly detailId = signal<string | null>(null);
   protected readonly blocked = signal<string | null>(null);
 
-  protected readonly rows = computed(() => {
-    const s = this.q().trim().toLowerCase();
-    const t = this.type();
-    const all = this.orders.items();
-    return this.facade.items()
-      .filter((c) => (t === 'all' || c.type === t) && (!s || [c.name, c.phone, c.city ?? '', c.email ?? ''].some((x) => x.toLowerCase().includes(s))))
-      .map((c) => ({ c, s: c.stats ?? customerStats(all, c.id) }));
-  });
+  protected readonly rows = computed(() => this.pager.rows().map((c) => ({ c, s: c.stats ?? customerStats(this.orders.items(), c.id) })));
+  protected readonly filtered = computed(() => this.pager.query().type !== 'all' || !!this.pager.query().q.trim());
   protected readonly cols = ['name', 'type', 'phone', 'city', 'orders', 'total', 'paid', 'out', 'status', 'act'];
-  private readonly sort = viewChild(MatSort);
-  private readonly pager = viewChild(MatPaginator);
-  protected readonly ds = tableSource(this.rows, {
-    sort: this.sort, paginator: this.pager,
-    accessors: {
-      name: (r) => r.c.name, type: (r) => r.c.type, phone: (r) => r.c.phone, city: (r) => r.c.city ?? '', orders: (r) => r.s.orders,
-      total: (r) => r.s.total, paid: (r) => r.s.paid, out: (r) => r.s.outstanding, status: (r) => r.c.status,
-    },
-  });
+  /** the sortable headers and the API sort each one means (name, orders, total, outstanding) */
+  private static readonly SORT_OF: Record<string, string> = { name: 'name', orders: 'orders', total: 'total', out: 'outstanding' };
+  protected readonly sortCol = computed(() => { const k = this.pager.query().sort.replace(/^-/, ''); return Object.entries(CustomersPage.SORT_OF).find(([, v]) => v === k)?.[0] ?? 'name'; });
+  protected readonly sortDir = computed(() => (this.pager.query().sort.startsWith('-') ? 'desc' : 'asc'));
+  private readonly search = debounced((q: string) => { void this.pager.setQuery({ q }); }, 300);
   protected readonly detail = computed(() => this.facade.byId(this.detailId() ?? undefined));
   protected readonly editing = computed(() => { const f = this.form(); return f && f !== 'new' ? f : undefined; });
 
   constructor() {
     inject(I18n).add(MESSAGES);
     inject(I18n).add(CRM_ERR_MESSAGES);
-    this.facade.load();
-    this.orders.load();
+    inject(DestroyRef).onDestroy(() => this.search.cancel());
+    // http: the rows carry the server's order totals (and the detail reads the customer's orders on its own): no orders list is loaded.
+    // mock: the totals are derived from the stored orders, so the in-memory sort/rows wait for them
+    if (DATA_MODE !== 'http') {
+      this.facade.statsOf = (c) => customerStats(this.orders.items(), c.id);
+      void this.orders.load().then(() => this.pager.reload());
+    }
+    void this.facade.openList();
   }
 
   protected val(e: Event): string { return (e.target as HTMLInputElement).value; }
-  protected setType(v: string): void { this.type.set(v as CustomerType | 'all'); }
+  protected setQ(e: Event): void { const v = this.val(e); this.q.set(v); this.search(v); }
+  protected setType(v: string): void { void this.pager.setQuery({ type: v as CustomerType | 'all' }); }
+  protected onSort(e: Sort): void {
+    const k = e.direction ? CustomersPage.SORT_OF[e.active] : undefined;
+    void this.pager.setQuery({ sort: k ? (e.direction === 'desc' ? '-' : '') + k : 'name' });
+  }
+  protected onPage(e: PageEvent): void { void this.pager.setPage(e.pageIndex, e.pageSize); }
   protected stats(c: Customer): CustomerStats { return c.stats ?? customerStats(this.orders.items(), c.id); }
 
   protected async remove(c: Customer): Promise<void> {

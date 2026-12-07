@@ -1,5 +1,5 @@
 import { isPlatformBrowser } from '@angular/common';
-import { Injectable, Injector, PLATFORM_ID, computed, inject, signal } from '@angular/core';
+import { Injectable, InjectionToken, Injector, PLATFORM_ID, computed, inject, signal } from '@angular/core';
 import { DATA_MODE } from '../../data/data.config';
 import { ApiError } from '../../data/http/api-client';
 import { IdentityApi, SignIn } from '../../data/http/identity.api';
@@ -10,6 +10,18 @@ import { MESSAGES } from './auth.i18n';
 import { failedRules, identityErrorKey } from './identity-errors';
 import { TokenStore } from './token-store';
 import { AuditStore, RolesStore, SessionsStore, UsersStore } from './users.stores';
+
+/**
+ * Full page load (browser only). Sign-out / revocation must drop every in-memory store (facades are root singletons and EntityStore.load is memoized),
+ * otherwise the next person to sign in on this tab would see the previous user's data. Overridable in tests.
+ */
+export const HARD_NAVIGATE = new InjectionToken<(url: string) => void>('HARD_NAVIGATE', {
+  providedIn: 'root',
+  factory: () => {
+    const browser = isPlatformBrowser(inject(PLATFORM_ID));
+    return (url) => { if (browser) location.assign(url); };
+  },
+});
 
 const KEY_USER = 'rawaq:v1:auth-user';
 const KEY_SESSION = 'rawaq:v1:auth-session';
@@ -98,6 +110,8 @@ export class AuthService {
     return { ok: true, user: next };
   }
 
+  private readonly hardNavigate = inject(HARD_NAVIGATE);
+
   async logout(): Promise<void> {
     if (HTTP) return this.logoutHttp();
     const u = this.currentUser();
@@ -152,6 +166,7 @@ export class AuthService {
     this.meSig.set(null);
     // the next person to sign in must not see this one's cached directory
     this.usersStore.setLocal([]); this.rolesStore.setLocal([]); this.sessionsStore.setLocal([]);
+    this.hardNavigate('/admin/login');
   }
   /** http: the server already ended this session (revoked): drop the token and the cached directory without a network call */
   expireSession(): void {
@@ -159,6 +174,7 @@ export class AuthService {
     this.tokens.clear();
     this.meSig.set(null);
     this.usersStore.setLocal([]); this.rolesStore.setLocal([]); this.sessionsStore.setLocal([]);
+    this.hardNavigate('/admin/login?reason=revoked');
   }
   /** re-reads GET /auth/me (after a password change, or when permissions may have moved) */
   async reloadMe(): Promise<void> {

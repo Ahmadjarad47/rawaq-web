@@ -1,10 +1,10 @@
 <div class="stack no-print">
   <app-page-head [title]="'orders.title' | t" [sub]="'orders.sub' | t">
-    @if (can('orders.export')) { <button matButton="outlined" type="button" (click)="exportCsv()" [disabled]="!rows().length || exporting()">{{ 'orders.export' | t }}</button> }
+    @if (can('orders.export')) { <button matButton="outlined" type="button" (click)="exportCsv()" [disabled]="!pager.total() || exporting()">{{ 'orders.export' | t }}</button> }
     @if (can('orders.create')) { <button matButton="filled" type="button" (click)="creating.set(true)"><mat-icon svgIcon="plus" />{{ 'orders.new' | t }}</button> }
   </app-page-head>
 
-  <mat-button-toggle-group class="filters" [value]="tab()" (change)="tab.set($event.value)" [hideSingleSelectionIndicator]="true" aria-label="status">
+  <mat-button-toggle-group class="filters" [value]="tab()" (change)="setTab($event.value)" [hideSingleSelectionIndicator]="true" aria-label="status">
     @for (t of tabs; track t) {
       <mat-button-toggle [value]="t">{{ (t === 'all' ? 'common.all' : 'status.' + t) | t }} <b>{{ counts()[t] }}</b></mat-button-toggle>
     }
@@ -13,10 +13,10 @@
   <div class="toolbar">
     <mat-form-field class="grow-field" subscriptSizing="dynamic">
       <mat-icon matIconPrefix svgIcon="search" />
-      <input matInput type="search" [value]="q()" (input)="setQ($event)" [placeholder]="'orders.search' | t" [attr.aria-label]="'common.search' | t" />
+      <input matInput type="search" [value]="qText()" (input)="setQ($event)" [placeholder]="'orders.search' | t" [attr.aria-label]="'common.search' | t" />
     </mat-form-field>
     <mat-form-field subscriptSizing="dynamic">
-      <mat-select [value]="pay()" (selectionChange)="pay.set($event.value)" [aria-label]="'orders.col.pay' | t">
+      <mat-select [value]="pay()" (selectionChange)="setPay($event.value)" [aria-label]="'orders.col.pay' | t">
         <mat-option value="all">{{ 'orders.payAll' | t }}</mat-option>
         <mat-option value="unpaid">{{ 'pay.unpaid' | t }}</mat-option>
         <mat-option value="partial">{{ 'pay.partial' | t }}</mat-option>
@@ -24,49 +24,50 @@
       </mat-select>
     </mat-form-field>
     <mat-form-field subscriptSizing="dynamic">
-      <mat-select [value]="sort()" (selectionChange)="sort.set($event.value)" [aria-label]="'orders.sortBy' | t">
+      <mat-select [value]="sort()" (selectionChange)="setSort($event.value)" [aria-label]="'orders.sortBy' | t">
         <mat-option value="newest">{{ 'orders.sort.newest' | t }}</mat-option>
         <mat-option value="due">{{ 'orders.sort.due' | t }}</mat-option>
         <mat-option value="amount">{{ 'orders.sort.amount' | t }}</mat-option>
       </mat-select>
     </mat-form-field>
     <span class="grow"></span>
-    <span class="muted">{{ 'orders.count' | t: { n: rows().length } }}</span>
+    <span class="muted">{{ 'orders.count' | t: { n: pager.total() } }}</span>
     <mat-button-toggle-group [value]="mode()" (change)="mode.set($event.value)" [hideSingleSelectionIndicator]="true" aria-label="view">
       <mat-button-toggle value="list">{{ 'orders.view.list' | t }}</mat-button-toggle>
       <mat-button-toggle value="board">{{ 'orders.view.board' | t }}</mat-button-toggle>
     </mat-button-toggle-group>
   </div>
 
-  @if (!facade.loaded()) {
+  @if (pager.loading()) { <mat-progress-bar mode="indeterminate" [attr.aria-label]="'orders.loading' | t" /> }
+  @if (!pager.loadedOnce()) {
     <div class="page"><p class="muted" role="status">{{ 'orders.loading' | t }}</p></div>
-  } @else if (!facade.items().length) {
+  } @else if (!pager.total() && !filtered()) {
     <div class="page">
       <app-empty icon="orders" [title]="'orders.empty.title' | t" [text]="'orders.empty.text' | t">
         @if (can('orders.create')) { <button matButton="filled" type="button" (click)="creating.set(true)">{{ 'orders.new' | t }}</button> }
       </app-empty>
     </div>
-  } @else if (!rows().length) {
+  } @else if (!pager.total()) {
     <div class="page"><app-empty icon="search" [title]="'orders.noMatch.title' | t" [text]="'orders.noMatch.text' | t" /></div>
   } @else if (mode() === 'list') {
     <div class="page flush">
       <div class="tbl">
-        <table mat-table matSort [dataSource]="ds">
+        <table mat-table matSort [matSortActive]="sortCol()" [matSortDirection]="sortDir()" matSortDisableClear (matSortChange)="onSort($event)" [dataSource]="rows()">
           <ng-container matColumnDef="id"><th mat-header-cell *matHeaderCellDef mat-sort-header>{{ 'orders.col.id' | t }}</th><td mat-cell *matCellDef="let o" class="mono"><b>{{ no(o) }}</b></td></ng-container>
-          <ng-container matColumnDef="customer"><th mat-header-cell *matHeaderCellDef mat-sort-header>{{ 'orders.col.customer' | t }}</th><td mat-cell *matCellDef="let o">{{ lookup.orderCustomer(o) }}</td></ng-container>
-          <ng-container matColumnDef="site"><th mat-header-cell *matHeaderCellDef mat-sort-header>{{ 'orders.col.site' | t }}</th><td mat-cell *matCellDef="let o">{{ o.site }}</td></ng-container>
+          <ng-container matColumnDef="customer"><th mat-header-cell *matHeaderCellDef>{{ 'orders.col.customer' | t }}</th><td mat-cell *matCellDef="let o">{{ lookup.orderCustomer(o) }}</td></ng-container>
+          <ng-container matColumnDef="site"><th mat-header-cell *matHeaderCellDef>{{ 'orders.col.site' | t }}</th><td mat-cell *matCellDef="let o">{{ o.site }}</td></ng-container>
           <ng-container matColumnDef="due"><th mat-header-cell *matHeaderCellDef mat-sort-header>{{ 'orders.col.due' | t }}</th><td mat-cell *matCellDef="let o">{{ o.dueDate | fdate }}
             @if (lateDays(o); as d) { <small class="late">{{ 'orders.late' | t: { d } }}</small> }</td></ng-container>
-          <ng-container matColumnDef="stage"><th mat-header-cell *matHeaderCellDef mat-sort-header>{{ 'orders.col.stage' | t }}</th><td mat-cell *matCellDef="let o">{{ 'stage.' + stages[o.stage] | t }}</td></ng-container>
-          <ng-container matColumnDef="status"><th mat-header-cell *matHeaderCellDef mat-sort-header>{{ 'common.status' | t }}</th><td mat-cell *matCellDef="let o"><app-pill [kind]="statusKind[keyOf(o)]">{{ 'status.' + keyOf(o) | t }}</app-pill></td></ng-container>
-          <ng-container matColumnDef="pay"><th mat-header-cell *matHeaderCellDef mat-sort-header>{{ 'orders.col.pay' | t }}</th><td mat-cell *matCellDef="let o"><app-pill [kind]="payKind[payOf(o)]">{{ 'pay.' + payOf(o) | t }}</app-pill></td></ng-container>
+          <ng-container matColumnDef="stage"><th mat-header-cell *matHeaderCellDef>{{ 'orders.col.stage' | t }}</th><td mat-cell *matCellDef="let o">{{ 'stage.' + stages[o.stage] | t }}</td></ng-container>
+          <ng-container matColumnDef="status"><th mat-header-cell *matHeaderCellDef>{{ 'common.status' | t }}</th><td mat-cell *matCellDef="let o"><app-pill [kind]="statusKind[keyOf(o)]">{{ 'status.' + keyOf(o) | t }}</app-pill></td></ng-container>
+          <ng-container matColumnDef="pay"><th mat-header-cell *matHeaderCellDef>{{ 'orders.col.pay' | t }}</th><td mat-cell *matCellDef="let o"><app-pill [kind]="payKind[payOf(o)]">{{ 'pay.' + payOf(o) | t }}</app-pill></td></ng-container>
           <ng-container matColumnDef="total"><th mat-header-cell *matHeaderCellDef mat-sort-header class="num">{{ 'orders.col.total' | t }}</th><td mat-cell *matCellDef="let o" class="num">{{ total(o) | kwd }}</td></ng-container>
-          <ng-container matColumnDef="rem"><th mat-header-cell *matHeaderCellDef mat-sort-header class="num">{{ 'orders.col.remaining' | t }}</th><td mat-cell *matCellDef="let o" class="num">{{ due(o) | kwd }}</td></ng-container>
+          <ng-container matColumnDef="rem"><th mat-header-cell *matHeaderCellDef class="num">{{ 'orders.col.remaining' | t }}</th><td mat-cell *matCellDef="let o" class="num">{{ due(o) | kwd }}</td></ng-container>
           <tr mat-header-row *matHeaderRowDef="cols"></tr>
           <tr mat-row *matRowDef="let o; columns: cols" class="click" tabindex="0" (click)="openOrder(o.id)" (keydown.enter)="openOrder(o.id)"></tr>
         </table>
       </div>
-      <mat-paginator [pageSizeOptions]="[10, 25, 50]" [pageSize]="10" showFirstLastButtons />
+      <mat-paginator [length]="pager.total()" [pageIndex]="pager.pageIndex()" [pageSize]="pager.pageSize()" [pageSizeOptions]="[10, 25, 50]" (page)="onPage($event)" showFirstLastButtons />
     </div>
   } @else {
     <p class="muted">{{ 'orders.board.hint' | t }}</p>
@@ -88,6 +89,9 @@
           </div>
         }
       </div>
+    </div>
+    <div class="page flush">
+      <mat-paginator [length]="pager.total()" [pageIndex]="pager.pageIndex()" [pageSize]="pager.pageSize()" [pageSizeOptions]="[10, 25, 50]" (page)="onPage($event)" showFirstLastButtons />
     </div>
   }
 </div>

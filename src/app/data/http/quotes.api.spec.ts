@@ -104,13 +104,62 @@ describe('QuotesApi + public quote flow', () => {
   });
 
   describe('admin', () => {
-    it('load reads every page of the list plus the counts; the counts drive the KPIs', async () => {
-      const p = facade.load();
-      (await nextRequest(ctrl, (r) => r.url === '/api/v1/quotes' && r.urlWithParams.includes('status=all') && r.urlWithParams.includes('sort=newest'))).flush({ items: [listRow(), listRow({ id: 'q2', no: 'Q-0002', status: 'contacted', total: 856, doorCount: 8 })], page: 1, pageSize: 200, total: 2 });
-      (await nextRequest(ctrl, (r) => r.url === '/api/v1/quotes/counts')).flush({ all: 2, new: 1, contacted: 1, converted: 0, lost: 0, openValue: 856 });
+    it('the list is ONE server page (status/q/sort/page/pageSize as query params, never every page) and /quotes/counts drives the KPIs', async () => {
+      const p = facade.openList();
+      const list = await nextRequest(ctrl, (r) => r.url === '/api/v1/quotes');
+      expect(list.request.params.get('status')).toBe('all');
+      expect(list.request.params.get('sort')).toBe('newest');
+      expect(list.request.params.get('page')).toBe('1');
+      expect(list.request.params.get('pageSize')).toBe('10');
+      list.flush({ items: [listRow(), listRow({ id: 'q2', no: 'Q-0002', status: 'contacted', total: 856, doorCount: 8 })], page: 1, pageSize: 10, total: 60000 });
+      (await nextRequest(ctrl, (r) => r.url === '/api/v1/quotes/counts')).flush({ all: 60000, new: 1, contacted: 1, converted: 0, lost: 0, openValue: 856 });
       await p;
       expect(facade.items().map((q) => q.no)).toEqual(['Q-0001', 'Q-0002']);
-      expect(facade.summary()).toEqual({ all: 2, new: 1, contacted: 1, converted: 0, lost: 0, openValue: 856 });
+      expect(facade.pager.total()).toBe(60000);
+      expect(facade.summary()).toEqual({ all: 60000, new: 1, contacted: 1, converted: 0, lost: 0, openValue: 856 });
+      await new Promise((r) => setTimeout(r));
+      ctrl.verify();
+    });
+
+    it('tab / search / sort / page changes refetch one page with the matching query params (search resets to page 1)', async () => {
+      const p = facade.openList();
+      (await nextRequest(ctrl, (r) => r.url === '/api/v1/quotes')).flush({ items: [listRow()], page: 1, pageSize: 10, total: 80 });
+      (await nextRequest(ctrl, (r) => r.url === '/api/v1/quotes/counts')).flush({ all: 80, new: 0, contacted: 0, converted: 0, lost: 0, openValue: 0 });
+      await p;
+      const pg = facade.pager.setPage(4, 10);
+      const r1 = await nextRequest(ctrl, (r) => r.url === '/api/v1/quotes');
+      expect(r1.request.params.get('page')).toBe('5');
+      r1.flush({ items: [listRow()], page: 5, pageSize: 10, total: 80 });
+      await pg;
+      const q = facade.pager.setQuery({ status: 'contacted', q: ' 9977 ', sort: 'total' });
+      const r2 = await nextRequest(ctrl, (r) => r.url === '/api/v1/quotes');
+      expect(r2.request.params.get('page')).toBe('1');
+      expect(r2.request.params.get('status')).toBe('contacted');
+      expect(r2.request.params.get('q')).toBe('9977');
+      expect(r2.request.params.get('sort')).toBe('total');
+      r2.flush({ items: [], page: 1, pageSize: 10, total: 0 });
+      await q;
+      expect(facade.pager.total()).toBe(0);
+      ctrl.verify();
+    });
+
+    it('a live refresh re-reads the CURRENT page and the counts, not the whole list', async () => {
+      const p = facade.openList();
+      (await nextRequest(ctrl, (r) => r.url === '/api/v1/quotes')).flush({ items: [listRow()], page: 1, pageSize: 10, total: 80 });
+      (await nextRequest(ctrl, (r) => r.url === '/api/v1/quotes/counts')).flush({ all: 80, new: 0, contacted: 0, converted: 0, lost: 0, openValue: 0 });
+      await p;
+      const pg = facade.pager.setPage(1, 10);
+      (await nextRequest(ctrl, (r) => r.url === '/api/v1/quotes')).flush({ items: [listRow()], page: 2, pageSize: 10, total: 80 });
+      await pg;
+      const rf = facade.load();
+      const again = await nextRequest(ctrl, (r) => r.url === '/api/v1/quotes');
+      expect(again.request.params.get('page')).toBe('2');
+      again.flush({ items: [listRow()], page: 2, pageSize: 10, total: 81 });
+      (await nextRequest(ctrl, (r) => r.url === '/api/v1/quotes/counts')).flush({ all: 81, new: 0, contacted: 0, converted: 0, lost: 0, openValue: 0 });
+      await rf;
+      expect(facade.pager.total()).toBe(81);
+      await new Promise((r) => setTimeout(r));
+      ctrl.verify();
     });
 
     it('setStatus PATCHes with If-Match = the quote version, stores the server detail and refreshes the counts', async () => {
@@ -128,6 +177,10 @@ describe('QuotesApi + public quote flow', () => {
 
     it('a 409 invalid transition reloads the rows and rethrows for the page to explain', async () => {
       facade.setLocal([{ ...(listRow() as unknown as Quote), version: '3', lines: [], createdAt: '2026-12-01', status: 'new' }]);
+      const op = facade.openList();
+      (await nextRequest(ctrl, (r) => r.url === '/api/v1/quotes')).flush({ items: [listRow()], page: 1, pageSize: 10, total: 1 });
+      (await nextRequest(ctrl, (r) => r.url === '/api/v1/quotes/counts')).flush({ all: 1, new: 1, contacted: 0, converted: 0, lost: 0, openValue: 0 });
+      await op;
       const p = facade.setStatus('q1', 'contacted').catch((e) => e);
       (await nextRequest(ctrl, (r) => r.method === 'PATCH')).flush({ code: 'Quote.InvalidTransition', status: 409, title: 'x' }, { status: 409, statusText: 'Conflict' });
       (await nextRequest(ctrl, (r) => r.url === '/api/v1/quotes')).flush({ items: [listRow({ status: 'lost' })], page: 1, pageSize: 200, total: 1 });
@@ -172,8 +225,7 @@ describe('QuotesApi + public quote flow', () => {
       facade.setLocal([{ ...(listRow() as unknown as Quote), version: '3', lines: [], createdAt: '2026-12-01', status: 'contacted' }]);
       const p = facade.convert('q1').catch((e) => e);
       (await nextRequest(ctrl, (r) => r.method === 'POST' && r.url.endsWith('/convert'))).flush({ code: 'Quote.AlreadyConverted', title: 't', detail: 'd' }, { status: 409, statusText: 'Conflict' });
-      // a 409 means our rows are stale: the list is re-read before the rejection reaches the caller
-      (await nextRequest(ctrl, (r) => r.method === 'GET' && r.url === '/api/v1/quotes')).flush({ items: [], page: 1, pageSize: 200, total: 0 });
+      // a 409 means our rows are stale: the counters (and the page on screen, when the list screen is open) are re-read before the rejection reaches the caller
       (await nextRequest(ctrl, (r) => r.url === '/api/v1/quotes/counts')).flush({ all: 0, new: 0, contacted: 0, converted: 0, lost: 0, openValue: 0 });
       const e = (await p) as ApiError;
       expect(e.status).toBe(409);

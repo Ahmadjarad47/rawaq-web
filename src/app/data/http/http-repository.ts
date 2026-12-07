@@ -62,6 +62,12 @@ export class HttpRepository<T extends { id: string }, D extends { id: string; ve
     return out;
   }
 
+  /** ONE server page (`page`/`pageSize` 1-based, max 200) with the filters in `params` on top of the configured query; versions are remembered like `list()` */
+  async page(params: Record<string, string | number | boolean | null | undefined>, page: number, pageSize: number): Promise<{ items: T[]; total: number }> {
+    const r = await this.api.get<PagedList<D>>(this.cfg.path, { ...this.cfg.query, ...params, page, pageSize });
+    return { items: r.items.map((d) => this.fromDto(d)), total: r.total };
+  }
+
   async get(id: string): Promise<T | undefined> {
     try {
       const r = await this.api.request<D>('GET', this.url(id));

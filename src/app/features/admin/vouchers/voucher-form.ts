@@ -96,6 +96,7 @@ export class VoucherForm implements OnInit {
 
   ngOnInit(): void {
     const v = this.voucher();
+    void this.orders.ensure([v?.orderId]); // http: the voucher's own order may be outside the loaded working set
     // http: the server numbers a new voucher (ISS-NNNN) when it is created
     this.no.set(v?.no ?? (DATA_MODE === 'http' ? '' : this.vouchers.nextNo()));
     if (v) {

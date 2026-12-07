@@ -7,7 +7,12 @@ import { API_BASE_URL } from '../../data/http/api-client';
 import { TokenStore } from './token-store';
 
 const CHANGE_PASSWORD_URL = '/admin/change-password';
-const isApi = (url: string): boolean => url.includes('/api/v1/');
+/** a token only ever goes to our own API: same-origin (/api/v1/...) or the configured API base URL; never to a foreign origin that merely contains /api/v1/ */
+const sameOrigin = (url: string): boolean => {
+  try { return new URL(url, location.origin).origin === location.origin; } catch { return false; }
+};
+const isApi = (url: string, base: string): boolean =>
+  (sameOrigin(url) && url.includes('/api/v1/')) || (/^https?:\/\//.test(base) && url.startsWith(base.replace(/\/$/, '') + '/'));
 /** no Bearer (and no refresh-on-401) for sign-in, refresh and the anonymous public API */
 const isAnonymous = (url: string): boolean => /\/api\/v1\/(auth\/(login|refresh)(\?|$)|public\/)/.test(url);
 
@@ -45,7 +50,7 @@ const withToken = (req: HttpRequest<unknown>, t: string | null): HttpRequest<unk
 
 export const authInterceptor: HttpInterceptorFn = (req, next) => {
   // server render: only anonymous public GETs run there, nothing to authenticate
-  if (!isPlatformBrowser(inject(PLATFORM_ID)) || !isApi(req.url) || isAnonymous(req.url)) return next(req);
+  if (!isPlatformBrowser(inject(PLATFORM_ID)) || !isApi(req.url, inject(API_BASE_URL)) || isAnonymous(req.url)) return next(req);
   const tokens = inject(TokenStore);
   const refresher = inject(TokenRefresher);
   const router = inject(Router);

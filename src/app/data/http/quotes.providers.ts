@@ -1,9 +1,9 @@
-import { EnvironmentProviders, inject, makeEnvironmentProviders } from '@angular/core';
+import { EnvironmentProviders, makeEnvironmentProviders } from '@angular/core';
 import { QUOTES } from '../ports/quotes.tokens';
 import { FeedRepository } from './feed-repository';
-import { QuotesApi } from './quotes.api';
+import { Quote } from '../../domain/quotes/quote';
 
-/** Quotes over the API: the admin list is read through the repository (signed in only); writes are facade commands (status, convert, delete). */
+/** Quotes over the API: the repository is an empty feed on purpose: QuotesFacade pages the admin list from the server (QuotesApi.list); writes are facade commands (status, convert, delete). */
 export function provideQuotesHttp(): EnvironmentProviders {
-  return makeEnvironmentProviders([{ provide: QUOTES, useFactory: () => { const a = inject(QuotesApi); return new FeedRepository(() => a.listAll()); } }]);
+  return makeEnvironmentProviders([{ provide: QUOTES, useFactory: () => new FeedRepository<Quote>(async () => []) }]);
 }

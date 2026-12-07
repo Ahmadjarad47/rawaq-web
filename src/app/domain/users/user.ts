@@ -1,4 +1,5 @@
 /** User management domain: types + pure functions (no Angular). */
+import { csvCell } from '../../shared/util/csv';
 
 export const PERM_MODULES = [
   'dashboard', 'quotes', 'orders', 'customers', 'catalog', 'contacts', 'stock', 'bom',
@@ -192,7 +193,7 @@ export function filterAudit(list: readonly AuditEntry[], f: AuditFilter): AuditE
 }
 
 // ---- CSV ----
-const esc = (v: string | number | undefined): string => `"${String(v ?? '').replaceAll('"', '""')}"`;
+const esc = csvCell;
 const csv = (header: string[], rows: (string | number | undefined)[][]): string =>
   '﻿' + [header.map(esc).join(','), ...rows.map((r) => r.map(esc).join(','))].join('\r\n');
 export const usersCsv = (users: readonly User[], roles: readonly Role[], header: string[]): string =>

@@ -14,14 +14,14 @@ export const jobsWindow = (now: string = today()): { from: string; to: string } 
 };
 
 /**
- * Operations over the API: stations, teams, the latest inspections (rows only; KPIs/Pareto are insights) and the jobs of the board window are read through the repositories;
+ * Operations over the API: stations, teams, the first page of inspections (the history screen pages through the server; KPIs/Pareto are insights) and the jobs of the board window are read through the repositories;
  * writes are facade commands (ProductionFacade / QualityFacade / DeliveryFacade) with If-Match whose answer replaces the stored entity.
  */
 export function provideOperationsHttp(): EnvironmentProviders {
   return makeEnvironmentProviders([
     { provide: STATIONS, useFactory: () => { const a = inject(OperationsApi); return new FeedRepository(() => a.listStations()); } },
     { provide: TEAMS, useFactory: () => { const a = inject(OperationsApi); return new FeedRepository(() => a.listTeams()); } },
-    { provide: INSPECTIONS, useFactory: () => { const a = inject(OperationsApi); return new FeedRepository(() => a.latestInspections()); } },
+    { provide: INSPECTIONS, useFactory: () => { const a = inject(OperationsApi); return new FeedRepository(async () => (await a.listInspections({}, 1, 50)).items); } },
     { provide: JOBS, useFactory: () => { const a = inject(OperationsApi); return new FeedRepository(() => a.listJobs(jobsWindow())); } },
   ]);
 }

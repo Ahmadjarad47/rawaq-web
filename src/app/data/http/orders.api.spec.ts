@@ -26,41 +26,125 @@ describe('OrdersFacade over the API', () => {
   /** a fully loaded order (lines + payments) in the store */
   const seed = (over = {}) => { facade.setLocal([orderFromDto(detail(over))]); return facade.items()[0]; };
 
-  it('load reads the list in ONE paged call with include=items,payments (no per-order detail GET) and /orders/counts; the server counts drive the tabs and the pipeline', async () => {
+  /** the orders screen opened: ONE server page + the counters */
+  const openPage = async (rows: object[] = [listRow()], total = rows.length) => {
+    const p = facade.openList();
+    (await nextRequest(ctrl, (r) => r.url === '/api/v1/orders')).flush({ items: rows, page: 1, pageSize: 10, total });
+    (await nextRequest(ctrl, (r) => r.url === '/api/v1/orders/counts')).flush(countsBody);
+    await p;
+  };
+
+  it('load() reads ONE bounded page of ACTIVE orders (nearest due first, with lines + payments) and the counters; it never loops over the table', async () => {
     const p = facade.load();
     const list = await nextRequest(ctrl, (r) => r.url === '/api/v1/orders');
-    expect(list.request.params.get('status')).toBe('all');
-    expect(list.request.params.get('sort')).toBe('newest');
+    expect(list.request.params.get('active')).toBe('true');
+    expect(list.request.params.get('sort')).toBe('due');
     expect(list.request.params.get('include')).toBe('items,payments');
+    expect(list.request.params.get('page')).toBe('1');
     expect(list.request.params.get('pageSize')).toBe('200');
     const d = detail();
+    // 150k orders on the server: the facade still asks once
     list.flush({
-      items: [
-        { ...listRow(), items: d.items, payments: d.payments },
-        { ...listRow({ id: 'o2', no: 'ORD-2026-00002', status: 'pending', statusKey: 'pending', stage: 0, doorCount: 0, total: 0, paid: 0, due: 0, paymentState: 'unpaid' }), items: [], payments: [] },
-      ],
-      page: 1, pageSize: 200, total: 2,
+      items: [{ ...listRow(), items: d.items, payments: d.payments }, { ...listRow({ id: 'o2', no: 'ORD-2026-00002', status: 'pending', statusKey: 'pending', stage: 0 }), items: [], payments: [] }],
+      page: 1, pageSize: 200, total: 150000,
     });
     (await nextRequest(ctrl, (r) => r.url === '/api/v1/orders/counts')).flush(countsBody);
     await p;
     expect(facade.items().map((o) => o.no)).toEqual(['ORD-2026-00001', 'ORD-2026-00002']);
     expect(facade.statusCounts()).toEqual({ all: 2, pending: 0, in_progress: 1, completed: 0, cancelled: 0, overdue: 1 });
     expect(facade.stageCounts()).toEqual([0, 1, 1, 0, 0, 0]);
-    // lines and payments came with the list rows: nothing else is requested (the old N+1)
-    expect(facade.byId('o1')?.items).toHaveLength(1);
     expect(facade.byId('o1')?.payments[0].id).toBe('pay1');
+    await new Promise((r) => setTimeout(r));
+    ctrl.verify(); // no page 2, no per-order GET
+  });
+
+  it('the list screen reads ONE server page without lines/payments; the API total drives the paginator and the counters come from /orders/counts', async () => {
+    const p = facade.openList();
+    const list = await nextRequest(ctrl, (r) => r.url === '/api/v1/orders');
+    expect(list.request.params.get('status')).toBe('all');
+    expect(list.request.params.get('sort')).toBe('newest');
+    expect(list.request.params.get('page')).toBe('1');
+    expect(list.request.params.get('pageSize')).toBe('10');
+    expect(list.request.params.has('include')).toBe(false);
+    expect(list.request.params.has('q')).toBe(false);
+    list.flush({ items: [listRow(), listRow({ id: 'o2', no: 'ORD-2026-00002' })], page: 1, pageSize: 10, total: 150000 });
+    (await nextRequest(ctrl, (r) => r.url === '/api/v1/orders/counts')).flush({ ...countsBody, all: 150000 });
+    await p;
+    expect(facade.pager.total()).toBe(150000);
+    expect(facade.pager.rows().map((o) => o.id)).toEqual(['o1', 'o2']);
+    expect(facade.statusCounts().all).toBe(150000);
     await new Promise((r) => setTimeout(r));
     ctrl.verify();
   });
 
-  it('a refresh keeps the detail-only fields (notes, phone, quote) of rows whose version did not change', async () => {
-    facade.setLocal([orderFromDto(detail())]);
+  it('a filter / search / sort change goes back to page 1 and refetches one page with the query params; the same query sends nothing', async () => {
+    await openPage([listRow()], 95);
+    const pg = facade.pager.setPage(3, 25);
+    const r1 = await nextRequest(ctrl, (r) => r.url === '/api/v1/orders');
+    expect(r1.request.params.get('page')).toBe('4');
+    expect(r1.request.params.get('pageSize')).toBe('25');
+    r1.flush({ items: [listRow()], page: 4, pageSize: 25, total: 95 });
+    await pg;
+    const q = facade.pager.setQuery({ status: 'in_progress', pay: 'unpaid', q: ' منى ', sort: 'due' });
+    const r2 = await nextRequest(ctrl, (r) => r.url === '/api/v1/orders');
+    expect(r2.request.params.get('page')).toBe('1');
+    expect(r2.request.params.get('pageSize')).toBe('25');
+    expect(r2.request.params.get('status')).toBe('in-progress');
+    expect(r2.request.params.get('pay')).toBe('unpaid');
+    expect(r2.request.params.get('q')).toBe('منى');
+    expect(r2.request.params.get('sort')).toBe('due');
+    r2.flush({ items: [listRow()], page: 1, pageSize: 25, total: 1 });
+    await q;
+    expect(facade.pager.pageIndex()).toBe(0);
+    await facade.pager.setQuery({ status: 'in_progress' }); // unchanged: no request
+    ctrl.verify();
+  });
+
+  it('a live event refresh re-reads the CURRENT page (and the counters) only', async () => {
+    await openPage([listRow()], 95);
+    const pg = facade.pager.setPage(2, 10);
+    (await nextRequest(ctrl, (r) => r.url === '/api/v1/orders')).flush({ items: [listRow()], page: 3, pageSize: 10, total: 95 });
+    await pg;
     const p = facade.refresh();
-    const list = await nextRequest(ctrl, (r) => r.url === '/api/v1/orders');
-    const d = detail();
-    list.flush({ items: [{ ...listRow(), items: d.items, payments: d.payments }], page: 1, pageSize: 200, total: 1 });
+    const again = await nextRequest(ctrl, (r) => r.url === '/api/v1/orders');
+    expect(again.request.params.get('page')).toBe('3');
+    again.flush({ items: [listRow({ version: 8 })], page: 3, pageSize: 10, total: 95 });
     (await nextRequest(ctrl, (r) => r.url === '/api/v1/orders/counts')).flush(countsBody);
     await p;
+    expect(facade.pager.rows()[0].version).toBe('8');
+    await new Promise((r) => setTimeout(r));
+    ctrl.verify();
+  });
+
+  it('a page that no longer exists (rows deleted elsewhere) falls back to the last page', async () => {
+    await openPage([listRow()], 25);
+    const pg = facade.pager.setPage(2, 10);
+    (await nextRequest(ctrl, (r) => r.url === '/api/v1/orders')).flush({ items: [], page: 3, pageSize: 10, total: 5 });
+    const last = await nextRequest(ctrl, (r) => r.url === '/api/v1/orders');
+    expect(last.request.params.get('page')).toBe('1');
+    last.flush({ items: [listRow()], page: 1, pageSize: 10, total: 5 });
+    await pg;
+    expect(facade.pager.pageIndex()).toBe(0);
+  });
+
+  it('forCustomer and ensure are targeted calls: /orders?customerId= (one page) and GET /orders/{id} only for the ids not cached', async () => {
+    const p = facade.forCustomer('c9');
+    const req = await nextRequest(ctrl, (r) => r.url === '/api/v1/orders');
+    expect(req.request.params.get('customerId')).toBe('c9');
+    expect(req.request.params.get('pageSize')).toBe('50');
+    req.flush({ items: [listRow({ customerId: 'c9' })], page: 1, pageSize: 50, total: 1 });
+    expect((await p).map((o) => o.customerId)).toEqual(['c9']);
+    seed();
+    const e = facade.ensure(['o1', 'o77', undefined]);
+    (await nextRequest(ctrl, (r) => r.url === '/api/v1/orders/o77')).flush(detail({ id: 'o77', no: 'ORD-77' }));
+    await e;
+    expect(facade.byId('o77')?.no).toBe('ORD-77');
+    ctrl.verify();
+  });
+
+  it('a refresh keeps the detail-only fields (notes, phone, quote, lines) of rows whose version did not change', async () => {
+    facade.setLocal([orderFromDto(detail())]);
+    await openPage([listRow()]);
     expect(facade.byId('o1')).toMatchObject({ notes: 'ملاحظة', customerPhone: '+965 9977 1020', quote: { id: 'q1', no: 'Q-0001' } });
     expect(facade.byId('o1')?.items).toHaveLength(1);
   });
@@ -152,6 +236,7 @@ describe('OrdersFacade over the API', () => {
 
   it('a 412 reloads the list (fresh versions) and rejects so the caller can toast', async () => {
     const o = seed();
+    await openPage();
     const p = facade.setStage(o, 3).catch((e) => e);
     (await nextRequest(ctrl, (r) => r.method === 'PATCH')).flush({ code: 'Concurrency.Stale', title: 't' }, { status: 412, statusText: 'Precondition Failed' });
     (await nextRequest(ctrl, (r) => r.method === 'GET' && r.url === '/api/v1/orders')).flush({ items: [listRow({ stage: 3, version: 9 })], page: 1, pageSize: 200, total: 1 });
@@ -159,12 +244,14 @@ describe('OrdersFacade over the API', () => {
     const e = (await p) as ApiError;
     expect(e.status).toBe(412);
     await new Promise((r) => setTimeout(r));
+    expect(facade.pager.rows()[0]).toMatchObject({ stage: 3, version: '9' });
     expect(facade.byId('o1')).toMatchObject({ stage: 3, version: '9' });
     expect(facade.errorText(e)).toBe(TestBed.inject(I18n).t('orders.err.stale'));
   });
 
   it('delete sends If-Match and drops the order; a 409 HasPayments keeps it and says why', async () => {
     const o = seed();
+    await openPage();
     const p = facade.remove(o.id);
     const req = await nextRequest(ctrl, (r) => r.method === 'DELETE' && r.url === '/api/v1/orders/o1');
     expect(req.request.headers.get('If-Match')).toBe('"7"');
@@ -182,6 +269,8 @@ describe('OrdersFacade over the API', () => {
     (await nextRequest(ctrl, (r) => r.method === 'DELETE')).flush(null, { status: 204, statusText: 'No Content' });
     (await nextRequest(ctrl, (r) => r.url === '/api/v1/orders/counts')).flush(countsBody);
     await p2;
+    (await nextRequest(ctrl, (r) => r.method === 'GET' && r.url === '/api/v1/orders')).flush({ items: [], page: 1, pageSize: 10, total: 0 }); // the open page is re-read after the delete
+    await new Promise((r) => setTimeout(r));
     expect(facade.byId('o1')).toBeUndefined();
   });
 

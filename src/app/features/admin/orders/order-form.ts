@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal, OnInit } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, input, output, signal, OnInit } from '@angular/core';
 import { I18n } from '../../../core/i18n/i18n.service';
 import { Toast } from '../../../core/toast.service';
 import { ActivityFacade } from '../../../core/activity.facade';
@@ -8,6 +8,8 @@ import { addDays, today } from '../../../domain/shared/dates';
 import { CustomersFacade } from '../customers/customers.facade';
 import { ProductsFacade } from '../catalog/products.facade';
 import { OrdersFacade } from './orders.facade';
+import { debounced } from '../../../data/server-pager';
+import { DATA_MODE } from '../../../data/data.config';
 import { OrderLookup, dateOf, isoOfDate, msg } from './order-ui';
 
 const blank = (): OrderItem => ({ productId: '', qty: 1, unitPrice: 0 });
@@ -23,10 +25,10 @@ const blank = (): OrderItem => ({ productId: '', qty: 1, unitPrice: 0 });
         <div class="grid2">
           <mat-form-field>
             <mat-label>{{ 'orders.form.customer' | t }}</mat-label>
-            <mat-select [value]="customerId()" (selectionChange)="customerId.set($event.value)">
-              <mat-option value="">{{ 'orders.form.pickCustomer' | t }}</mat-option>
-              @for (c of customers.items(); track c.id) { @if (c.status === 'active' || c.id === customerId()) { <mat-option [value]="c.id">{{ c.name }}</mat-option> } }
-            </mat-select>
+            <input matInput type="text" autocomplete="off" [value]="custText()" (input)="onCustomerInput(val($event))" [matAutocomplete]="cust" [placeholder]="'orders.form.pickCustomer' | t" />
+            <mat-autocomplete #cust="matAutocomplete" [displayWith]="customerLabel" (optionSelected)="pickCustomer($event.option.value)">
+              @for (c of custOptions(); track c.id) { <mat-option [value]="c.id">{{ c.name }}</mat-option> }
+            </mat-autocomplete>
           </mat-form-field>
           <mat-form-field>
             <mat-label>{{ 'orders.form.site' | t }}</mat-label>
@@ -133,6 +135,13 @@ export class OrderForm implements OnInit {
   private readonly i18n = inject(I18n);
 
   protected readonly customerId = signal('');
+  /** the customer picker searches the server (GET /customers/options?q=, debounced) instead of holding every customer */
+  protected readonly custOptions = signal<{ id: string; name: string }[]>([]);
+  protected readonly custText = signal('');
+  private readonly custNames = new Map<string, string>();
+  protected readonly customerLabel = (id: string): string => this.custNames.get(id) ?? this.customers.byId(id)?.name ?? '';
+  private readonly searchCustomers = debounced((q: string) => { void this.loadCustomers(q); }, 300);
+  private custSeq = 0;
   protected readonly site = signal('');
   protected readonly dueDate = signal(addDays(today(), 21));
   protected readonly notes = signal('');
@@ -150,14 +159,40 @@ export class OrderForm implements OnInit {
   protected readonly errors = computed<DraftError[]>(() => validateDraft(this.draft()));
 
   constructor() {
-    this.customers.load(); this.products.load(); this.orders.load();
+    inject(DestroyRef).onDestroy(() => this.searchCustomers.cancel());
+    void this.loadCustomers('');
+    this.products.load();
+    if (DATA_MODE !== 'http') { this.customers.load(); this.orders.load(); }
   }
 
   ngOnInit(): void {
     const o = this.order();
     if (!o) return;
-    this.customerId.set(o.customerId); this.site.set(o.site); this.dueDate.set(o.dueDate); this.notes.set(o.notes ?? '');
+    this.customerId.set(o.customerId);
+    this.custText.set(o.customerName ?? this.customers.byId(o.customerId)?.name ?? '');
+    if (o.customerName) this.custNames.set(o.customerId, o.customerName);
+    void this.loadCustomers('');
+    this.site.set(o.site); this.dueDate.set(o.dueDate); this.notes.set(o.notes ?? '');
     this.lines.set(o.items.map((i) => ({ ...i })));
+  }
+
+  private async loadCustomers(q: string): Promise<void> {
+    const n = ++this.custSeq;
+    try {
+      const r = await this.customers.options(q, this.customerId() || undefined);
+      if (n !== this.custSeq) return;
+      for (const c of r) this.custNames.set(c.id, c.name);
+      this.custOptions.set(r);
+    } catch { /* keep the options shown */ }
+  }
+  protected onCustomerInput(text: string): void {
+    this.custText.set(text);
+    if (!text.trim()) this.customerId.set(''); // cleared = no customer chosen
+    this.searchCustomers(text);
+  }
+  protected pickCustomer(id: string): void {
+    this.customerId.set(id);
+    this.custText.set(this.customerLabel(id));
   }
 
   protected val(e: Event): string { return (e.target as HTMLInputElement).value; }

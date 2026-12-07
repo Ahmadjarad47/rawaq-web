@@ -81,6 +81,11 @@ describe('order rules', () => {
     expect(csv.split('\r\n').length).toBe(2);
     expect(csv).toContain('"a""b"');
   });
+  it('neutralises spreadsheet formulas in csv cells', () => {
+    const csv = ordersCsv([mk({ site: '=HYPERLINK("http://x")' })], () => '@cmd');
+    expect(csv).toContain(`"'=HYPERLINK(`);
+    expect(csv).toContain(`"'@cmd"`);
+  });
 });
 
 import { cancelOrder, reopenOrder } from './order';

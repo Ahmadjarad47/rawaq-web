@@ -1,6 +1,6 @@
 import { permChecker } from '../../../core/auth/can';
 import { ChangeDetectionStrategy, Component, computed, inject, signal, viewChild } from '@angular/core';
-import { MatPaginator } from '@angular/material/paginator';
+import { MatPaginator, PageEvent } from '@angular/material/paginator';
 import { MatSort } from '@angular/material/sort';
 import { Empty, FDatePipe, MATERIAL_UI, PageHead, Pill, PillKind, TPipe, tableSource } from '../../../shared/ui';
 import { I18n } from '../../../core/i18n/i18n.service';
@@ -67,16 +67,12 @@ export default class Page {
   protected readonly histCols = ['date', 'order', 'inspector', 'defects', 'result'];
   private readonly wSort = viewChild('wSort', { read: MatSort });
   private readonly wPager = viewChild('wPager', { read: MatPaginator });
-  private readonly hSort = viewChild('hSort', { read: MatSort });
-  private readonly hPager = viewChild('hPager', { read: MatPaginator });
   protected readonly waitDs = tableSource(this.waiting, {
     sort: this.wSort, paginator: this.wPager,
     accessors: { order: (r) => r.orderNo, customer: (r) => r.customerName, doors: (r) => r.doors, due: (r) => r.dueDate, rejects: (r) => r.rejects },
   });
-  protected readonly histDs = tableSource(this.q.history, {
-    sort: this.hSort, paginator: this.hPager,
-    accessors: { order: (i) => this.histOrder(i), defects: (i) => i.defectsCount, result: (i) => i.outcome },
-  });
+  /** the history is SERVER paged (see QualityFacade.historyPager): rows = the current page, `total` = every inspection, no cap */
+  protected readonly pager = this.q.historyPager;
 
   constructor() {
     inject(I18n).add(MESSAGES);
@@ -84,6 +80,7 @@ export default class Page {
   }
   private customer(o: Order): string { return o.customerName ?? this.customers.byId(o.customerId)?.name ?? '—'; }
   /** the human order number of an inspection row (server rows carry it; mock rows use the order id) */
+  protected onPage(e: PageEvent): void { void this.pager.setPage(e.pageIndex, e.pageSize); }
   protected histOrder(i: Inspection): string { return i.orderNo ?? (this.orders.byId(i.orderId) ? orderNo(this.orders.byId(i.orderId)!) : i.orderId); }
   protected kind(o: Outcome): PillKind { return o === 'pass' ? 'ok' : o === 'rework' ? 'warn' : 'bad'; }
   protected itemLabel(it: { ar: string; en: string }): string { return this.i18n.pick(it.ar, it.en); }
@@ -91,6 +88,7 @@ export default class Page {
   /** http: reads the order's checklist first (the modal opens with it); mock: the modal derives it from the door types */
   protected async inspect(row: QualityQueueRow): Promise<void> {
     let checklist: ChecklistItem[] | null = null;
+    void this.orders.ensure([row.orderId]); // http: the order's lines/types for the 3D view and the checklist (targeted GET /orders/{id})
     try { checklist = await this.q.checklist(row.orderId); } catch (e) { this.toast.show(this.q.errorText(e)); return; }
     this.inspecting.set({ row, checklist });
   }
