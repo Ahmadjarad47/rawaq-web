@@ -99,7 +99,7 @@ export default class Page {
     }
     const lists: Shortage[][] = [this.stock.alerts().map((k) => ({ itemId: k.id, qty: reorderQty(k) }))];
     if (this.includeBom()) {
-      const demand = this.orders.active().flatMap((o) => o.items.map((i) => ({ productId: i.productId, qty: i.qty })));
+      const demand = this.orders.active().flatMap((o) => o.items.map((i) => ({ productId: i.productId, qty: i.qty, color: i.color })));
       lists.push(this.boms.requirements(demand).filter((r) => r.shortage > 0).map((r) => ({ itemId: r.itemId, qty: r.shortage })));
     }
     const drafts = suggestPurchaseOrders(mergeShortages(...lists), this.stock.items(), this.pos.items(), today());

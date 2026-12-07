@@ -7,7 +7,7 @@ import { dateOf } from './crm.mapper';
 /** wire shapes of the inventory module (docs/modules/07-inventory.md); camelCase JSON, SPA `min` <-> API `minQty` */
 export interface StockItemDto {
   id: string; name: string; category: string; unit: string; qty: number; minQty: number; cost: number; active: boolean;
-  supplier?: string | null; materialKey?: string | null; level?: string; value?: number; version: number | string;
+  supplier?: string | null; materialKey?: string | null; leadDays?: number | string | null; level?: string; value?: number; version: number | string;
 }
 export interface StockSummary { count: number; value: number; low: number; out: number }
 export interface StockMoveDto {
@@ -39,13 +39,14 @@ export function stockFromDto(d: StockItemDto, etag?: string | null): StockItem {
   const k: StockItem = { id: d.id, name: d.name, category: d.category, unit: d.unit, qty: Number(d.qty), min: Number(d.minQty), cost: Number(d.cost), active: d.active };
   if (d.supplier) k.supplier = d.supplier;
   if (d.materialKey) k.materialKey = d.materialKey;
+  if (d.leadDays !== null && d.leadDays !== undefined && d.leadDays !== '' && Number.isFinite(Number(d.leadDays))) k.leadDays = Number(d.leadDays);
   const v = ver(etag, d.version);
   if (v !== undefined) k.version = v;
   return k;
 }
 const stockFields = (k: StockItem) => ({
   name: k.name.trim(), category: k.category, unit: k.unit.trim(), minQty: k.min, cost: k.cost,
-  supplier: k.supplier?.trim() || null, materialKey: k.materialKey || null, active: k.active,
+  supplier: k.supplier?.trim() || null, materialKey: k.materialKey || null, leadDays: k.leadDays ?? null, active: k.active,
 });
 /** POST body (`openingQty` posts the opening `adjust` move) */
 export const stockToCreateBody = (k: StockItem, openingQty = 0): unknown => ({ ...stockFields(k), ...(openingQty > 0 ? { openingQty } : {}) });

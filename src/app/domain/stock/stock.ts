@@ -8,6 +8,8 @@ export interface StockItem {
   qty: number; min: number; cost: number; active: boolean; supplier?: string;
   /** ETA engine material key (server) */
   materialKey?: string;
+  /** supplier lead time in working days for the ETA engine; absent = the planning default */
+  leadDays?: number;
   /** server version (ETag) used as If-Match; absent on mock data */
   version?: string;
 }

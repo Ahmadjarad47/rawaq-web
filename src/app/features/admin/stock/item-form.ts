@@ -44,6 +44,11 @@ import { Alert, MATERIAL_UI, Modal, TPipe } from '../../../shared/ui';
           <mat-label>{{ 'stock.supplier' | t }}</mat-label>
           <input matInput [value]="supplier()" (input)="supplier.set($any($event.target).value)" />
         </mat-form-field>
+        <mat-form-field>
+          <mat-label>{{ 'stock.leadDays' | t }}</mat-label>
+          <input matInput type="number" min="0" max="365" step="1" [value]="leadDays()" (input)="leadDays.set($any($event.target).value)" />
+          <mat-hint>{{ 'stock.leadDaysHint' | t }}</mat-hint>
+        </mat-form-field>
         <div class="chk span2"><mat-checkbox [checked]="active()" (change)="active.set($event.checked)">{{ 'common.active' | t }}</mat-checkbox></div>
         @if (error()) { <app-alert kind="bad" class="span2">{{ error() }}</app-alert> }
       </form>
@@ -66,12 +71,15 @@ export class StockItemForm implements OnInit {
   protected readonly min = signal(0);
   protected readonly cost = signal(0);
   protected readonly supplier = signal('');
+  protected readonly leadDays = signal('');
   protected readonly active = signal(true);
   private readonly submitted = signal(false);
   protected readonly error = computed(() => {
     if (!this.submitted()) return '';
     if (!this.name().trim() || !this.unit().trim()) return this.i18n.t('stock.err.name');
     if ([this.qty(), this.min(), this.cost()].some((n) => !(n >= 0))) return this.i18n.t('stock.err.num');
+    const ld = this.leadDays().trim();
+    if (ld !== '' && !(Number.isInteger(+ld) && +ld >= 0 && +ld <= 365)) return this.i18n.t('stock.err.leadDays');
     return '';
   });
 
@@ -80,13 +88,15 @@ export class StockItemForm implements OnInit {
     if (!k) return;
     this.name.set(k.name); this.category.set(k.category); this.unit.set(k.unit); this.qty.set(k.qty);
     this.min.set(k.min); this.cost.set(k.cost); this.supplier.set(k.supplier ?? ''); this.active.set(k.active);
+    this.leadDays.set(k.leadDays === undefined ? '' : String(k.leadDays));
   }
   protected submit(): void {
     this.submitted.set(true);
     if (this.error()) return;
     // keep what the form does not edit (the server version, the ETA material key)
+    const ld = this.leadDays().trim();
     this.saved.emit({
-      ...this.item(), id: this.item()?.id ?? newId('k'), name: this.name().trim(), category: this.category(), unit: this.unit().trim(),
+      ...this.item(), leadDays: ld === '' ? undefined : +ld, id: this.item()?.id ?? newId('k'), name: this.name().trim(), category: this.category(), unit: this.unit().trim(),
       qty: this.qty(), min: this.min(), cost: this.cost(), active: this.active(), supplier: this.supplier().trim() || undefined,
     });
   }

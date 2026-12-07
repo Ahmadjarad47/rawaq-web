@@ -35,6 +35,7 @@ const setupPages: Record<string, () => Promise<unknown>> = {
   sizes: () => import('./setup/sizes.page'),
   projects: () => import('./setup/projects.page'),
   contact: () => import('./setup/contact.page'),
+  planning: () => import('./setup/planning.page'),
 };
 
 /** Material services (Overlay, MatDialog, snack bar, Directionality, date adapter) live in this route injector, so the public site never loads them */

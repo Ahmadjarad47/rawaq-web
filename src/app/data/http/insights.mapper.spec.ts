@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_MINUTES, DEFAULT_STATIONS, DEFAULT_SUPPLIER_LEAD, estimateDelivery } from '../../domain/planning/eta-engine';
+import { DEFAULT_MINUTES, DEFAULT_STATIONS, DEFAULT_SUPPLIER_LEAD, defaultSnapshot, estimateDelivery } from '../../domain/planning/eta-engine';
+import { DEFAULT_PLANNING } from '../../domain/planning/planning-settings';
 import {
   DashboardDto, agingFromDto, dashboardFromDto, deliveryFromDto, etaSnapshotFromDto, monthsFromDto, profitFromDto, qualityInsightsFromDto,
 } from './insights.mapper';
@@ -109,5 +110,63 @@ describe('etaSnapshotFromDto: the server numbers merged with the client constant
     const out = estimateDelivery({ type: 'WPC', family: 'plain', color: 'walnut', qty: 2 } as never, snap);
     expect(out.available).toBe(false);
     expect(out.shortages[0].material).toBe('film_walnut');
+  });
+});
+
+describe('etaSnapshotFromDto: real factory data', () => {
+  const base = {
+    today: '2026-12-07', stock: {}, minStock: {}, openOrdersLoad: 0,
+    stations: { cutting: 14, assembly: 10, finishing: 12, packing: 20 }, minutesPerDoor: { cutting: 18, assembly: 40, finishing: 30, packing: 12 },
+  };
+  const full = {
+    ...base,
+    workingDays: [6, 0, 1, 2, 3], hoursPerDay: '7.5',
+    planning: { efficiencyPct: '85.5', setupMinutesPerOrder: 20, waitHours: '2', reworkPct: 4, deliveryDays: 2, bigOrderDoors: 40, bigOrderDeliveryDays: 3, minLeadDays: 6, defaultSupplierLeadDays: 8 },
+    leadDays: { film_walnut: 9, '3f2a7c1e-0000-4000-8000-000000000001': '11' },
+    boms: {
+      p1: {
+        refWidth: '90', refHeight: 210, minutes: { cutting: 10, assembly: '20', finishing: 5, packing: 3 },
+        lines: [{ key: 'board_wpc', qty: '0.55', color: null, scalesWithArea: true }, { key: 'film_oak', qty: 5, color: 'oak', scalesWithArea: false }],
+      },
+    },
+  };
+
+  it('reads working days, hours per day, planning, lead days and product BOMs (numbers or numeric strings)', () => {
+    const s = etaSnapshotFromDto(full, '2026-01-01');
+    expect(s.workingDays).toEqual([6, 0, 1, 2, 3]);
+    expect(s.workMinutesPerDay).toBe(450);
+    expect(s.planning).toEqual({ efficiencyPct: 85.5, setupMinutesPerOrder: 20, waitHours: 2, reworkPct: 4, deliveryDays: 2, bigOrderDoors: 40, bigOrderDeliveryDays: 3, minLeadDays: 6, defaultSupplierLeadDays: 8 });
+    expect(s.defaultLeadDays).toBe(8);
+    expect(s.supplierLeadDays).toEqual({ film_walnut: 9, '3f2a7c1e-0000-4000-8000-000000000001': 11 });
+    expect(s.productBoms?.['p1']).toEqual({
+      refWidth: 90, refHeight: 210, minutes: { cutting: 10, assembly: 20, finishing: 5, packing: 3 },
+      lines: [{ key: 'board_wpc', qty: 0.55, color: null, scalesWithArea: true }, { key: 'film_oak', qty: 5, color: 'oak', scalesWithArea: false }],
+    });
+  });
+
+  it('an older API (none of the new fields) keeps today\'s defaults', () => {
+    const s = etaSnapshotFromDto(base, '2026-12-06');
+    expect(s.workingDays).toBeUndefined();
+    expect(s.workMinutesPerDay).toBeUndefined();
+    expect(s.planning).toBeUndefined();
+    expect(s.productBoms).toBeUndefined();
+    expect(s.supplierLeadDays).toBe(DEFAULT_SUPPLIER_LEAD);
+    expect(s.defaultLeadDays).toBe(5);
+    const r = { type: 'WPVC', family: 'plain', color: 'oak', qty: 31 } as never;
+    expect(estimateDelivery(r, s)).toEqual(estimateDelivery(r, defaultSnapshot('2026-12-07')));
+  });
+
+  it('a partial planning object fills the missing fields with the defaults', () => {
+    const s = etaSnapshotFromDto({ ...base, planning: { efficiencyPct: 90, reworkPct: null } }, '2026-12-06');
+    expect(s.planning).toEqual({ ...DEFAULT_PLANNING, efficiencyPct: 90 });
+  });
+
+  it('the engine runs on the mapped snapshot: planning, BOM colours and working days all apply', () => {
+    const snap = etaSnapshotFromDto({ ...full, stock: { film_oak: 1000, board_wpc: 1000 } }, '2026-12-07');
+    const out = estimateDelivery({ type: 'WPVC', family: 'plain', color: 'oak', qty: 1, modelId: 'p1' } as never, snap);
+    expect(out.available).toBe(true);
+    expect(out.leadWorkDays).toBeGreaterThanOrEqual(6); // minLeadDays
+    const walnut = estimateDelivery({ type: 'WPVC', family: 'plain', color: 'walnut', qty: 1, modelId: 'p1' } as never, { ...snap, stock: { film_walnut: 0 } });
+    expect(walnut.available).toBe(true); // the BOM has no walnut line, so walnut stock is not a constraint
   });
 });

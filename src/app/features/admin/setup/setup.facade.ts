@@ -6,6 +6,7 @@ import { LookupUsage, MasterDataApi } from '../../../data/http/masterdata.api';
 import { LOOKUPS, SETTINGS, SITE_PROJECTS } from '../../../data/ports/lookups.tokens';
 import { I18n } from '../../../core/i18n/i18n.service';
 import { AppSettings, LookupItem, LookupKind, applyLookups, applySettings, lookupLabels, ofKind } from '../../../domain/lookups/lookup';
+import { PlanningSettings } from '../../../domain/planning/planning-settings';
 import { SizeLimits, SizePreset } from '../../../domain/quotes/pricing';
 import { ContactInfo, SiteProject, applySiteContent } from '../../../domain/site/site-content';
 
@@ -110,6 +111,20 @@ export class SettingsFacade extends EntityStore<AppSettings> {
     const api = this.api;
     if (!api) { await this.save({ ...cur, contact }); return; }
     this.upsertLocal(await reloadOnStale(() => api.saveContact(cur, contact), () => this.refreshAdmin()));
+  }
+  async saveProduction(production: { workingDays: number[]; hoursPerDay: number }): Promise<void> {
+    const cur = this.main();
+    if (!cur) return;
+    const api = this.api;
+    if (!api) { await this.save({ ...cur, production }); return; }
+    this.upsertLocal(await reloadOnStale(() => api.saveProduction(cur, production), () => this.refreshAdmin()));
+  }
+  async savePlanning(planning: PlanningSettings): Promise<void> {
+    const cur = this.main();
+    if (!cur) return;
+    const api = this.api;
+    if (!api) { await this.save({ ...cur, planning }); return; }
+    this.upsertLocal(await reloadOnStale(() => api.savePlanning(cur, planning), () => this.refreshAdmin()));
   }
 }
 

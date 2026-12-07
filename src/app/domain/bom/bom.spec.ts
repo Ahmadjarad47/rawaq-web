@@ -35,6 +35,23 @@ describe('bom', () => {
     expect(bk2.shortage).toBe(15);
     expect(bk2.cost).toBe(200);
   });
+  it('colour lines: the average door costs the same as one uncoloured line; a known colour takes only its lines', () => {
+    const split = bom('p1', [
+      { itemId: 'k1', qtyPerDoor: 1, wastePct: 0 },
+      { itemId: 'k2', qtyPerDoor: 2, wastePct: 0, color: 'oak' },
+      { itemId: 'k2', qtyPerDoor: 2, wastePct: 0, color: 'walnut' },
+    ]);
+    const plain = bom('p1', [{ itemId: 'k1', qtyPerDoor: 1, wastePct: 0 }, { itemId: 'k2', qtyPerDoor: 2, wastePct: 0 }]);
+    expect(bomMaterialCost(split, items, 2)).toBeCloseTo(bomMaterialCost(plain, items));
+    // a third colour without film: the film share drops to 2/3
+    expect(bomMaterialCost(split, items, 3)).toBeCloseTo(2 + (2 * 10 * 2) / 3);
+    const oak = bomRequirements([split], items, [{ productId: 'p1', qty: 3, color: 'oak' }]);
+    expect(oak.find((x) => x.itemId === 'k2')!.required).toBe(6);
+    const white = bomRequirements([split], items, [{ productId: 'p1', qty: 3, color: 'white' }]);
+    expect(white.find((x) => x.itemId === 'k2')).toBeUndefined();
+    const avg = bomRequirements([split], items, [{ productId: 'p1', qty: 3 }], () => 2);
+    expect(avg.find((x) => x.itemId === 'k2')!.required).toBe(6);
+  });
   it('lists products lacking a bom', () => {
     expect(productsWithoutBom([bom('p1', [{ itemId: 'k1', qtyPerDoor: 1, wastePct: 0 }])], [{ productId: 'p1', qty: 1 }, { productId: 'p2', qty: 1 }, { productId: 'p2', qty: 3 }])).toEqual(['p2']);
   });

@@ -42,13 +42,19 @@ export class EtaPanel {
     const total = Math.max(1, res.leadWorkDays);
     return res.breakdown.map((b, i) => ({ label: b.label, days: b.days, cls: 's' + i, pct: (b.days / total) * 100 }));
   });
-  protected readonly shortageList = computed(() => (this.result()?.shortages ?? []).map((s) => ({ ...s, name: this.i18n.t('mat.' + s.material) })));
+  /** a known material key has a label; a stock-item id (the public snapshot carries no item names) falls back to a generic one */
+  protected matName(key: string): string {
+    const k = 'mat.' + key;
+    const t = this.i18n.t(k);
+    return t === k ? this.i18n.t('mat.other') : t;
+  }
+  protected readonly shortageList = computed(() => (this.result()?.shortages ?? []).map((s) => ({ ...s, name: this.matName(s.material) })));
   protected readonly reasonTexts = computed(() => {
     const res = this.result();
     if (!res) return [];
     const restock = res.shortages.reduce((m, s) => Math.max(m, s.restockDays), 0);
     const doors = this.eta.queueDoors();
-    const materials = res.shortages.map((s) => this.i18n.t('mat.' + s.material)).join(', ');
+    const materials = [...new Set(res.shortages.map((s) => this.matName(s.material)))].join(', ');
     return res.reasons.map((k) => this.i18n.t(k, { restock, doors, materials }));
   });
 

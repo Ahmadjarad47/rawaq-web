@@ -1,6 +1,7 @@
 import { FamilyId as DoorFamily, DoorType } from '../catalog/product';
 import { IsoDate, addWorkDays } from '../shared/dates';
-import { BomUsage, DEFAULT_BOM, materialUsage } from './bom';
+import { BOM_REF_AREA, BomUsage, DEFAULT_BOM, materialUsage } from './bom';
+import { DEFAULT_PLANNING, PlanningSettings } from './planning-settings';
 
 export type Station = 'cutting' | 'assembly' | 'finishing' | 'packing';
 
@@ -14,6 +15,15 @@ export interface EtaRequest {
   glassPanel?: boolean;
   /** catalog product id (only used to avoid suggesting the same model) */
   modelId?: string;
+}
+
+/** A product's own bill of materials and step minutes (from the factory's BOM editor). */
+export interface ProductBomLine { key: string; qty: number; /** null = every colour */ color: string | null; /** true = grows with door area relative to the reference size */ scalesWithArea: boolean }
+export interface ProductBom {
+  refWidth: number;
+  refHeight: number;
+  minutes: Record<Station, number>;
+  lines: ProductBomLine[];
 }
 
 /**
@@ -37,6 +47,14 @@ export interface EtaSnapshot {
   supplierLeadDays: Record<string, number>;
   /** used when a material has no explicit supplier lead time */
   defaultLeadDays: number;
+  /** production days (JS getDay numbering, 0 = Sunday); absent = Sunday–Thursday */
+  workingDays?: number[];
+  /** working minutes in one production day (hoursPerDay × 60); absent = `WORK_MINUTES_PER_DAY` */
+  workMinutesPerDay?: number;
+  /** planning rules; absent = the neutral defaults (results identical to the pre-planning engine) */
+  planning?: PlanningSettings;
+  /** per catalog product id: its own BOM; a product without one uses `bomPerDoor` */
+  productBoms?: Record<string, ProductBom>;
 }
 
 export const DEFAULT_STATIONS: Record<Station, number> = { cutting: 14, assembly: 10, finishing: 12, packing: 20 };
@@ -75,11 +93,29 @@ export const defaultSnapshot = (today: IsoDate, overrides: Partial<EtaSnapshot> 
 });
 
 const r2 = (n: number): number => Math.round(n * 100) / 100;
-const leadFor = (s: EtaSnapshot, m: string): number => s.supplierLeadDays[m] ?? s.defaultLeadDays;
+const leadFor = (s: EtaSnapshot, m: string): number => s.supplierLeadDays[m] ?? s.planning?.defaultSupplierLeadDays ?? s.defaultLeadDays;
+
+/** Material → qty per door from a product's own BOM: colour-specific lines and area scaling (only when a size is given). */
+const productUsage = (bom: ProductBom, req: EtaRequest): Record<string, number> => {
+  const refArea = bom.refWidth * bom.refHeight;
+  const areaF = req.widthCm && req.heightCm && refArea > 0 ? Math.max(1, (req.widthCm * req.heightCm) / refArea) : 1;
+  const out: Record<string, number> = {};
+  const add = (k: string, v: number) => { if (v > 0) out[k] = Math.round(((out[k] ?? 0) + v) * 1000) / 1000; };
+  for (const l of bom.lines) {
+    if (l.color !== null && l.color !== undefined && l.color !== req.color) continue;
+    add(l.key, l.qty * (l.scalesWithArea ? areaF : 1));
+  }
+  if (req.glassPanel && req.family !== 'glass') add('glass', 0.5 * areaF);
+  return out;
+};
 
 export const estimateDelivery = (req: EtaRequest, snap: EtaSnapshot): EtaResult => {
   const qty = Math.max(1, Math.floor(req.qty || 1));
-  const usage = materialUsage(snap.bomPerDoor, req.type, req.family, req.color, { widthCm: req.widthCm, heightCm: req.heightCm, glassPanel: req.glassPanel });
+  const pl = snap.planning ?? DEFAULT_PLANNING;
+  const bom = req.modelId ? snap.productBoms?.[req.modelId] : undefined;
+  const usage = bom && bom.lines.length
+    ? productUsage(bom, req)
+    : materialUsage(snap.bomPerDoor, req.type, req.family, req.color, { widthCm: req.widthCm, heightCm: req.heightCm, glassPanel: req.glassPanel });
 
   const shortages: Shortage[] = [];
   const lowAfter: string[] = [];
@@ -98,16 +134,24 @@ export const estimateDelivery = (req: EtaRequest, snap: EtaSnapshot): EtaResult 
   inStockQty = Math.max(0, inStockQty);
 
   const st = snap.stations;
-  const bottleneck = Math.max(1, Math.min(st.cutting, st.assembly, st.finishing));
+  const eff = Math.max(1, pl.efficiencyPct) / 100;
+  const workMin = snap.workMinutesPerDay && snap.workMinutesPerDay > 0 ? snap.workMinutesPerDay : WORK_MINUTES_PER_DAY;
+  const bottleneck = Math.max(1, Math.min(st.cutting, st.assembly, st.finishing)) * eff;
+  const effQty = qty * (1 + Math.max(0, pl.reworkPct) / 100);
   const queueDays = Math.ceil(Math.max(0, snap.openOrdersLoad) / bottleneck);
   const materialsDays = shortages.reduce((m, s) => Math.max(m, s.restockDays), 0);
   // the queue is worked off while we wait for materials, so only the excess adds time
-  const queueExtra = Math.max(0, queueDays - materialsDays);
-  const mp = snap.minutesPerDoor;
-  const touch = (mp.cutting + mp.assembly + mp.finishing) / WORK_MINUTES_PER_DAY;
-  const production = Math.max(1, Math.ceil(qty / bottleneck + touch));
-  const qualityPacking = Math.max(1, Math.ceil(qty / Math.max(1, st.packing)));
-  const delivery = qty > 30 ? 2 : 1;
+  let queueExtra = Math.max(0, queueDays - materialsDays);
+  const own = bom?.minutes;
+  const mp = own && own.cutting + own.assembly + own.finishing + own.packing > 0 ? own : snap.minutesPerDoor;
+  const touch = (mp.cutting + mp.assembly + mp.finishing + Math.max(0, pl.setupMinutesPerOrder)) / workMin + Math.max(0, pl.waitHours) / (workMin / 60);
+  const production = Math.max(1, Math.ceil(effQty / bottleneck + touch));
+  const qualityPacking = Math.max(1, Math.ceil(effQty / (Math.max(1, st.packing) * eff)));
+  const delivery = qty > pl.bigOrderDoors ? pl.bigOrderDeliveryDays : pl.deliveryDays;
+
+  // the promise floor: top the queue step up so the breakdown still sums to the lead time
+  const rawTotal = materialsDays + queueExtra + production + qualityPacking + delivery;
+  if (rawTotal < pl.minLeadDays) queueExtra += pl.minLeadDays - rawTotal;
 
   const breakdown: EtaStep[] = [
     { label: 'eta.step.materials', days: materialsDays },
@@ -132,7 +176,7 @@ export const estimateDelivery = (req: EtaRequest, snap: EtaSnapshot): EtaResult 
     available: shortages.length === 0,
     shortages,
     leadWorkDays,
-    deliveryDate: addWorkDays(snap.today, leadWorkDays),
+    deliveryDate: addWorkDays(snap.today, leadWorkDays, snap.workingDays),
     confidence,
     breakdown,
     reasons,
