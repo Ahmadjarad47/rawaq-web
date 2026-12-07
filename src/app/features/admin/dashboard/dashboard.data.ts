@@ -16,6 +16,7 @@ import { StockFacade } from '../stock/stock.facade';
 import { MainItem, mainItem, nextDelivery } from '../shared/door-3d.helpers';
 import { CustomersFacade } from '../customers/customers.facade';
 import { monthlyRevenue } from './dashboard.charts';
+import { DashboardRefresh } from './dashboard-refresh';
 
 const HTTP = DATA_MODE === 'http';
 /** the API caches the dashboard for 60 s and answers `304` while nothing changed, so re-asking this often costs next to nothing */
@@ -100,6 +101,7 @@ export class DashboardData {
       return;
     }
     void this.refresh();
+    inject(DestroyRef).onDestroy(inject(DashboardRefresh).register(() => this.refresh())); // live events re-read the reports while the page is open
     if (typeof window !== 'undefined') {
       const t = setInterval(() => void this.refresh(), POLL_MS);
       inject(DestroyRef).onDestroy(() => clearInterval(t));

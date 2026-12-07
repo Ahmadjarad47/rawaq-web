@@ -1,3 +1,4 @@
+import { permChecker } from '../../../core/auth/can';
 import { ChangeDetectionStrategy, Component, computed, inject, signal, viewChild } from '@angular/core';
 import { MatPaginator } from '@angular/material/paginator';
 import { MatSort } from '@angular/material/sort';
@@ -35,6 +36,7 @@ export default class Page {
   private readonly customers = inject(CustomersFacade);
   private readonly products = inject(ProductsFacade);
   protected readonly q = inject(QualityFacade);
+  protected readonly can = permChecker();
   /** the queue row being inspected + (http) the checklist the server built for it */
   protected readonly inspecting = signal<{ row: QualityQueueRow; checklist: ChecklistItem[] | null } | null>(null);
   protected readonly saving = signal(false);

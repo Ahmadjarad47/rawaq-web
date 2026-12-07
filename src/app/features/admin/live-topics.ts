@@ -7,6 +7,7 @@ import { Toast } from '../../core/toast.service';
 import { CrmApi } from '../../data/http/crm.api';
 import { QuotesApi } from '../../data/http/quotes.api';
 import { QuotesFacade } from '../site/quotes.facade';
+import { DashboardRefresh } from './dashboard/dashboard-refresh';
 import { CostFacade } from './accounting/cost.facade';
 import { BomFacade } from './bom/bom.facade';
 import { ProductsFacade } from './catalog/products.facade';
@@ -55,10 +56,16 @@ export function buildLiveHandlers(injector: Injector): LiveHandlers {
     const prod = get(ProductionFacade);
     if (prod.plan()) await prod.refreshPlan();
     const q = get(QualityFacade);
-    if (q.loaded()) await q.refreshQueue();
+    if (q.loaded()) await Promise.all([q.refreshQueue(), q.refreshReport()]);
     const d = get(DeliveryFacade);
-    if (d.loaded()) await d.refreshLoaded();
+    if (d.loaded()) await d.refreshLoaded(); // also re-reads the KPIs (refreshKpis) and the waiting list
+    await dashboard();
   };
+
+  /** the dashboard page (when open) registered its re-read; nothing else fetches for it */
+  const dashboard = (): Promise<void> => get(DashboardRefresh).trigger();
+  /** a topic that only feeds the dashboard / KPIs: its own facade (if loaded), then the dashboard */
+  const withDashboard = (own?: () => Promise<void>) => async (): Promise<void> => { await own?.(); await dashboard(); };
 
   const quotes = async (events: Parameters<LiveHandlers['topics'][string]>[0]): Promise<void> => {
     const f = get(QuotesFacade);
@@ -81,20 +88,23 @@ export function buildLiveHandlers(injector: Injector): LiveHandlers {
       settings: master,
       'site-projects': master,
       products: of(ProductsFacade),
-      'cost-profiles': of(CostFacade),
+      'cost-profiles': withDashboard(of(CostFacade)),
       boms: of(BomFacade),
       customers: of(CustomersFacade),
       contacts: of(ContactsFacade),
-      quotes,
+      quotes: async (events) => { await quotes(events); await dashboard(); },
       orders: ordersAndDerived,
-      stock: of(StockFacade),
+      stock: withDashboard(of(StockFacade)),
       'stock-moves': of(StockFacade),
       vouchers: of(VouchersFacade),
       'purchase-orders': of(PurchasingFacade),
       stations: of(ProductionFacade, (f) => f.refreshPlan()),
-      inspections: of(QualityFacade, (f) => f.refreshQueue()),
+      inspections: async () => {
+        await of(QualityFacade, (f) => f.refreshQueue(), (f) => f.refreshReport())();
+        await dashboard();
+      },
       teams: () => get(DeliveryFacade).refreshLoaded(),
-      jobs: () => get(DeliveryFacade).refreshLoaded(),
+      jobs: async () => { await get(DeliveryFacade).refreshLoaded(); await dashboard(); }, // refreshLoaded re-reads the KPIs too
     },
     activity: async (events) => {
       const crm = get(CrmApi), facade = get(ActivityFacade);
@@ -112,6 +122,7 @@ export function buildLiveHandlers(injector: Injector): LiveHandlers {
         quotes([]).catch(() => undefined),
         get(DeliveryFacade).refreshLoaded().catch(() => undefined),
         ordersAndDerived().catch(() => undefined),
+        get(QualityFacade).refreshReport().catch(() => undefined),
       ]);
     },
   };

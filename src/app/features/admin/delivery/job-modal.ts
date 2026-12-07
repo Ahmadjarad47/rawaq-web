@@ -44,7 +44,7 @@ export interface OrderOption { id: string; label: string; site: string; kind: Jo
           <textarea matInput cdkTextareaAutosize cdkAutosizeMinRows="2" [value]="notes()" (input)="notes.set($any($event.target).value)"></textarea></mat-form-field>
         @if (!isNew()) {
           <div class="field span2">{{ 'delivery.status' | t }}
-            <mat-button-toggle-group [value]="status()" (change)="status.set($event.value)" hideSingleSelectionIndicator [attr.aria-label]="'delivery.status' | t">
+            <mat-button-toggle-group [disabled]="!can('delivery.edit')" [value]="status()" (change)="status.set($event.value)" hideSingleSelectionIndicator [attr.aria-label]="'delivery.status' | t">
               @for (s of statuses; track s) { <mat-button-toggle [value]="s">{{ 'delivery.status.' + s | t }}</mat-button-toggle> }
             </mat-button-toggle-group>
             @if (status() === 'done') { <small class="muted">{{ 'delivery.completeHint' | t: { stage: doneStage() } }}</small> }

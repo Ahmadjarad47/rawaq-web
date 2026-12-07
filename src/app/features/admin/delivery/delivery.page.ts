@@ -1,3 +1,4 @@
+import { permChecker } from '../../../core/auth/can';
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, viewChild } from '@angular/core';
 import { MatPaginator } from '@angular/material/paginator';
 import { MatSort } from '@angular/material/sort';
@@ -38,6 +39,7 @@ export default class Page {
   private readonly customers = inject(CustomersFacade);
   private readonly products = inject(ProductsFacade);
   protected readonly d = inject(DeliveryFacade);
+  protected readonly can = permChecker();
   protected readonly weekOffset = signal(0);
   protected readonly editing = signal<{ job: Job; isNew: boolean } | null>(null);
   protected readonly now = today();

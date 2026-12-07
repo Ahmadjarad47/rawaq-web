@@ -6,6 +6,9 @@ import { Toast } from '../../core/toast.service';
 import { CrmApi } from '../../data/http/crm.api';
 import { QuotesApi } from '../../data/http/quotes.api';
 import { QuotesFacade } from '../site/quotes.facade';
+import { CostFacade } from './accounting/cost.facade';
+import { CustomersFacade } from './customers/customers.facade';
+import { DashboardRefresh } from './dashboard/dashboard-refresh';
 import { DeliveryFacade } from './delivery/delivery.facade';
 import { buildLiveHandlers } from './live-topics';
 import { OrdersFacade } from './orders/orders.facade';
@@ -19,8 +22,9 @@ const setup = (loaded: Record<string, boolean>) => {
   const orders = mk('orders');
   const stock = mk('stock');
   const production = mk('production', { refreshPlan: vi.fn(async () => undefined), plan: () => ({}) });
-  const quality = mk('quality', { refreshQueue: vi.fn(async () => undefined) });
-  const delivery = mk('delivery', { refreshLoaded: vi.fn(async () => undefined) });
+  const quality = mk('quality', { refreshQueue: vi.fn(async () => undefined), refreshReport: vi.fn(async () => undefined) });
+  const delivery = mk('delivery', { refreshLoaded: vi.fn(async () => undefined), refreshKpis: vi.fn(async () => undefined) });
+  const dash = { trigger: vi.fn(async () => undefined) };
   const quotes = mk('quotes', { load: vi.fn(async () => undefined), byId: () => undefined });
   const activity = { prependLive: vi.fn(), loaded: () => true, refresh: vi.fn() };
   const toast = { show: vi.fn() };
@@ -28,11 +32,11 @@ const setup = (loaded: Record<string, boolean>) => {
   const crm = { activity: vi.fn(async (id: string) => ({ id, at: 0, kind: 'k', text: 't' })) };
   const map = new Map<unknown, unknown>([
     [OrdersFacade, orders], [StockFacade, stock], [ProductionFacade, production], [QualityFacade, quality], [DeliveryFacade, delivery],
-    [QuotesFacade, quotes], [ActivityFacade, activity], [Toast, toast], [QuotesApi, quotesApi], [CrmApi, crm],
+    [DashboardRefresh, dash], [CostFacade, mk('cost')], [CustomersFacade, mk('customers')], [QuotesFacade, quotes], [ActivityFacade, activity], [Toast, toast], [QuotesApi, quotesApi], [CrmApi, crm],
     [I18n, { t: (k: string, p?: Record<string, string>) => k + ':' + p?.['no'] }],
   ]);
   const injector = { get: (t: unknown) => { if (!map.has(t)) throw new Error('unmapped ' + String((t as { name: string }).name)); return map.get(t); } } as unknown as Injector;
-  return { h: buildLiveHandlers(injector), orders, stock, production, quality, delivery, quotes, activity, toast, quotesApi, crm };
+  return { h: buildLiveHandlers(injector), orders, stock, production, quality, delivery, dash, quotes, activity, toast, quotesApi, crm };
 };
 const ev = (topic: string, id: string, action: 'created' | 'updated' | 'deleted' = 'updated') => ({ topic, id, action });
 
@@ -69,6 +73,35 @@ describe('live topic -> facade mapping', () => {
     expect(s.quality.refreshQueue).toHaveBeenCalled();
     await s.h.topics['jobs']([ev('jobs', 'a')]);
     expect(s.delivery.refreshLoaded).toHaveBeenCalled();
+  });
+
+  it('orders / inspections also re-read the quality report; orders / jobs the delivery board (whose refresh covers the KPIs)', async () => {
+    const s = setup({});
+    await s.h.topics['inspections']([ev('inspections', 'a')]);
+    expect(s.quality.refreshReport).toHaveBeenCalledTimes(1);
+    await s.h.topics['orders']([ev('orders', 'o')]);
+    expect(s.quality.refreshReport).toHaveBeenCalledTimes(2);
+    await s.h.topics['jobs']([ev('jobs', 'a')]);
+    expect(s.delivery.refreshLoaded).toHaveBeenCalled();
+  });
+
+  it('a quality / delivery module nobody opened is not read for its KPIs', async () => {
+    const s = setup({ quality: false, delivery: false });
+    await s.h.topics['orders']([ev('orders', 'o')]);
+    expect(s.quality.refreshReport).not.toHaveBeenCalled();
+    expect(s.delivery.refreshLoaded).not.toHaveBeenCalled();
+  });
+
+  it('orders, stock, quotes, inspections, jobs and cost-profiles trigger the dashboard re-read (when one is open)', async () => {
+    const s = setup({});
+    for (const t of ['orders', 'stock', 'quotes', 'inspections', 'jobs', 'cost-profiles']) {
+      s.dash.trigger.mockClear();
+      await s.h.topics[t]([ev(t, 'x')]);
+      expect(s.dash.trigger, t).toHaveBeenCalledTimes(1);
+    }
+    s.dash.trigger.mockClear();
+    await s.h.topics['customers']([ev('customers', 'x')]);
+    expect(s.dash.trigger).not.toHaveBeenCalled();
   });
 
   it('a created quote re-reads the quotes and toasts its number (capped at 3)', async () => {
