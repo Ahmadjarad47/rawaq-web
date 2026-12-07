@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { LookupItem } from '../../domain/lookups/lookup';
+import { DEFAULT_PLANNING } from '../../domain/planning/planning-settings';
 import { SiteProject } from '../../domain/site/site-content';
 import {
   BundleDto, LookupDto, SettingsDto, SiteProjectDto,
-  bundleFromDto, lookupFromDto, lookupFromPublic, lookupToBody, settingsFromDto, siteProjectFromDto, siteProjectToBody,
+  bundleFromDto, lookupFromDto, lookupFromPublic, lookupToBody, planningFromDto, planningToBody, settingsFromDto, siteProjectFromDto, siteProjectToBody,
 } from './masterdata.mapper';
 
 const lookupDto = (over: Partial<LookupDto> = {}): LookupDto => ({
@@ -101,5 +102,27 @@ describe('masterdata.mapper settings, projects, bundle', () => {
     expect(m.lookups[1]).toMatchObject({ active: false, category: 'surface', types: [] });
     expect(m.settings.id).toBe('main');
     expect(m.projects[0]).toMatchObject({ id: 'p1', ar: 'فيلا', active: true });
+  });
+});
+
+describe('masterdata.mapper planning settings', () => {
+  const sizes = { minW: 60, maxW: 120, minH: 180, maxH: 260 };
+  const contact = { phone: '+965 1', whatsapp: '9651', email: 'a@b.co' };
+  const production = { workingDays: [0, 1, 2], hoursPerDay: 8 };
+  it('reads planning (numbers or numeric strings) onto the settings document', () => {
+    const s = settingsFromDto({
+      sizes, presets: [], contact, production, version: 5,
+      planning: { efficiencyPct: '80', setupMinutesPerOrder: 15, waitHours: '1.5', reworkPct: 3, deliveryDays: 2, bigOrderDoors: 25, bigOrderDeliveryDays: 3, minLeadDays: 4, defaultSupplierLeadDays: 6 },
+    });
+    expect(s.planning).toEqual({ efficiencyPct: 80, setupMinutesPerOrder: 15, waitHours: 1.5, reworkPct: 3, deliveryDays: 2, bigOrderDoors: 25, bigOrderDeliveryDays: 3, minLeadDays: 4, defaultSupplierLeadDays: 6 });
+  });
+  it('an older API without planning leaves it out; a partial one fills the defaults', () => {
+    expect('planning' in settingsFromDto({ sizes, presets: [], contact, production })).toBe(false);
+    expect(planningFromDto({ efficiencyPct: 90, waitHours: null, reworkPct: 'x' })).toEqual({ ...DEFAULT_PLANNING, efficiencyPct: 90 });
+  });
+  it('the PUT /settings/planning body is the plain planning object', () => {
+    expect(planningToBody(DEFAULT_PLANNING)).toEqual({
+      efficiencyPct: 100, setupMinutesPerOrder: 0, waitHours: 0, reworkPct: 0, deliveryDays: 1, bigOrderDoors: 30, bigOrderDeliveryDays: 2, minLeadDays: 0, defaultSupplierLeadDays: 5,
+    });
   });
 });

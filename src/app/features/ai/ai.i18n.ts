@@ -26,7 +26,7 @@ export const AI_MESSAGES: Messages = {
     'eta.alt.saves': 'أسرع بـ {n} أيام عمل — {date}', 'eta.alt.switch': 'التحويل إلى هذا الخيار',
     'eta.chip.ready': 'متوفر · {n} أيام', 'eta.chip.delay': 'تأخير · {n} أيام',
     'eta.loading': 'جارٍ احتساب الموعد…',
-    'mat.profile_white': 'بروفايل PVC أبيض', 'mat.profile_grey': 'بروفايل PVC رمادي', 'mat.board_wpc': 'ألواح WPC', 'mat.film_walnut': 'فيلم جوزي',
+    'mat.other': 'مواد أخرى', 'mat.profile_white': 'بروفايل PVC أبيض', 'mat.profile_grey': 'بروفايل PVC رمادي', 'mat.board_wpc': 'ألواح WPC', 'mat.film_walnut': 'فيلم جوزي',
     'mat.film_oak': 'فيلم بلوط', 'mat.film_black': 'فيلم أسود', 'mat.hinges': 'مفصلات', 'mat.lock': 'أقفال', 'mat.handle': 'مقابض', 'mat.glass': 'زجاج', 'mat.edge': 'شريط حافة',
   },
   en: {
@@ -54,7 +54,7 @@ export const AI_MESSAGES: Messages = {
     'eta.alt.saves': '{n} working days faster — {date}', 'eta.alt.switch': 'Switch to this',
     'eta.chip.ready': 'In stock · {n}d', 'eta.chip.delay': 'Delayed · {n}d',
     'eta.loading': 'Calculating the date…',
-    'mat.profile_white': 'White PVC profile', 'mat.profile_grey': 'Grey PVC profile', 'mat.board_wpc': 'WPC boards', 'mat.film_walnut': 'Walnut film',
+    'mat.other': 'other materials', 'mat.profile_white': 'White PVC profile', 'mat.profile_grey': 'Grey PVC profile', 'mat.board_wpc': 'WPC boards', 'mat.film_walnut': 'Walnut film',
     'mat.film_oak': 'Oak film', 'mat.film_black': 'Black film', 'mat.hinges': 'Hinges', 'mat.lock': 'Locks', 'mat.handle': 'Handles', 'mat.glass': 'Glass', 'mat.edge': 'Edge banding',
   },
 };

@@ -1,5 +1,7 @@
 import { AgingRow, ProfitRow, ProfitStats } from '../../domain/accounting/accounting';
-import { EtaSnapshot, defaultSnapshot } from '../../domain/planning/eta-engine';
+import { EtaSnapshot, ProductBom, Station, defaultSnapshot } from '../../domain/planning/eta-engine';
+import { PlanningSettings } from '../../domain/planning/planning-settings';
+import { PlanningDto, planningFromDto } from './masterdata.mapper';
 import { QualityKpis } from '../../domain/quality/quality';
 import { StockLevel } from '../../domain/stock/stock';
 import { IsoDate } from '../../domain/shared/dates';
@@ -40,6 +42,17 @@ export interface EtaSnapshotDto {
   openOrdersLoad: number;
   stations: StationValuesDto;
   minutesPerDoor: StationValuesDto;
+  /** added with the real-factory-data planning (older APIs omit all of these) */
+  workingDays?: number[];
+  hoursPerDay?: number | string;
+  planning?: PlanningDto;
+  leadDays?: Record<string, number | string>;
+  boms?: Record<string, EtaBomDto>;
+}
+export interface EtaBomDto {
+  refWidth: number | string; refHeight: number | string;
+  minutes: StationValuesDto;
+  lines: { key: string; qty: number | string; color: string | null; scalesWithArea: boolean }[];
 }
 
 /* ------------------------------------------------------------------ domain-side shapes */
@@ -114,8 +127,14 @@ export const qualityInsightsFromDto = (d: QualityInsightsDto): QualityReport => 
 export const deliveryFromDto = (d: DeliveryInsightsDto): DeliveryKpis => ({ today: n(d.today), week: n(d.week), failed: n(d.failed), open: n(d.open), weekStart: d.weekStart });
 
 const record = (r: Record<string, number | string> | null | undefined): Record<string, number> => Object.fromEntries(Object.entries(r ?? {}).map(([k, v]) => [k, n(v)]));
-const stationValues = (v: StationValuesDto | null | undefined, fallback: Record<'cutting' | 'assembly' | 'finishing' | 'packing', number>): Record<'cutting' | 'assembly' | 'finishing' | 'packing', number> => ({
+const stationValues = (v: StationValuesDto | null | undefined, fallback: Record<Station, number>): Record<Station, number> => ({
   cutting: v ? n(v.cutting) : fallback.cutting, assembly: v ? n(v.assembly) : fallback.assembly, finishing: v ? n(v.finishing) : fallback.finishing, packing: v ? n(v.packing) : fallback.packing,
+});
+
+const bomFromDto = (b: EtaBomDto): ProductBom => ({
+  refWidth: n(b.refWidth), refHeight: n(b.refHeight),
+  minutes: stationValues(b.minutes, { cutting: 0, assembly: 0, finishing: 0, packing: 0 }),
+  lines: (b.lines ?? []).map((l) => ({ key: l.key, qty: n(l.qty), color: l.color ?? null, scalesWithArea: !!l.scalesWithArea })),
 });
 
 /**
@@ -124,7 +143,16 @@ const stationValues = (v: StationValuesDto | null | undefined, fallback: Record<
  */
 export function etaSnapshotFromDto(d: EtaSnapshotDto, fallbackDay: IsoDate): EtaSnapshot {
   const base = defaultSnapshot(d.today || fallbackDay);
+  const planning: PlanningSettings | undefined = d.planning ? planningFromDto(d.planning) : undefined;
+  const workingDays = Array.isArray(d.workingDays) && d.workingDays.length ? d.workingDays.map(Number).filter((x) => Number.isInteger(x) && x >= 0 && x <= 6) : undefined;
+  const hours = n(d.hoursPerDay);
+  const boms = d.boms ? Object.fromEntries(Object.entries(d.boms).map(([id, b]) => [id, bomFromDto(b)])) : undefined;
   return defaultSnapshot(d.today || fallbackDay, {
+    ...(d.leadDays ? { supplierLeadDays: record(d.leadDays) } : {}),
+    ...(planning ? { planning, defaultLeadDays: planning.defaultSupplierLeadDays } : {}),
+    ...(workingDays?.length ? { workingDays } : {}),
+    ...(hours > 0 ? { workMinutesPerDay: hours * 60 } : {}),
+    ...(boms ? { productBoms: boms } : {}),
     stock: record(d.stock),
     minStock: record(d.minStock),
     openOrdersLoad: n(d.openOrdersLoad),

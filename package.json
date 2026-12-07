@@ -9,7 +9,10 @@
     "test": "ng test",
     "build:demo": "ng build --configuration demo",
     "build:share": "ng build --configuration share",
-    "analytics:sse": "node tools/analytics-sse-server.mjs"
+    "analytics:sse": "node tools/analytics-sse-server.mjs",
+    "factory:template": "tsx tools/factory-data/template.ts",
+    "factory:import": "tsx tools/factory-data/import.ts",
+    "factory:backtest": "tsx tools/factory-data/backtest.ts"
   },
   "private": true,
   "packageManager": "npm@11.13.0",
@@ -36,9 +39,11 @@
     "@angular/compiler-cli": "^22.2.0",
     "@types/node": "^22.12.0",
     "@types/three": "^0.187.0",
+    "exceljs": "^4.4.0",
     "jsdom": "^30.0.0",
     "prettier": "^3.8.1",
     "sharp": "^0.35.6",
+    "tsx": "^4.23.15",
     "typescript": "~6.0.2",
     "vitest": "^5.0.0"
   }

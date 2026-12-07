@@ -2,6 +2,7 @@ import { DoorFamily, DoorMaterial } from '../../domain/catalog/product';
 import { AppSettings, LOOKUP_KINDS, LookupItem, LookupKind, lookupId } from '../../domain/lookups/lookup';
 import { AccessoryKind, SizeLimits, SizePreset } from '../../domain/quotes/pricing';
 import { ContactInfo, SiteProject } from '../../domain/site/site-content';
+import { DEFAULT_PLANNING, PlanningSettings } from '../../domain/planning/planning-settings';
 import { lookupKindFromApi, lookupKindToApi } from './enum-map';
 
 /* ---------- wire shapes (docs/modules/02-master-data.md) ---------- */
@@ -28,8 +29,10 @@ export interface LookupDto extends LookupAttrsDto {
 /** public bundle entry: no id/version, labels are `ar`/`en` */
 export interface PublicLookupDto extends LookupAttrsDto { code: string; ar: string; en: string | null; active: boolean; order: number }
 export interface ProductionDto { workingDays: number[]; hoursPerDay: number }
+/** planning rules; decimals may arrive as numeric strings, a missing field means the engine default */
+export type PlanningDto = { [K in keyof PlanningSettings]?: number | string | null };
 export interface SettingsDto {
-  sizes: SizeLimits; presets: SizePreset[]; contact: ContactInfo; production: ProductionDto; version?: number | string;
+  sizes: SizeLimits; presets: SizePreset[]; contact: ContactInfo; production: ProductionDto; planning?: PlanningDto | null; version?: number | string;
 }
 export interface PublicProjectDto {
   id: string; sector: string; ar: string; en: string; cityAr: string; cityEn: string; doors: number; year: number; family: string; color: string;
@@ -106,12 +109,24 @@ export const lookupToBody = (i: LookupItem, isNew: boolean): Record<string, unkn
 
 /* ---------- settings ---------- */
 
+export const planningFromDto = (d: PlanningDto): PlanningSettings => {
+  const out = { ...DEFAULT_PLANNING };
+  for (const k of Object.keys(out) as (keyof PlanningSettings)[]) {
+    const v = d[k];
+    const x = v === null || v === undefined || v === '' ? NaN : Number(v);
+    if (Number.isFinite(x)) out[k] = x;
+  }
+  return out;
+};
+export const planningToBody = (p: PlanningSettings): Record<string, number> => ({ ...p });
+
 export const settingsFromDto = (d: SettingsDto): AppSettings => ({
   id: 'main',
   sizes: { ...d.sizes },
   presets: (d.presets ?? []).map((p) => ({ w: p.w, h: p.h })),
   contact: { ...d.contact },
   production: d.production ? { workingDays: [...d.production.workingDays], hoursPerDay: d.production.hoursPerDay } : undefined,
+  ...(d.planning ? { planning: planningFromDto(d.planning) } : {}),
   ...(d.version !== undefined ? { version: String(d.version) } : {}),
 });
 

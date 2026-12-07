@@ -33,7 +33,7 @@ export class BomCalc {
 
   protected readonly demand = computed<DemandLine[]>(() => {
     if (this.mode() === 'qty') return this.pid() ? [{ productId: this.pid(), qty: this.qty() }] : [];
-    return this.orders.byId(this.oid())?.items.map((i) => ({ productId: i.productId, qty: i.qty })) ?? [];
+    return this.orders.byId(this.oid())?.items.map((i) => ({ productId: i.productId, qty: i.qty, color: i.color })) ?? [];
   });
   protected readonly rows = computed(() => this.boms.requirements(this.demand()));
   protected readonly missing = computed(() =>

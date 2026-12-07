@@ -39,12 +39,15 @@ describe('catalog.mapper cost profiles and BOMs', () => {
 
   const dto: BomDto = {
     productId: 'p1', version: 3,
-    lines: [{ lineNo: 1, itemId: 'i1', itemName: 'بروفايل', unit: 'م', qtyPerDoor: 9.4, wastePct: 5 }],
+    lines: [{ lineNo: 1, itemId: 'i1', itemName: 'بروفايل', unit: 'م', qtyPerDoor: 9.4, wastePct: 5 }, { lineNo: 2, itemId: 'i2', qtyPerDoor: '2.5', wastePct: '0', color: 'oak', scalesWithArea: true }],
     processMinutes: { cutting: 10, assembly: 20, finishing: 5, packing: 3 },
   };
   it('maps a BOM to bom-<productId> with lines and minutes', () => {
     const b = bomFromDto(dto);
-    expect(b).toEqual({ id: 'bom-p1', productId: 'p1', lines: [{ itemId: 'i1', qtyPerDoor: 9.4, wastePct: 5 }], processMinutes: dto.processMinutes });
+    expect(b).toEqual({ id: 'bom-p1', productId: 'p1', lines: [
+      { itemId: 'i1', qtyPerDoor: 9.4, wastePct: 5, color: null, scalesWithArea: false },
+      { itemId: 'i2', qtyPerDoor: 2.5, wastePct: 0, color: 'oak', scalesWithArea: true },
+    ], processMinutes: dto.processMinutes });
     expect(productIdOfBom(b.id)).toBe('p1');
   });
   it('maps a header-only summary to an empty BOM', () => {
@@ -52,6 +55,15 @@ describe('catalog.mapper cost profiles and BOMs', () => {
   });
   it('builds the PUT body: lines without ids, waste defaulting to 0', () => {
     const b: Bom = { id: 'bom-p1', productId: 'p1', lines: [{ itemId: 'i1', qtyPerDoor: 2, wastePct: NaN }], processMinutes: dto.processMinutes };
-    expect(bomToBody(b)).toEqual({ lines: [{ itemId: 'i1', qtyPerDoor: 2, wastePct: 0 }], processMinutes: dto.processMinutes });
+    expect(bomToBody(b)).toEqual({ lines: [{ itemId: 'i1', qtyPerDoor: 2, wastePct: 0, color: null, scalesWithArea: false }], processMinutes: dto.processMinutes });
+  });
+  it('sends colour and scalesWithArea on the PUT body (empty colour = every colour = null)', () => {
+    const b: Bom = { id: 'bom-p1', productId: 'p1', processMinutes: dto.processMinutes, lines: [
+      { itemId: 'i1', qtyPerDoor: 1, wastePct: 2, color: 'walnut', scalesWithArea: true }, { itemId: 'i2', qtyPerDoor: 1, wastePct: 2, color: '' },
+    ] };
+    expect(bomToBody(b).lines).toEqual([
+      { itemId: 'i1', qtyPerDoor: 1, wastePct: 2, color: 'walnut', scalesWithArea: true },
+      { itemId: 'i2', qtyPerDoor: 1, wastePct: 2, color: null, scalesWithArea: false },
+    ]);
   });
 });

@@ -32,6 +32,24 @@
               </mat-form-field>
             </td>
           </ng-container>
+          <ng-container matColumnDef="color">
+            <th mat-header-cell *matHeaderCellDef>{{ 'bom.col.color' | t }}</th>
+            <td mat-cell *matCellDef="let l; let i = index">
+              <mat-form-field class="color" subscriptSizing="dynamic">
+                <mat-select [value]="l.color ?? ''" [aria-label]="'bom.col.color' | t" (selectionChange)="setLine(i, { color: $event.value || null })" [disabled]="!can('bom.edit')">
+                  <mat-option value="">{{ 'bom.allColors' | t }}</mat-option>
+                  @for (c of colors(); track c) { <mat-option [value]="c">{{ colorName(c) }}</mat-option> }
+                  @if (l.color && !colors().includes(l.color)) { <mat-option [value]="l.color">{{ colorName(l.color) }}</mat-option> }
+                </mat-select>
+              </mat-form-field>
+            </td>
+          </ng-container>
+          <ng-container matColumnDef="scales">
+            <th mat-header-cell *matHeaderCellDef>{{ 'bom.col.scales' | t }}</th>
+            <td mat-cell *matCellDef="let l; let i = index">
+              <mat-checkbox [checked]="!!l.scalesWithArea" [disabled]="!can('bom.edit')" [attr.aria-label]="'bom.col.scales' | t" (change)="setLine(i, { scalesWithArea: $event.checked })" />
+            </td>
+          </ng-container>
           <ng-container matColumnDef="qty">
             <th mat-header-cell *matHeaderCellDef>{{ 'bom.col.qty' | t }}</th>
             <td mat-cell *matCellDef="let l; let i = index">

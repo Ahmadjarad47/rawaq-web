@@ -21,24 +21,26 @@ const QUEUE_WEIGHT_BY_STAGE: Record<number, number> = { 0: 1, 1: 0.5 };
 export const buildSnapshot = (stock: StockItem[], orders: Order[], day: IsoDate = today()): EtaSnapshot => {
   const levels: Record<string, number> = {};
   const mins: Record<string, number> = {};
+  const lead: Record<string, number> = {};
   for (const k of stock) {
     const m = k.materialKey ?? STOCK_TO_MATERIAL[k.id];
     if (!m || !k.active) continue;
     levels[m] = k.qty;
     mins[m] = k.min;
+    if (k.leadDays !== undefined) lead[m] = k.leadDays;
   }
   const queue = orders
     .filter(isActive)
     .reduce((s, o) => s + doorCount(o) * (QUEUE_WEIGHT_BY_STAGE[o.stage] ?? 0), 0);
-  return defaultSnapshot(day, { stock: levels, minStock: mins, openOrdersLoad: Math.round(queue) });
+  const base = defaultSnapshot(day);
+  return defaultSnapshot(day, { stock: levels, minStock: mins, openOrdersLoad: Math.round(queue), supplierLeadDays: { ...base.supplierLeadDays, ...lead } });
 };
 
 const HTTP = DATA_MODE === 'http';
 
 /**
  * The engine's snapshot for the public pages and the admin ETA panel.
- * http: ONE anonymous GET /public/eta-snapshot (stock levels per material key, queue load, station capacity, minutes per door; the BOM usage and supplier lead times stay client
- * constants) — the public site never loads stock or orders. mock: derived from the local stock + orders.
+ * http: ONE anonymous GET /public/eta-snapshot (stock levels per material key, queue load, station capacity, minutes per door; plus working days, planning rules, per-key lead times and per-product BOMs) — the public site never loads stock or orders. mock: derived from the local stock + orders.
  */
 @Injectable({ providedIn: 'root' })
 export class SnapshotAdapter {

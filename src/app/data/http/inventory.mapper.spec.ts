@@ -26,6 +26,17 @@ describe('inventory mapper: stock', () => {
     expect(stockToCreateBody(k, 0)).not.toHaveProperty('openingQty');
     expect(stockToCreateBody({ ...k, supplier: '  ' })).toMatchObject({ supplier: null });
   });
+  it('lead days: read as a number (or numeric string), omitted when null, sent as null when unset', () => {
+    expect(stockFromDto(stockRow({ leadDays: 12 })).leadDays).toBe(12);
+    expect(stockFromDto(stockRow({ leadDays: '7' })).leadDays).toBe(7);
+    expect(stockFromDto(stockRow({ leadDays: 0 })).leadDays).toBe(0);
+    expect(stockFromDto(stockRow({ leadDays: null }))).not.toHaveProperty('leadDays');
+    expect(stockFromDto(stockRow())).not.toHaveProperty('leadDays');
+    const k = stockFromDto(stockRow({ leadDays: 9 }));
+    expect(stockToUpdateBody(k)).toMatchObject({ leadDays: 9 });
+    expect(stockToCreateBody(k, 0)).toMatchObject({ leadDays: 9 });
+    expect(stockToUpdateBody({ ...k, leadDays: undefined })).toMatchObject({ leadDays: null });
+  });
 });
 
 describe('inventory mapper: moves', () => {

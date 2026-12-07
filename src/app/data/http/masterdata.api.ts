@@ -1,13 +1,14 @@
 import { isPlatformServer } from '@angular/common';
 import { Injectable, PLATFORM_ID, PendingTasks, TransferState, inject, makeStateKey } from '@angular/core';
 import { AppSettings, LookupItem, LookupKind, seedLookups, seedProjects, seedSettings } from '../../domain/lookups/lookup';
+import { PlanningSettings } from '../../domain/planning/planning-settings';
 import { SizeLimits, SizePreset } from '../../domain/quotes/pricing';
 import { ContactInfo, SiteProject } from '../../domain/site/site-content';
 import { ApiClient } from './api-client';
 import { lookupKindToApi } from './enum-map';
 import {
   BundleDto, LookupDto, MasterData, SettingsDto, SiteProjectDto, UsageDto,
-  bundleFromDto, lookupFromDto, lookupToBody, settingsFromDto, siteProjectFromDto, siteProjectToBody,
+  bundleFromDto, lookupFromDto, lookupToBody, planningToBody, settingsFromDto, siteProjectFromDto, siteProjectToBody,
 } from './masterdata.mapper';
 
 const BUNDLE_KEY = makeStateKey<BundleDto>('rawaq-master-data');
@@ -86,6 +87,7 @@ export class MasterDataApi {
   }
   saveSizes(cur: AppSettings, sizes: SizeLimits, presets: SizePreset[]): Promise<AppSettings> { return this.section('sizes', { sizes, presets }, cur); }
   saveContact(cur: AppSettings, contact: ContactInfo): Promise<AppSettings> { return this.section('contact', contact, cur); }
+  savePlanning(cur: AppSettings, p: PlanningSettings): Promise<AppSettings> { return this.section('planning', planningToBody(p), cur); }
   saveProduction(cur: AppSettings, p: { workingDays: number[]; hoursPerDay: number }): Promise<AppSettings> { return this.section('production', p, cur); }
 
   /* ---- site projects ---- */

@@ -9,6 +9,7 @@ import { STOCK_CATEGORIES } from '../stock/stock';
 import { ALL_ITEMS, ChecklistItem, DEFECT_CATEGORIES, applyChecklist } from '../quality/quality';
 import { Accessory, AccessoryKind, DEFAULT_ACCESSORIES, DEFAULT_SIZE_LIMITS, DEFAULT_SIZE_PRESETS, SizeLimits, SizePreset, applyAccessories, applySizeSettings } from '../quotes/pricing';
 import { ContactInfo, DEFAULT_CONTACT, DEFAULT_PROJECTS, SiteProject, SiteSector, applySiteContent } from '../site/site-content';
+import { PlanningSettings } from '../planning/planning-settings';
 
 export const LOOKUP_KINDS = [
   'doorType', 'doorFamily', 'doorColor', 'accessory', 'customerType', 'stockCategory', 'defectCategory', 'checkItem', 'sector',
@@ -51,6 +52,8 @@ export interface AppSettings {
   contact: ContactInfo;
   /** working days (0 = Sunday) and hours per day: edited with the production module, carried through here */
   production?: { workingDays: number[]; hoursPerDay: number };
+  /** ETA planning rules (efficiency, set-up, rework, delivery …); absent = engine defaults */
+  planning?: PlanningSettings;
   /** HTTP only: server version (ETag) of the settings document */
   version?: string;
 }

@@ -31,7 +31,7 @@ export class BomEditor {
   private readonly confirm = inject(Confirm);
   protected readonly i18n = inject(I18n);
   protected readonly stages = PROCESS_STAGES;
-  protected readonly cols = ['item', 'qty', 'waste', 'effective', 'unitCost', 'cost', 'del'];
+  protected readonly cols = ['item', 'color', 'scales', 'qty', 'waste', 'effective', 'unitCost', 'cost', 'del'];
   /** rows are tracked by position so inputs keep focus while the draft is rebuilt */
   protected readonly byIndex = (i: number): number => i;
 
@@ -43,7 +43,7 @@ export class BomEditor {
   protected readonly pid = computed(() => this.selected() || this.products.items()[0]?.id || '');
   protected readonly bom = computed(() => this.draft() ?? this.boms.orEmpty(this.pid()));
   protected readonly dirty = computed(() => this.draft() !== null);
-  protected readonly material = computed(() => bomMaterialCost(this.bom(), this.stock.items()));
+  protected readonly material = computed(() => bomMaterialCost(this.bom(), this.stock.items(), this.product()?.colors.length || 1));
   protected readonly profileCost = computed(() => this.costs.items().find((c) => c.productId === this.pid())?.materialCost);
   protected readonly diff = computed(() => this.material() - (this.profileCost() ?? 0));
   protected readonly close = computed(() => { const p = this.profileCost(); return p !== undefined && Math.abs(this.diff()) <= Math.max(0.25 * p, 0.5); });
@@ -62,6 +62,9 @@ export class BomEditor {
   protected cost(l: BomLine): number { return lineCost(l, this.stock.items()); }
   protected unitCost(id: string): number { return this.stock.byId(id)?.cost ?? 0; }
   protected pname(p: { name: string; nameEn: string }): string { return this.i18n.pick(p.name, p.nameEn); }
+  /** colours the selected product comes in (the colour select of a line) */
+  protected readonly colors = computed(() => this.product()?.colors ?? []);
+  protected colorName(c: string): string { return this.i18n.t('color.' + c); }
   protected num(e: Event): number { return Math.max(0, +(e.target as HTMLInputElement).value || 0); }
 
   protected async pick(id: string): Promise<void> {
@@ -75,9 +78,14 @@ export class BomEditor {
   }
   protected addLine(): void {
     const used = new Set(this.bom().lines.map((l) => l.itemId));
-    const next = this.stock.items().find((k) => k.active && !used.has(k.id));
+    const fresh = this.stock.items().find((k) => k.active && !used.has(k.id));
+    // every item is already used: add another colour of an item that is not on every colour yet
+    const reuse = this.stock.items().find((k) => k.active);
+    const next = fresh ?? reuse;
     if (!next) { this.error.set(this.i18n.t('bom.err.noStock')); return; }
-    this.mutate((b) => ({ ...b, lines: [...b.lines, { itemId: next.id, qtyPerDoor: 1, wastePct: 5 }] }));
+    const taken = new Set(this.bom().lines.filter((l) => l.itemId === next.id).map((l) => l.color ?? ''));
+    const color = fresh ? null : (this.colors().find((c) => !taken.has(c)) ?? null);
+    this.mutate((b) => ({ ...b, lines: [...b.lines, { itemId: next.id, qtyPerDoor: 1, wastePct: 5, color, scalesWithArea: false }] }));
   }
   protected removeLine(i: number): void { this.mutate((b) => ({ ...b, lines: b.lines.filter((_, j) => j !== i) })); }
   protected setMinutes(st: ProcessStage, v: number): void { this.mutate((b) => ({ ...b, processMinutes: { ...b.processMinutes, [st]: v } })); }
@@ -85,10 +93,10 @@ export class BomEditor {
 
   protected async save(): Promise<void> {
     const b = this.bom();
-    const ids = b.lines.map((l) => l.itemId);
+    const keys = b.lines.map((l) => l.itemId + '|' + (l.color ?? ''));
     if (b.lines.some((l) => !l.itemId)) return this.error.set(this.i18n.t('bom.err.item'));
     if (b.lines.some((l) => !(l.qtyPerDoor > 0))) return this.error.set(this.i18n.t('bom.err.qty'));
-    if (new Set(ids).size !== ids.length) return this.error.set(this.i18n.t('bom.err.dup'));
+    if (new Set(keys).size !== keys.length) return this.error.set(this.i18n.t('bom.err.dup'));
     try { await this.boms.save(b); } catch (e) {
       // 412: someone saved first, reload the BOMs; 400/422: the server's reason (e.g. an unknown stock item)
       if (e instanceof ApiError && e.status === 412) await this.boms.refresh().catch(() => undefined);

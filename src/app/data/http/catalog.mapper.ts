@@ -18,7 +18,7 @@ export interface CostRowDto {
 export interface CostProfileDto { productId: string; materialCost: number; laborCost: number; overheadPct: number; unitCost?: number; version: number | string }
 
 export interface ProcessMinutesDto { cutting: number; assembly: number; finishing: number; packing: number }
-export interface BomLineDto { lineNo?: number; itemId: string; itemName?: string | null; unit?: string | null; qtyPerDoor: number; wastePct: number }
+export interface BomLineDto { lineNo?: number; itemId: string; itemName?: string | null; unit?: string | null; qtyPerDoor: number | string; wastePct: number | string; color?: string | null; scalesWithArea?: boolean }
 export interface BomDto { productId: string; lines: BomLineDto[]; processMinutes: ProcessMinutesDto; version: number | string }
 /** GET /boms row; `lines` is null without `?include=lines` (the list reads them in the same call) */
 export interface BomSummaryDto { productId: string; lineCount: number; processMinutes: ProcessMinutesDto; version: number | string; lines?: BomLineDto[] | null }
@@ -59,10 +59,12 @@ export const productIdOfBom = (id: string): string => id.replace(/^bom-/, '');
 
 export const bomFromDto = (d: BomDto | BomSummaryDto): Bom => ({
   id: bomIdFor(d.productId), productId: d.productId,
-  lines: (d.lines ?? []).map((l): BomLine => ({ itemId: l.itemId, qtyPerDoor: Number(l.qtyPerDoor), wastePct: Number(l.wastePct) })),
+  lines: (d.lines ?? []).map((l): BomLine => ({ itemId: l.itemId, qtyPerDoor: Number(l.qtyPerDoor), wastePct: Number(l.wastePct), color: l.color ?? null, scalesWithArea: !!l.scalesWithArea })),
   processMinutes: minutes(d.processMinutes),
 });
-export const bomToBody = (b: Bom): { lines: { itemId: string; qtyPerDoor: number; wastePct: number }[]; processMinutes: Record<ProcessStage, number> } => ({
-  lines: b.lines.map((l) => ({ itemId: l.itemId, qtyPerDoor: l.qtyPerDoor, wastePct: l.wastePct || 0 })),
+export const bomToBody = (b: Bom): {
+  lines: { itemId: string; qtyPerDoor: number; wastePct: number; color: string | null; scalesWithArea: boolean }[]; processMinutes: Record<ProcessStage, number>;
+} => ({
+  lines: b.lines.map((l) => ({ itemId: l.itemId, qtyPerDoor: l.qtyPerDoor, wastePct: l.wastePct || 0, color: l.color || null, scalesWithArea: !!l.scalesWithArea })),
   processMinutes: { ...b.processMinutes },
 });
