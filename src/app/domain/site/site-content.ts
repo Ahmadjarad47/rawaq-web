@@ -22,6 +22,9 @@ export interface SiteProject {
   color: string;
   /** hidden from the site when false (missing = shown) */
   active?: boolean;
+  /** admin only: display order and the server version (If-Match) */
+  order?: number;
+  version?: string;
 }
 export const DEFAULT_PROJECTS: readonly SiteProject[] = [
   { id: 'j1', sector: 'villas', ar: 'فيلا القرين', en: 'Al-Qurain Villa', cityAr: 'القرين', cityEn: 'Al-Qurain', doors: 24, year: 2026, family: 'luxury', color: 'walnut' },

@@ -177,7 +177,7 @@ export default class ConfiguratorPage {
       if (!this.products.loaded() || this.paramsApplied) return;
       this.paramsApplied = true;
       untracked(() => {
-        const p = this.products.byId(this.model());
+        const p = this.products.bySlugOrId(this.model());
         if (p) {
           this.pickModel(p);
           const c = this.color();

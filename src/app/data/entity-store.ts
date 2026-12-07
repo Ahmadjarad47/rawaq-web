@@ -44,7 +44,8 @@ export abstract class EntityStore<T extends { id: string }> {
   byId(id: string | undefined): T | undefined { return id ? this._items().find((x) => x.id === id) : undefined; }
   async save(e: T): Promise<T> {
     const saved = await this.repo.save(e);
-    this._items.update((l) => (l.some((x) => x.id === e.id) ? l.map((x) => (x.id === e.id ? e : x)) : [e, ...l]));
+    // what the repository returned wins (an HTTP save brings the server id and version)
+    this._items.update((l) => (l.some((x) => x.id === e.id) ? l.map((x) => (x.id === e.id ? saved : x)) : [saved, ...l]));
     return saved;
   }
   async remove(id: string): Promise<void> {

@@ -4,6 +4,7 @@ import { Toast } from '../../../core/toast.service';
 import { Alert, MATERIAL_UI, PageHead, TPipe } from '../../../shared/ui';
 import { SettingsFacade } from './setup.facade';
 import { MESSAGES } from './setup.i18n';
+import { failedRulesOf, setupErrorText } from './setup.errors';
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -40,7 +41,7 @@ export default class ContactSetupPage {
 
   constructor() {
     inject(I18n).add(MESSAGES);
-    this.facade.load();
+    void this.facade.loadAdmin().catch((e) => this.toast.show(setupErrorText(e, this.i18n)));
     effect(() => {
       const s = this.facade.byId('main');
       if (!s || this.filled) return;
@@ -57,7 +58,13 @@ export default class ContactSetupPage {
     this.errors.set(err);
     const cur = this.facade.byId('main');
     if (err.length || !cur) return;
-    await this.facade.save({ ...cur, contact: { phone: this.phone().trim(), whatsapp: this.whatsapp().trim(), email: this.email().trim() } });
+    try {
+      await this.facade.saveContact({ phone: this.phone().trim(), whatsapp: this.whatsapp().trim(), email: this.email().trim() });
+    } catch (e) {
+      const rules = failedRulesOf(e);
+      if (rules.length) this.errors.set(rules); else this.toast.show(setupErrorText(e, this.i18n), 5000);
+      return;
+    }
     this.toast.show(this.i18n.t('setup.updated'));
   }
 }

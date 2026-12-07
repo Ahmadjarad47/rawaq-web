@@ -1,6 +1,6 @@
 <div class="stack">
   <app-page-head [title]="'setup.nav.' + slug() | t" [sub]="'setup.sub.' + slug() | t">
-    <button matButton="outlined" type="button" (click)="resetDefaults()">{{ 'setup.reset' | t }}</button>
+    @if (!http) { <button matButton="outlined" type="button" (click)="resetDefaults()">{{ 'setup.reset' | t }}</button> }
     <button matButton="filled" type="button" (click)="open()"><mat-icon svgIcon="plus" />{{ 'setup.new' | t }}</button>
   </app-page-head>
 

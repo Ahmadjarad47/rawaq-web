@@ -32,7 +32,7 @@ export default class DoorDetailPage {
   readonly color = input<string>();
 
   protected readonly picked = signal<string | null>(null);
-  protected readonly product = computed(() => (this.products.loaded() ? this.products.byId(this.id()) : undefined));
+  protected readonly product = computed(() => (this.products.loaded() ? this.products.bySlugOrId(this.id()) : undefined));
   protected readonly loaded = this.products.loaded;
   protected readonly selected = computed(() => {
     const p = this.product();
@@ -62,7 +62,7 @@ export default class DoorDetailPage {
   }
   protected hex(id: string): string { return DOOR_COLORS.find((c) => c.id === id)?.hex ?? id; }
   protected apply(a: Alternative): void {
-    if (a.kind === 'model' && a.model) void this.router.navigate(['/doors', a.model.id], { queryParams: { color: a.color } });
+    if (a.kind === 'model' && a.model) void this.router.navigate(['/doors', this.products.byId(a.model.id)?.slug ?? a.model.id], { queryParams: { color: a.color } });
     else if (a.color) this.picked.set(a.color);
   }
 }

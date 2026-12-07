@@ -81,4 +81,6 @@ export interface Product {
   colors: DoorColorId[];
   active: boolean;
   description?: string;
+  /** HTTP only: stable URL key (`/doors/<slug>`); the id works too */
+  slug?: string;
 }

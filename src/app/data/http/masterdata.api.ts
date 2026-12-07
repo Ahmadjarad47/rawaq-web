@@ -1,0 +1,88 @@
+import { isPlatformServer } from '@angular/common';
+import { Injectable, PLATFORM_ID, PendingTasks, TransferState, inject, makeStateKey } from '@angular/core';
+import { AppSettings, LookupItem, LookupKind, seedLookups, seedProjects, seedSettings } from '../../domain/lookups/lookup';
+import { SizeLimits, SizePreset } from '../../domain/quotes/pricing';
+import { ContactInfo, SiteProject } from '../../domain/site/site-content';
+import { ApiClient } from './api-client';
+import { lookupKindToApi } from './enum-map';
+import {
+  BundleDto, LookupDto, MasterData, SettingsDto, SiteProjectDto, UsageDto,
+  bundleFromDto, lookupFromDto, lookupToBody, settingsFromDto, siteProjectFromDto, siteProjectToBody,
+} from './masterdata.mapper';
+
+const BUNDLE_KEY = makeStateKey<BundleDto>('rawaq-master-data');
+
+export interface LookupUsage { source: string; n: number }
+
+/**
+ * Master data over the API (docs/modules/02-master-data.md). `bundle()` is the anonymous public read used at start-up (SSR prerender and
+ * browser; the prerendered response rides TransferState so the browser does not fetch it again); the rest are the admin endpoints.
+ */
+@Injectable({ providedIn: 'root' })
+export class MasterDataApi {
+  private readonly api = inject(ApiClient);
+  private readonly transfer = inject(TransferState);
+  private readonly pending = inject(PendingTasks);
+  private readonly server = isPlatformServer(inject(PLATFORM_ID));
+  private bundleP?: Promise<MasterData>;
+  /** true when the bundle could not be fetched and the built-in defaults are in use */
+  fellBack = false;
+
+  /** one fetch per app instance, shared by the three facades */
+  bundle(): Promise<MasterData> { return (this.bundleP ??= this.fetchBundle()); }
+
+  private async fetchBundle(): Promise<MasterData> {
+    if (this.transfer.hasKey(BUNDLE_KEY)) return bundleFromDto(this.transfer.get(BUNDLE_KEY, null as unknown as BundleDto));
+    const done = this.server ? this.pending.add() : null;
+    try {
+      const dto = await this.api.get<BundleDto>('/public/master-data');
+      if (this.server) this.transfer.set(BUNDLE_KEY, dto);
+      return bundleFromDto(dto);
+    } catch (e) {
+      // API unreachable (offline build, down server): the registries keep their built-in defaults so the app still boots
+      this.fellBack = true;
+      console.warn('[rawaq] public master data unavailable, using built-in defaults', e);
+      return { lookups: seedLookups(), settings: seedSettings()[0], projects: seedProjects() };
+    } finally { done?.(); }
+  }
+
+  /* ---- lookups ---- */
+  async lookups(kind?: LookupKind): Promise<LookupItem[]> {
+    return (await this.api.get<LookupDto[]>('/lookups', { kind: kind ? lookupKindToApi(kind) : undefined })).map(lookupFromDto);
+  }
+  async createLookup(i: LookupItem): Promise<LookupItem> {
+    return lookupFromDto(await this.api.post<LookupDto>('/lookups', lookupToBody(i, true)));
+  }
+  async updateLookup(i: LookupItem): Promise<LookupItem> {
+    return lookupFromDto(await this.api.put<LookupDto>(`/lookups/${i.id}`, lookupToBody(i, false), { ifMatch: i.version }));
+  }
+  /** 409 `Lookup.InUse` carries `usage:[{source,n}]` in the ApiError body */
+  async deleteLookup(i: LookupItem): Promise<void> { await this.api.delete(`/lookups/${i.id}`, { ifMatch: i.version }); }
+  async reorderLookups(kind: LookupKind, ids: string[]): Promise<void> {
+    await this.api.put<void>('/lookups/reorder', { kind: lookupKindToApi(kind), ids });
+  }
+  usage(kind: LookupKind): Promise<Record<string, LookupUsage[]>> {
+    return this.api.get<UsageDto>('/lookups/usage', { kind: lookupKindToApi(kind) });
+  }
+
+  /* ---- settings (one document, one version; each section has its own PUT) ---- */
+  async settings(): Promise<AppSettings> { return settingsFromDto(await this.api.get<SettingsDto>('/settings')); }
+  private async section(path: string, body: unknown, cur: AppSettings): Promise<AppSettings> {
+    const r = await this.api.request<SettingsDto>('PUT', `/settings/${path}`, { body, ifMatch: cur.version });
+    // the response is the document; a 204 would need a re-read
+    return r.body && typeof r.body === 'object' && 'sizes' in r.body ? settingsFromDto({ ...r.body, version: r.body.version ?? r.etag ?? undefined }) : this.settings();
+  }
+  saveSizes(cur: AppSettings, sizes: SizeLimits, presets: SizePreset[]): Promise<AppSettings> { return this.section('sizes', { sizes, presets }, cur); }
+  saveContact(cur: AppSettings, contact: ContactInfo): Promise<AppSettings> { return this.section('contact', contact, cur); }
+  saveProduction(cur: AppSettings, p: { workingDays: number[]; hoursPerDay: number }): Promise<AppSettings> { return this.section('production', p, cur); }
+
+  /* ---- site projects ---- */
+  async projects(): Promise<SiteProject[]> { return (await this.api.get<SiteProjectDto[]>('/site-projects')).map(siteProjectFromDto); }
+  async createProject(p: SiteProject, order: number): Promise<SiteProject> {
+    return siteProjectFromDto(await this.api.post<SiteProjectDto>('/site-projects', siteProjectToBody(p, order)));
+  }
+  async updateProject(p: SiteProject, order: number): Promise<SiteProject> {
+    return siteProjectFromDto(await this.api.put<SiteProjectDto>(`/site-projects/${p.id}`, siteProjectToBody(p, order), { ifMatch: p.version }));
+  }
+  async deleteProject(p: SiteProject): Promise<void> { await this.api.delete(`/site-projects/${p.id}`, { ifMatch: p.version }); }
+}

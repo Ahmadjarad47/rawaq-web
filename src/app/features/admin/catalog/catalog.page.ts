@@ -13,6 +13,8 @@ import { Door3dModal } from '../shared/door-3d-modal';
 import { Door3dRequest, productSpec } from '../shared/door-3d.helpers';
 import { registerDoor3dI18n } from '../shared/door-3d.i18n';
 import { MESSAGES } from './catalog.i18n';
+import { ApiError } from '../../../data/http/api-client';
+import { setupErrorText, usageOf } from '../setup/setup.errors';
 
 @Component({
   selector: 'app-catalog-page',
@@ -80,7 +82,11 @@ export default class Page {
   protected openNew(): void { this.editing.set(null); this.formOpen.set(true); }
   protected openEdit(p: Product): void { this.editing.set(p); this.formOpen.set(true); }
   protected async onSaved(p: Product): Promise<void> {
-    await this.facade.save(p);
+    try { await this.facade.save(p); } catch (e) {
+      if (e instanceof ApiError && e.status === 412) await this.facade.refresh().catch(() => undefined);
+      this.toast.show(setupErrorText(e, this.i18n), 5000);
+      return;
+    }
     this.formOpen.set(false);
     this.toast.show(this.i18n.t('common.saved'));
   }
@@ -88,7 +94,12 @@ export default class Page {
     const used = this.orders.items().filter((o) => o.items.some((i) => i.productId === p.id)).length;
     if (used) { this.toast.show(this.i18n.t('catalog.inUse', { name: this.name(p), n: used }), 5000); return; }
     if (!(await this.confirm.ask(this.i18n.t('catalog.confirmDelete', { name: this.name(p) })))) return;
-    await this.facade.remove(p.id);
+    try { await this.facade.remove(p.id); } catch (e) {
+      // 409 Product.InUse: orders (a later part) still point at it; deactivating is the way out
+      const n = usageOf(e).reduce((s, u) => s + u.n, 0);
+      this.toast.show(n ? this.i18n.t('catalog.inUse', { name: this.name(p), n }) : setupErrorText(e, this.i18n), 5000);
+      return;
+    }
     this.toast.show(this.i18n.t('common.deleted'));
   }
 }

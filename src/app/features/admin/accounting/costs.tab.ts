@@ -9,6 +9,8 @@ import { Product } from '../../../domain/catalog/product';
 import { ProductsFacade } from '../catalog/products.facade';
 import { CostFacade } from './cost.facade';
 import { marginKind } from './margin';
+import { ApiError } from '../../../data/http/api-client';
+import { setupErrorText } from '../setup/setup.errors';
 
 type Field = 'materialCost' | 'laborCost' | 'overheadPct';
 
@@ -50,7 +52,11 @@ export class CostsTab {
   protected async edit(cp: CostProfile, field: Field, ev: Event): Promise<void> {
     const v = Math.max(0, +(ev.target as HTMLInputElement).value || 0);
     if (v === cp[field]) return;
-    await this.costs.save({ ...cp, [field]: v });
+    try { await this.costs.save({ ...cp, [field]: v }); } catch (e) {
+      if (e instanceof ApiError && e.status === 412) await this.costs.refresh().catch(() => undefined);
+      this.toast.show(setupErrorText(e, this.i18n), 5000);
+      return;
+    }
     this.toast.show(this.i18n.t('accounting.cost.saved'));
   }
 }
