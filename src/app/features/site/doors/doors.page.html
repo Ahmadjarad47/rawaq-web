@@ -37,7 +37,7 @@
     @if (list().length) {
       <div class="grid" appRevealGroup="up" [groupDynamic]="!canVt">
         @for (p of list(); track p.id) {
-          <a class="model" [routerLink]="['/doors', p.id]" [attr.data-vt]="p.id">
+          <a class="model" [routerLink]="['/doors', p.slug ?? p.id]" [attr.data-vt]="p.id">
             <div class="stage">
               <span class="tag">{{ 'type.' + p.type | t }}</span>
               <div class="art"><app-door-art [family]="p.family" [color]="p.colors[0]" [width]="p.width" [height]="p.height" [label]="i18n.pick(p.name, p.nameEn)" /></div>

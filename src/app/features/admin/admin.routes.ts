@@ -1,7 +1,7 @@
 import { Routes } from '@angular/router';
 import { AdminShell } from './shell/admin-shell';
 import { NAV, permOf } from './nav';
-import { authGuard, permGuard } from '../../core/auth/auth.guard';
+import { authGuard, permGuard, signedInGuard } from '../../core/auth/auth.guard';
 import { SETUP_ROUTES } from './setup/setup.config';
 import { materialStylesGuard } from '../../core/ui/material-styles';
 import { provideAdminMaterial } from '../../core/ui/material-providers';
@@ -38,6 +38,7 @@ const setupPages: Record<string, () => Promise<unknown>> = {
 /** Material services (Overlay, MatDialog, snack bar, Directionality, date adapter) live in this route injector, so the public site never loads them */
 const ADMIN_ROOT: Routes = [
   { path: 'login', loadComponent: () => import('./login/login.page') as never },
+  { path: 'change-password', canActivate: [signedInGuard], loadComponent: () => import('./change-password/change-password.page') as never },
   {
     path: '',
     component: AdminShell,

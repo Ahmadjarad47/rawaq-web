@@ -88,7 +88,11 @@ export class UserForm implements OnInit {
     if (u) {
       this.name.set(u.name); this.nameEn.set(u.nameEn ?? ''); this.email.set(u.email); this.phone.set(u.phone); this.department.set(u.department);
       this.jobTitle.set(u.jobTitle); this.roleId.set(u.roleId); this.notes.set(u.notes ?? '');
-    } else if (!this.f.roleById('viewer')) this.roleId.set(this.f.roles()[0]?.id ?? '');
+    } else {
+      /* the API ids roles by UUID: pick the default (viewer) by code, falling back to the first role */
+      const def = this.f.roles().find((r) => (r.code ?? r.id) === 'viewer') ?? this.f.roles()[0];
+      if (def) this.roleId.set(def.id);
+    }
   }
 
   protected async submit(): Promise<void> {
@@ -111,9 +115,10 @@ export class UserForm implements OnInit {
         ...base, id: newId('u-'), avatarColor: COLORS[this.f.users().length % COLORS.length], status: this.sendInvite() ? 'invited' : 'active',
         createdAt: today(), mfaEnabled: false, failedLogins: 0, permissionOverrides: {}, mustChangePassword: true,
       };
-      await this.f.createUser(nu);
+      const res = await this.f.createUser(nu);
       this.busy.set(false);
-      this.toast.show(this.i18n.t(this.sendInvite() ? 'users.inviteSent' : 'common.saved')); this.done.emit(nu.id);
+      if (res.refusal) { this.serverError.set(this.i18n.t(res.refusal)); return; }
+      this.toast.show(this.i18n.t(this.sendInvite() ? 'users.inviteSent' : 'common.saved')); this.done.emit(res.id);
     }
   }
 }

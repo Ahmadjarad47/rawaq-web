@@ -1,6 +1,9 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { I18n } from '../../../core/i18n/i18n.service';
 import { Toast } from '../../../core/toast.service';
+import { DATA_MODE } from '../../../data/data.config';
+import { CrmApi } from '../../../data/http/crm.api';
+import { CRM_ERR_MESSAGES, crmErrorText } from '../../../data/http/crm.errors';
 import { Contact } from '../../../domain/contacts/contact';
 import { Confirm, Empty, MATERIAL_UI, PageHead, TPipe } from '../../../shared/ui';
 import { ContactForm } from './contact-form';
@@ -20,10 +23,13 @@ export default class Page {
   private readonly confirm = inject(Confirm);
   private readonly toast = inject(Toast);
   protected readonly i18n = inject(I18n);
+  private readonly crm = DATA_MODE === 'http' ? inject(CrmApi) : null;
 
   protected readonly q = signal('');
   protected readonly editing = signal<Contact | null>(null);
   protected readonly formOpen = signal(false);
+  /** the API's rejection of the last save/delete (shown in the form / as a toast) */
+  protected readonly saveError = signal('');
   protected readonly all = this.facade.items;
   protected readonly list = computed(() => {
     const q = this.q().trim().toLowerCase();
@@ -36,23 +42,25 @@ export default class Page {
   protected readonly telHref = telHref;
   protected readonly waHref = waHref;
 
-  constructor() { inject(I18n).add(MESSAGES); void this.facade.load(); }
+  constructor() { inject(I18n).add(MESSAGES); inject(I18n).add(CRM_ERR_MESSAGES); void this.facade.load(); }
 
-  protected openNew(): void { this.editing.set(null); this.formOpen.set(true); }
-  protected openEdit(c: Contact): void { this.editing.set(c); this.formOpen.set(true); }
+  protected openNew(): void { this.editing.set(null); this.saveError.set(''); this.formOpen.set(true); }
+  protected openEdit(c: Contact): void { this.editing.set(c); this.saveError.set(''); this.formOpen.set(true); }
   protected async onSaved(c: Contact): Promise<void> {
-    await this.facade.save(c);
+    try { await this.facade.save(c); } catch (e) { this.saveError.set(crmErrorText(e, this.i18n)); return; }
     this.formOpen.set(false);
     this.toast.show(this.i18n.t('common.saved'));
   }
   protected async remove(c: Contact): Promise<void> {
     if (!(await this.confirm.ask(this.i18n.t('contacts.confirmDelete', { name: c.name })))) return;
-    await this.facade.remove(c.id);
+    try { await this.facade.remove(c.id); } catch (e) { this.toast.show(crmErrorText(e, this.i18n)); return; }
     this.toast.show(this.i18n.t('common.deleted'));
   }
-  protected exportCsv(): void {
+  protected async exportCsv(): Promise<void> {
     const header = ['common.name', 'common.phone', 'contacts.role', 'contacts.company', 'common.notes'].map((k) => this.i18n.t(k));
-    const blob = new Blob([contactsCsv(this.list(), header)], { type: 'text/csv;charset=utf-8' });
+    let csv: string;
+    try { csv = this.crm ? await this.crm.contactsCsv(this.q().trim() || undefined) : contactsCsv(this.list(), header); } catch (e) { this.toast.show(crmErrorText(e, this.i18n)); return; }
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url; a.download = 'contacts.csv'; a.click();

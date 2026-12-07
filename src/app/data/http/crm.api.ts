@@ -1,0 +1,37 @@
+import { Injectable, inject } from '@angular/core';
+import { Activity } from '../../domain/activity/activity';
+import { CustomerTotals } from '../../domain/customers/customer';
+import { Repository } from '../ports/repository';
+import { ApiClient } from './api-client';
+import { CursorPage } from './http-repository';
+import { ActivityDto, CustomerOptionDto, CustomerStatsDto, activityFromDto, totalsFromDto } from './crm.mapper';
+
+/** customers/contacts/activities endpoints that are not plain CRUD (docs/modules/04-crm.md) */
+@Injectable({ providedIn: 'root' })
+export class CrmApi {
+  private readonly api = inject(ApiClient);
+
+  async customerStats(id: string): Promise<CustomerTotals> { return totalsFromDto(await this.api.get<CustomerStatsDto>(`/customers/${id}/stats`)); }
+  customerOptions(q = '', limit = 20, includeId?: string): Promise<CustomerOptionDto[]> {
+    return this.api.get<CustomerOptionDto[]>('/customers/options', { q: q || undefined, limit, includeId });
+  }
+  /** CSV text (UTF-8 with BOM) of the contacts that match `q` */
+  contactsCsv(q?: string): Promise<string> { return this.api.getText('/contacts/export', { q }); }
+  customersCsv(f: { q?: string; type?: string; status?: string } = {}): Promise<string> { return this.api.getText('/customers/export', f); }
+
+  /** newest activities first (the dashboard shows a handful) */
+  async activities(limit = 30, kind?: string): Promise<Activity[]> {
+    const r = await this.api.get<CursorPage<ActivityDto>>('/activities', { limit, kind });
+    return r.items.map(activityFromDto);
+  }
+}
+
+/** Activities are written by the server: read-only repository that fetches the latest page (no client-side cap, no deletes) */
+export class ActivitiesHttpRepository implements Repository<Activity> {
+  constructor(private readonly crm: CrmApi, private readonly limit = 30) {}
+  list(): Promise<Activity[]> { return this.crm.activities(this.limit); }
+  async get(id: string): Promise<Activity | undefined> { return (await this.list()).find((a) => a.id === id); }
+  async save(e: Activity): Promise<Activity> { return e; }
+  async remove(): Promise<void> { /* the server owns the log (retention job) */ }
+  async replaceAll(): Promise<void> { /* no-op */ }
+}

@@ -3,6 +3,8 @@ import { ActivatedRoute } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { map } from 'rxjs';
 import { I18n } from '../../../core/i18n/i18n.service';
+import { DATA_MODE } from '../../../data/data.config';
+import { ApiError } from '../../../data/http/api-client';
 import { Toast } from '../../../core/toast.service';
 import { Alert, Confirm, Empty, MATERIAL_UI, Modal, PageHead, Pill, TPipe, tableSource } from '../../../shared/ui';
 import { MatPaginator } from '@angular/material/paginator';
@@ -16,6 +18,7 @@ import { OrdersFacade } from '../orders/orders.facade';
 import { SiteProjectsFacade, LookupsFacade } from './setup.facade';
 import { LOOKUP_PAGES, LookupField } from './setup.config';
 import { MESSAGES } from './setup.i18n';
+import { setupErrorText, usageLabel, usageOf } from './setup.errors';
 
 const ACC_KINDS = ['handle', 'lock', 'hinges', 'frame', 'glass', 'other'] as const;
 const SECTOR_ICONS = ['villa', 'hotel', 'clinic', 'office', 'door', 'factory', 'shield', 'truck'];
@@ -52,6 +55,8 @@ export default class LookupPage {
   protected readonly ds = tableSource(this.shown, { paginator: this.pager });
   protected readonly has = (f: LookupField): boolean => this.cfg().fields.includes(f);
 
+  /** http: lists, usage counters and writes go to the API (the lists the page does not own are not loaded) */
+  protected readonly http = DATA_MODE === 'http';
   protected readonly shapes = DOOR_FAMILIES;
   protected readonly materials = DOOR_MATERIALS;
   protected readonly accKinds = ACC_KINDS;
@@ -67,8 +72,10 @@ export default class LookupPage {
 
   constructor() {
     inject(I18n).add(MESSAGES);
-    this.facade.load(); this.products.load(); this.customers.load(); this.stock.load(); this.quality.load(); this.orders.load(); this.projects.load();
+    if (this.http) void this.facade.loadAdmin().catch((e) => this.toast.show(setupErrorText(e, this.i18n)));
+    else { this.facade.load(); this.products.load(); this.customers.load(); this.stock.load(); this.quality.load(); this.orders.load(); this.projects.load(); }
     effect(() => { this.slug(); this.q.set(''); this.draft.set(null); this.blocked.set(null); });
+    effect(() => { const kind = this.cfg().kind; if (this.http) void this.facade.loadUsage(kind).catch(() => this.facade.usage.set({})); });
   }
 
   protected val(e: Event): string { return (e.target as HTMLInputElement).value; }
@@ -105,13 +112,18 @@ export default class LookupPage {
     if (!d) return;
     const item: LookupItem = { ...d, code: d.code.trim(), ar: d.ar.trim(), en: d.en.trim() };
     // a new item's code defaults to a slug of its English name
-    if (this.isNew() && !item.code) item.code = makeCode(item.en || item.ar, this.rows().map((r) => r.code));
-    item.id = lookupId(item.kind, item.code);
+    if (this.isNew() && !item.code && !this.http) item.code = makeCode(item.en || item.ar, this.rows().map((r) => r.code));
+    // mock: `kind:code`; http: the server's uuid (new items have none yet and the server derives a missing code)
+    item.id = this.http ? d.id : lookupId(item.kind, item.code);
     if (item.kind === 'accessory') item.price = Number(item.price);
-    const err = validateLookup(item, this.facade.items());
+    // http: a new item may leave the code empty, the server derives it from the names (R8)
+    const err = validateLookup(item, this.facade.items()).filter((x) => !(this.http && this.isNew() && !item.code && x === 'code'));
     this.errors.set(err);
     if (err.length) return;
-    await this.facade.save(item);
+    try {
+      await this.facade.saveItem(item, this.isNew());
+    } catch (e) { this.toast.show(setupErrorText(e, this.i18n), 5000); return; }
+    if (this.http) void this.facade.loadUsage(item.kind).catch(() => undefined);
     this.toast.show(this.i18n.t(this.isNew() ? 'setup.created' : 'setup.updated'));
     this.draft.set(null);
   }
@@ -119,6 +131,7 @@ export default class LookupPage {
   /** how many business records use this item (for the "used in" column and delete protection) */
   protected usage(r: LookupItem): { key: string; n: number }[] {
     const c = r.code;
+    if (this.http) return (this.facade.usage()[c] ?? []).filter((u) => u.n > 0).map((u) => ({ key: u.source, n: u.n }));
     const count = (key: string, n: number) => (n ? [{ key, n }] : []);
     switch (r.kind) {
       case 'doorType': return count('products', this.products.items().filter((p) => p.type === c).length);
@@ -136,7 +149,7 @@ export default class LookupPage {
     }
   }
   protected usageText(r: LookupItem): string {
-    return this.usage(r).map((u) => this.i18n.t('setup.use.' + u.key, { n: u.n })).join(' · ');
+    return this.usage(r).map((u) => usageLabel(this.i18n, u.key, u.n)).join(' · ');
   }
 
   protected async remove(r: LookupItem): Promise<void> {
@@ -144,11 +157,22 @@ export default class LookupPage {
     const n = this.usage(r).reduce((s, u) => s + u.n, 0);
     if (n) { this.blocked.set(this.i18n.t('setup.inUse', { name: this.label(r), n })); return; }
     if (!(await this.confirm.ask(this.i18n.t('setup.deleteConfirm', { name: this.label(r) })))) return;
-    await this.facade.remove(r.id);
+    try {
+      await this.facade.removeItem(r);
+    } catch (e) {
+      // 409 Lookup.InUse (a record started using it since the counters were read): same message as the local check
+      const used = usageOf(e).reduce((s, u) => s + u.n, 0);
+      if (used) this.blocked.set(this.i18n.t('setup.inUse', { name: this.label(r), n: used }));
+      else this.toast.show(setupErrorText(e, this.i18n), 5000);
+      if (ApiError.from(e).status === 409 && this.http) void this.facade.loadUsage(r.kind).catch(() => undefined);
+      return;
+    }
     this.toast.show(this.i18n.t('setup.deleted'));
   }
 
-  protected async toggleActive(r: LookupItem): Promise<void> { await this.facade.save({ ...r, active: !r.active }); }
+  protected async toggleActive(r: LookupItem): Promise<void> {
+    try { await this.facade.saveItem({ ...r, active: !r.active }, false); } catch (e) { this.toast.show(setupErrorText(e, this.i18n), 5000); }
+  }
 
   protected async move(r: LookupItem, dir: -1 | 1): Promise<void> {
     const list = this.rows();
@@ -157,7 +181,7 @@ export default class LookupPage {
     if (!o) return;
     // renumber so equal orders can never tie
     const reordered = [...list]; reordered[i] = o; reordered[i + dir] = r;
-    await Promise.all(reordered.map((x, idx) => (x.order === idx + 1 ? Promise.resolve() : this.facade.save({ ...x, order: idx + 1 }))));
+    try { await this.facade.reorderKind(r.kind, reordered); } catch (e) { this.toast.show(setupErrorText(e, this.i18n), 5000); }
   }
 
   protected async resetDefaults(): Promise<void> {

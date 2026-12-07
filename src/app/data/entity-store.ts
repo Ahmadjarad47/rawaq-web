@@ -36,10 +36,16 @@ export abstract class EntityStore<T extends { id: string }> {
     } finally { done?.(); }
   }
   async refresh(): Promise<void> { this._items.set(await this.repo.list()); this.loaded.set(true); }
+  /** replace the in-memory list with server data (no repository call) */
+  setLocal(list: T[]): void { this._items.set(list); this.loaded.set(true); }
+  /** insert/replace one entity with what the server returned (no repository call) */
+  upsertLocal(e: T): void { this._items.update((l) => (l.some((x) => x.id === e.id) ? l.map((x) => (x.id === e.id ? e : x)) : [e, ...l])); }
+  removeLocal(id: string): void { this._items.update((l) => l.filter((x) => x.id !== id)); }
   byId(id: string | undefined): T | undefined { return id ? this._items().find((x) => x.id === id) : undefined; }
   async save(e: T): Promise<T> {
     const saved = await this.repo.save(e);
-    this._items.update((l) => (l.some((x) => x.id === e.id) ? l.map((x) => (x.id === e.id ? e : x)) : [e, ...l]));
+    // what the repository returned wins (an HTTP save brings the server id and version)
+    this._items.update((l) => (l.some((x) => x.id === e.id) ? l.map((x) => (x.id === e.id ? saved : x)) : [saved, ...l]));
     return saved;
   }
   async remove(id: string): Promise<void> {

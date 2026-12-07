@@ -33,7 +33,7 @@ import { Alert, MATERIAL_UI, Modal, TPipe } from '../../../shared/ui';
           <mat-label>{{ 'common.notes' | t }}</mat-label>
           <textarea matInput cdkTextareaAutosize cdkAutosizeMinRows="3" [value]="notes()" (input)="notes.set($any($event.target).value)"></textarea>
         </mat-form-field>
-        @if (error()) { <app-alert kind="bad" class="span2">{{ error() }}</app-alert> }
+        @if (error() || serverError()) { <app-alert kind="bad" class="span2">{{ error() || serverError() }}</app-alert> }
       </form>
       <ng-container foot>
         <button matButton="text" type="button" (click)="cancel.emit()">{{ 'common.cancel' | t }}</button>
@@ -44,6 +44,8 @@ import { Alert, MATERIAL_UI, Modal, TPipe } from '../../../shared/ui';
 export class ContactForm {
   private readonly i18n = inject(I18n);
   readonly contact = input<Contact | null>(null);
+  /** the API's rejection of the last save (the page keeps the form open) */
+  readonly serverError = input('');
   readonly saved = output<Contact>();
   readonly cancel = output<void>();
 

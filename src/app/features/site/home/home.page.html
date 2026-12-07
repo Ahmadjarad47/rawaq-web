@@ -1,12 +1,9 @@
-<!-- The whole home page is one 3D world: a fixed stage behind, and every [data-beat] below is a beat of the
-     engine ledger (same order). Copy is set as editorial chapters: number + eyebrow, a big headline that rises
-     line by line, and plain facts/CTAs at the bottom. No boxes. -->
-<app-home-world />
+<!-- Landing page: eight short sections, alternating night / linen. One idea each, large images, hairlines instead of boxes. -->
 
-<div class="page">
-  <!-- 01 · HERO -->
-  <section class="beat hero" data-beat aria-labelledby="hero-title">
-    <div class="hero-ui container">
+<!-- 01 · HERO -->
+<section class="hero night" aria-labelledby="hero-title">
+  <div class="container hero-grid">
+    <div class="hero-text">
       <p class="tagline">{{ 'home.hero.tagline' | t }}</p>
       <h1 class="wordmark" id="hero-title">{{ 'brand.name' | t }}</h1>
       <p class="lead">{{ 'home.hero.title' | t }} <span>{{ 'home.hero.sub' | t }}</span></p>
@@ -14,230 +11,140 @@
         <a class="btn cream lg" routerLink="/configurator">{{ 'site.cta.configure' | t }}</a>
         <a class="btn lg" routerLink="/doors">{{ 'site.cta.browse' | t }}</a>
       </div>
-      <aside class="card">
-        <b>{{ 'home.hero.card.t' | t }}</b>
-        <hr />
-        <span>{{ 'home.hero.card.s' | t }}</span>
-      </aside>
-      <span class="cue"><i>↓</i>{{ 'home.hero.cue' | t }}</span>
     </div>
-  </section>
+    <figure class="hero-img">
+      <app-media key="gallery" [eager]="true" sizes="(min-width: 900px) 52vw, 100vw" />
+    </figure>
+    <ul class="hero-facts">
+      @for (f of heroFacts; track f) { <li>{{ f | t }}</li> }
+    </ul>
+  </div>
+</section>
 
-  <!-- 02 · STATEMENT — macro of the handle -->
-  <section class="beat" data-beat>
-    @defer (on immediate; hydrate on viewport) {
-    <div class="container frame">
-      <header class="chap"><span class="no">{{ chap(2) }}</span></header>
-      <p class="display statement" [attr.aria-label]="'home.statement' | t">
-        @for (l of ('home.statement' | t | lines); track $index; let i = $index) { <span class="ln" [style.--i]="i"><span>{{ l }}</span></span> }
-      </p>
-      <div class="foot">
-        <div class="nums figs">
-          @for (s of stats; track s.key) {
-            <div><b class="display" [appCountUp]="s.n" countFormat="int"></b><span>{{ s.key | t }}</span></div>
-          }
-        </div>
-      </div>
+<!-- 02 · STATEMENT + FIGURES -->
+<section class="band linen" [attr.aria-label]="'home.statement' | t">
+  <div class="container">
+    <p class="statement display" appReveal="up">{{ 'home.statement' | t }}</p>
+    <div class="stats" appRevealGroup="up">
+      @for (s of stats; track s.key) {
+        <div><b class="display" dir="ltr" [appCountUp]="s.n" countFormat="int"></b><span>{{ s.key | t }}</span></div>
+      }
     </div>
-    }
-  </section>
+  </div>
+</section>
 
-  <!-- 03 · ANATOMY — exploded door -->
-  <section class="beat" data-beat aria-labelledby="anatomy-title">
-    @defer (on immediate; hydrate on viewport) {
-    <div class="container frame">
-      <header class="chap"><span class="no">{{ chap(3) }}</span><span class="eyebrow">{{ 'story.anatomy.eyebrow' | t }}</span></header>
-      <h2 id="anatomy-title" [attr.aria-label]="'story.anatomy.title' | t">
-        @for (l of ('story.anatomy.title' | t | lines); track $index; let i = $index) { <span class="ln" [style.--i]="i"><span>{{ l }}</span></span> }
-      </h2>
-      <div class="foot">
-        <dl class="facts figs">
-          @for (f of facts; track f) { <div><dt>{{ 'story.fact.' + f + '.v' | t }}</dt><dd>{{ 'story.fact.' + f | t }}</dd></div> }
-        </dl>
-      </div>
+<!-- 03 · EIGHT FAMILIES -->
+<section class="band night fam-band" aria-labelledby="fam-title">
+  <div class="container">
+    <header class="head" appReveal="up">
+      <span class="eyebrow">{{ 'home.fam.eyebrow' | t }}</span>
+      <h2 id="fam-title">{{ 'home.fam.title' | t }}</h2>
+      <p class="sub">{{ 'site.fam.sub' | t }}</p>
+    </header>
+  </div>
+  <div class="container fam-wrap">
+    <ul class="fam" appRevealGroup="up">
+      @for (f of families; track f; let i = $index) {
+        <li>
+          <a class="fam-card" routerLink="/doors" [queryParams]="{ family: f }">
+            <span class="img"><app-media [key]="'family-' + f" sizes="(min-width: 900px) 22vw, 60vw" /></span>
+            <span class="cap"><span class="n">0{{ i + 1 }}</span><b>{{ 'family.' + f | t }}</b></span>
+          </a>
+        </li>
+      }
+    </ul>
+  </div>
+</section>
+
+<!-- 04 · CRAFT & CLIMATE -->
+<section class="band linen" aria-labelledby="craft-title">
+  <div class="container craft">
+    <div class="craft-img" appReveal="fade">
+      <app-media key="concealed-2" sizes="(min-width: 900px) 46vw, 100vw" />
     </div>
-    }
-  </section>
-
-  <!-- 04 · EIGHT FAMILIES — the door morphs; hover a family to preview it -->
-  <section class="beat sweep" style="--n: 7" data-beat aria-labelledby="fam-title">
-    @defer (on immediate; hydrate on viewport) {
-    <div class="container frame">
-      <header class="chap"><span class="no">{{ chap(4) }}</span><span class="eyebrow">{{ 'home.fam.eyebrow' | t }}</span></header>
-      <h2 id="fam-title" [attr.aria-label]="'home.fam.title' | t">
-        @for (l of ('home.fam.title' | t | lines); track $index; let i = $index) { <span class="ln" [style.--i]="i"><span>{{ l }}</span></span> }
-      </h2>
-      <div class="foot">
-        <p class="sub">{{ 'site.fam.sub' | t }}</p>
-        <ul class="index" data-lenis-prevent>
-          @for (f of families; track f; let i = $index) {
-            <li>
-              <a routerLink="/doors" [queryParams]="{ family: f }" [class.on]="world()?.family() === f"
-                 (mouseenter)="preview(f)" (mouseleave)="preview(null)" (focus)="preview(f)" (blur)="preview(null)">
-                <span class="n">0{{ i + 1 }}</span><b>{{ 'family.' + f | t }}</b>
-              </a>
-            </li>
-          }
-        </ul>
-      </div>
+    <div class="craft-text" appReveal="up">
+      <span class="eyebrow">{{ 'home.craft.eyebrow' | t }}</span>
+      <h2 id="craft-title">{{ 'story.anatomy.title' | t }}</h2>
+      <p class="sub">{{ 'home.climate.sub' | t }}</p>
+      <dl class="facts">
+        @for (f of facts; track f) { <div><dt>{{ 'story.fact.' + f + '.v' | t }}</dt><dd>{{ 'story.fact.' + f | t }}</dd></div> }
+      </dl>
     </div>
-    }
-  </section>
+  </div>
+</section>
 
-  <!-- 05 · CONCEALED — three beats on the live door -->
-  <section class="concealed" aria-labelledby="con-title">
-    @for (n of [1, 2, 3]; track n) {
-      <div class="beat" data-beat>
-        @defer (on immediate; hydrate on viewport) {
-        <div class="container frame">
-          @if (n === 1) {
-            <header class="chap"><span class="no">{{ chap(5) }}</span><span class="eyebrow">{{ 'home.con.eyebrow' | t }}</span></header>
-            <h2 id="con-title" [attr.aria-label]="'home.con.title' | t">
-              @for (l of ('home.con.title' | t | lines); track $index; let i = $index) { <span class="ln" [style.--i]="i"><span>{{ l }}</span></span> }
-            </h2>
-          }
-          <div class="foot">
-            <p class="cstep"><span class="n">0{{ n }}</span>{{ 'home.con.c' + n | t }}</p>
-            @if (n === 3) {
-              <div class="row ctas">
-                <a class="btn brass lg" routerLink="/doors" [queryParams]="{ family: 'concealed' }">{{ 'home.con.discover' | t }}</a>
-                <a class="btn lg" routerLink="/doors" [queryParams]="{ family: 'concealed' }">{{ 'home.con.details' | t }}</a>
-              </div>
-            }
-          </div>
-        </div>
+<!-- 05 · PROJECTS -->
+<section class="band night" aria-labelledby="proj-title">
+  <div class="container">
+    <header class="head" appReveal="up">
+      <span class="eyebrow">{{ 'home.proj.eyebrow' | t }}</span>
+      <h2 id="proj-title">{{ 'site.proj.title' | t }}</h2>
+    </header>
+    <ul class="proj" appRevealGroup="up">
+      @for (p of projects; track p.id) {
+        <li>
+          <a class="proj-card" routerLink="/projects" [queryParams]="{ sector: p.sector }">
+            <span class="img"><app-media [key]="'project-' + p.id" sizes="(min-width: 900px) 30vw, 100vw" /></span>
+            <small class="eyebrow">{{ 'site.sector.' + p.sector | t }}</small>
+            <b>{{ i18n.pick(p.ar, p.en) }}</b>
+          </a>
+        </li>
+      }
+    </ul>
+    <div class="proj-foot">
+      <ul class="sectors">
+        @for (s of sectors; track s.id) {
+          <li><a class="chip-link" routerLink="/projects" [queryParams]="{ sector: s.id }">{{ 'site.sector.' + s.id | t }}</a></li>
         }
-      </div>
-    }
-  </section>
-
-  <!-- 06 · SECTORS — one beat: the room cycles through the four sectors; hover a sector to preview it -->
-  <section class="beat tall" data-beat aria-labelledby="sec-title">
-    @defer (on immediate; hydrate on viewport) {
-    <div class="container frame">
-      <header class="chap"><span class="no">{{ chap(6) }}</span><span class="eyebrow">{{ 'home.sec.eyebrow' | t }}</span></header>
-      <h2 id="sec-title" [attr.aria-label]="'home.sec.title' | t">
-        @for (l of ('home.sec.title' | t | lines); track $index; let i = $index) { <span class="ln" [style.--i]="i"><span>{{ l }}</span></span> }
-      </h2>
-      <div class="foot">
-        <ul class="index" data-lenis-prevent>
-          @for (s of sectors; track s.id; let i = $index) {
-            <li>
-              <a class="room" routerLink="/projects" [queryParams]="{ sector: s.id }" [class.on]="world()?.family() === lookOf(i).family"
-                 (mouseenter)="preview(lookOf(i).family, lookOf(i).color)" (mouseleave)="preview(null)" (focus)="preview(lookOf(i).family, lookOf(i).color)" (blur)="preview(null)">
-                <span class="n">0{{ i + 1 }}</span>
-                <b>{{ 'site.sector.' + s.id | t }}</b>
-                <span class="go" aria-hidden="true">↗</span>
-              </a>
-            </li>
-          }
-        </ul>
-      </div>
+      </ul>
+      <a class="more" routerLink="/projects">{{ 'site.cta.all' | t }}<app-sicon name="arrow" [size]="18" [flip]="true" /></a>
     </div>
-    }
-  </section>
+  </div>
+</section>
 
-  <!-- 07 · CLIMATE — rain -->
-  <section class="beat" data-beat aria-labelledby="cl-title">
-    @defer (on immediate; hydrate on viewport) {
-    <div class="container frame">
-      <header class="chap"><span class="no">{{ chap(7) }}</span><span class="eyebrow">{{ 'home.climate.eyebrow' | t }}</span></header>
-      <h2 id="cl-title" [attr.aria-label]="'home.climate.title' | t">
-        @for (l of ('home.climate.title' | t | lines); track $index; let i = $index) { <span class="ln" [style.--i]="i"><span>{{ l }}</span></span> }
-      </h2>
-      <div class="foot">
-        <div class="proof figs">
-          @for (p of proof; track p.key) {
-            <div><b class="display" dir="ltr"><span [appCountUp]="p.n" countFormat="int"></span>{{ p.suffix }}</b><span>{{ p.key | t }}</span></div>
-          }
-        </div>
-      </div>
+<!-- 06 · PROCESS -->
+<section class="band linen" aria-labelledby="path-title">
+  <div class="container">
+    <header class="head" appReveal="up">
+      <span class="eyebrow">{{ 'home.path.eyebrow' | t }}</span>
+      <h2 id="path-title">{{ 'home.path.title' | t }}</h2>
+    </header>
+    <ol class="steps" appRevealGroup="up">
+      @for (n of steps; track n) {
+        <li><b class="display">0{{ n }}</b><h3>{{ 'home.path.s' + n | t }}</h3><p>{{ 'home.path.s' + n + 'd' | t }}</p></li>
+      }
+    </ol>
+  </div>
+</section>
+
+<!-- 07 · FAQ -->
+<section class="band linen faq-band" aria-labelledby="faq-title">
+  <div class="container faq">
+    <header class="head" appReveal="up">
+      <span class="eyebrow">{{ 'home.faq.eyebrow' | t }}</span>
+      <h2 id="faq-title">{{ 'home.faq.title' | t }}</h2>
+      <p class="sub">{{ 'home.faq.sub' | t }}</p>
+    </header>
+    <div class="qa" appReveal="up">
+      @for (n of faqs; track n) {
+        <details>
+          <summary>{{ 'home.faq.q' + n | t }}</summary>
+          <p>{{ 'home.faq.a' + n | t }}</p>
+        </details>
+      }
     </div>
-    }
-  </section>
+  </div>
+</section>
 
-  <!-- 08 · CHOOSE THE FEELING — three moods -->
-  <section class="feeling" aria-labelledby="feel-title">
-    @for (m of moods; track m.key; let i = $index) {
-      <div class="beat" data-beat>
-        @defer (on immediate; hydrate on viewport) {
-        <div class="container frame">
-          @if (i === 0) {
-            <header class="chap"><span class="no">{{ chap(8) }}</span><span class="eyebrow">{{ 'home.feel.eyebrow' | t }}</span></header>
-            <h2 id="feel-title" [attr.aria-label]="'home.feel.title' | t">
-              @for (l of ('home.feel.title' | t | lines); track $index; let j = $index) { <span class="ln" [style.--i]="j"><span>{{ l }}</span></span> }
-            </h2>
-          }
-          <div class="foot">
-            <a class="mood" routerLink="/doors" [queryParams]="{ family: m.family }" (mouseenter)="preview(m.family, m.color)" (mouseleave)="preview(null)" (focus)="preview(m.family, m.color)" (blur)="preview(null)">
-              <span class="n">0{{ i + 1 }}</span>{{ m.key | t }}<span class="go" aria-hidden="true">↗</span>
-            </a>
-            @if (i === moods.length - 1) {
-              <a class="btn brass lg" routerLink="/configurator">{{ 'home.feel.cta' | t }}<app-sicon name="arrow" [size]="18" [flip]="true" /></a>
-            }
-          </div>
-        </div>
-        }
-      </div>
-    }
-  </section>
-
-  <!-- 09 · THE PATH — one beat: measure / shape / deliver on the live door -->
-  <section class="beat" data-beat aria-labelledby="path-title">
-    @defer (on immediate; hydrate on viewport) {
-    <div class="container frame">
-      <header class="chap"><span class="no">{{ chap(9) }}</span><span class="eyebrow">{{ 'home.path.eyebrow' | t }}</span></header>
-      <h2 id="path-title" [attr.aria-label]="'home.path.title' | t">
-        @for (l of ('home.path.title' | t | lines); track $index; let i = $index) { <span class="ln" [style.--i]="i"><span>{{ l }}</span></span> }
-      </h2>
-      <div class="foot">
-        <ol class="psteps figs">
-          @for (n of [1, 2, 3]; track n) { <li><b class="display">0{{ n }}</b><span>{{ 'home.path.s' + n | t }}</span></li> }
-        </ol>
-      </div>
+<!-- 08 · FINAL CALL -->
+<section class="band night final" aria-labelledby="fin-title">
+  <div class="container" appReveal="up">
+    <span class="eyebrow">{{ 'home.final.eyebrow' | t }}</span>
+    <h2 id="fin-title">{{ 'home.final.title' | t }}</h2>
+    <p class="sub">{{ 'home.final.sub' | t }}</p>
+    <div class="cta-wrap">
+      <a class="btn cream lg" [href]="whatsapp" target="_blank" rel="noopener">{{ 'home.final.wa' | t }}<app-sicon name="arrow" [size]="18" [flip]="true" /></a>
+      <a class="btn lg" routerLink="/contact">{{ 'home.final.send' | t }}</a>
     </div>
-    }
-  </section>
-
-  <!-- 10 · PROJECTS — the door becomes each project's door -->
-  <section class="beat sweep" style="--n: 4" data-beat aria-labelledby="proj-title">
-    @defer (on immediate; hydrate on viewport) {
-    <div class="container frame">
-      <header class="chap"><span class="no">{{ chap(10) }}</span><span class="eyebrow">{{ 'home.proj.eyebrow' | t }}</span></header>
-      <h2 id="proj-title" [attr.aria-label]="'site.proj.title' | t">
-        @for (l of ('site.proj.title' | t | lines); track $index; let i = $index) { <span class="ln" [style.--i]="i"><span>{{ l }}</span></span> }
-      </h2>
-      <div class="foot">
-        <ol class="index proj-list" data-lenis-prevent>
-          @for (p of projects; track p.id; let i = $index) {
-            <li [class.on]="world()?.family() === p.family">
-              <span class="n">0{{ i + 1 }}</span>
-              <small class="eyebrow">{{ 'site.sector.' + p.sector | t }}</small>
-              <b>{{ i18n.pick(p.ar, p.en) }}</b>
-            </li>
-          }
-        </ol>
-        <a class="more" routerLink="/projects">{{ 'site.cta.all' | t }} ↗</a>
-      </div>
-    </div>
-    }
-  </section>
-
-  <!-- 11 · FINAL CALL — the door opens onto the light -->
-  <section class="beat final" data-beat aria-labelledby="fin-title">
-    @defer (on immediate; hydrate on viewport) {
-    <div class="container frame">
-      <header class="chap"><span class="no">{{ chap(11) }}</span><span class="eyebrow">{{ 'home.final.eyebrow' | t }}</span></header>
-      <h2 id="fin-title" [attr.aria-label]="'home.final.title' | t">
-        @for (l of ('home.final.title' | t | lines); track $index; let i = $index) { <span class="ln" [style.--i]="i"><span>{{ l }}</span></span> }
-      </h2>
-      <div class="foot">
-        <div class="row ctas">
-          <a class="btn brass lg" [href]="whatsapp" target="_blank" rel="noopener">{{ 'home.final.wa' | t }}<app-sicon name="arrow" [size]="18" [flip]="true" /></a>
-          <a class="btn lg" routerLink="/contact">{{ 'home.final.send' | t }}</a>
-        </div>
-      </div>
-    </div>
-    }
-  </section>
-</div>
+  </div>
+</section>

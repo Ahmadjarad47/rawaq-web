@@ -56,6 +56,9 @@ export const MESSAGES: Messages = {
     'users.d.mfaOn': 'تفعيل التحقق بخطوتين', 'users.d.mfaOff': 'إيقاف التحقق بخطوتين', 'users.d.unlocked': 'فك قفل الحساب', 'users.d.revokedN': 'إنهاء {n} جلسة',
     'users.d.permCount': '{n} صلاحية', 'users.d.reassigned': 'نقل {n} عضو إلى {role}',
     'users.copy.suffix': 'نسخة',
+    'users.d.suspendDefault': 'إيقاف من الإدارة', 'users.sec.suspendTitle': 'إيقاف المستخدم', 'users.sec.suspendReason': 'سبب الإيقاف', 'users.sec.reasonRequired': 'اكتب سبب الإيقاف (حتى 200 حرف)',
+    'users.issued.created': 'تم إنشاء الحساب', 'users.issued.reset': 'تمت إعادة تعيين كلمة المرور', 'users.issued.once': 'كلمة المرور المؤقتة تظهر هذه المرة فقط. انسخها وسلّمها للمستخدم، وسيُطلب منه تغييرها عند أول دخول.',
+    'users.issued.for': 'الحساب: {name} ({email})', 'users.audit.more': 'تحميل المزيد', 'users.audit.loaded': 'تم تحميل {n} سجلًا', 'users.act.password.change': 'تغيير كلمة المرور',
   },
   en: {
     'users.sub': 'Users, roles, permissions, audit log and active sessions',
@@ -112,5 +115,8 @@ export const MESSAGES: Messages = {
     'users.d.mfaOn': 'Two-factor authentication enabled', 'users.d.mfaOff': 'Two-factor authentication disabled', 'users.d.unlocked': 'Account unlocked', 'users.d.revokedN': '{n} sessions revoked',
     'users.d.permCount': '{n} permissions', 'users.d.reassigned': '{n} members moved to {role}',
     'users.copy.suffix': 'copy',
+    'users.d.suspendDefault': 'Suspended by an administrator', 'users.sec.suspendTitle': 'Suspend user', 'users.sec.suspendReason': 'Reason for suspension', 'users.sec.reasonRequired': 'Enter the reason (up to 200 characters)',
+    'users.issued.created': 'Account created', 'users.issued.reset': 'Password reset', 'users.issued.once': 'The temporary password is shown this one time only. Copy it and hand it to the user; they must change it at first sign-in.',
+    'users.issued.for': 'Account: {name} ({email})', 'users.audit.more': 'Load more', 'users.audit.loaded': '{n} entries loaded', 'users.act.password.change': 'Password changed',
   },
 };

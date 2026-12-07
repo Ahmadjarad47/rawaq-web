@@ -7,6 +7,8 @@ import { ProductsFacade } from '../catalog/products.facade';
 import { StockFacade } from '../stock/stock.facade';
 import { CostFacade } from '../accounting/cost.facade';
 import { BomFacade } from './bom.facade';
+import { ApiError } from '../../../data/http/api-client';
+import { setupErrorText } from '../setup/setup.errors';
 import { Door3dModal } from '../shared/door-3d-modal';
 import { Door3dRequest, productSpec } from '../shared/door-3d.helpers';
 import { registerDoor3dI18n } from '../shared/door-3d.i18n';
@@ -85,7 +87,11 @@ export class BomEditor {
     if (b.lines.some((l) => !l.itemId)) return this.error.set(this.i18n.t('bom.err.item'));
     if (b.lines.some((l) => !(l.qtyPerDoor > 0))) return this.error.set(this.i18n.t('bom.err.qty'));
     if (new Set(ids).size !== ids.length) return this.error.set(this.i18n.t('bom.err.dup'));
-    await this.boms.save(b);
+    try { await this.boms.save(b); } catch (e) {
+      // 412: someone saved first, reload the BOMs; 400/422: the server's reason (e.g. an unknown stock item)
+      if (e instanceof ApiError && e.status === 412) await this.boms.refresh().catch(() => undefined);
+      return this.error.set(setupErrorText(e, this.i18n));
+    }
     this.draft.set(null);
     this.toast.show(this.i18n.t('bom.saved'));
   }

@@ -23,6 +23,8 @@ export interface QuoteLine {
 }
 export interface Quote {
   id: string;
+  /** human number `Q-0001` (the server's `no`; the mock uses the id) */
+  no: string;
   customerName: string;
   phone: string;
   email?: string;
@@ -35,6 +37,13 @@ export interface Quote {
   status: QuoteStatus;
   createdAt: IsoDate;
   source: 'configurator' | 'contact';
+  /** http: total door count of a list row (lines are only loaded with the detail) */
+  doorCount?: number;
+  /** http: the order this quote became (once converted) */
+  orderId?: string;
+  orderNo?: string;
+  /** http: server version (If-Match) */
+  version?: string;
 }
 
 export const quoteTotal = (lines: QuoteLine[]): number => lines.reduce((s, l) => s + l.lineTotal, 0);

@@ -1,0 +1,52 @@
+import { provideHttpClient, withFetch, withInterceptors } from '@angular/common/http';
+import { EnvironmentProviders, makeEnvironmentProviders } from '@angular/core';
+import { authInterceptor } from '../../core/auth/auth.interceptor';
+import { provideBomMock } from '../mock/bom.providers';
+import { provideDeliveryMock } from '../mock/delivery.providers';
+import { provideLookupsMock } from '../mock/lookups.providers';
+import { provideMockData } from '../mock/mock.providers';
+import { provideProductionMock } from '../mock/production.providers';
+import { providePurchasingMock } from '../mock/purchasing.providers';
+import { provideQualityMock } from '../mock/quality.providers';
+import { provideQuotesMock } from '../mock/quotes.providers';
+import { provideUsersMock } from '../mock/users.providers';
+import { provideCatalogHttp } from './catalog.providers';
+import { provideCrmHttp } from './crm.providers';
+import { provideIdentityHttp } from './identity.providers';
+import { provideMasterDataHttp } from './masterdata.providers';
+import { provideQuotesHttp } from './quotes.providers';
+
+/** which module groups already live on the API and so must not get their mock repositories (http mode) */
+export interface MockSkip { users?: boolean; masterData?: boolean; catalog?: boolean; crm?: boolean; quotes?: boolean }
+
+/** the 9 mock provider groups (localStorage repositories); `skip` leaves the tokens of modules that are on the API to their http providers */
+export function provideAllMockData(skip: MockSkip = {}): EnvironmentProviders {
+  return makeEnvironmentProviders([
+    provideMockData([...(skip.catalog ? (['products', 'costs'] as const) : []), ...(skip.crm ? (['customers', 'contacts', 'activities'] as const) : [])]),
+    ...(skip.catalog ? [] : [provideBomMock()]),
+    providePurchasingMock(),
+    provideProductionMock(),
+    provideQualityMock(),
+    provideDeliveryMock(),
+    ...(skip.quotes ? [] : [provideQuotesMock()]),
+    ...(skip.users ? [] : [provideUsersMock()]),
+    ...(skip.masterData ? [] : [provideLookupsMock()]),
+  ]);
+}
+
+/**
+ * HTTP data layer. Identity, master data, the catalog, CRM (customers, contacts, activities) and quotes are live on the API; every other collection still resolves to
+ * its mock repository until its backend part lands. Modules are switched one by one, see src/app/data/http/README.md.
+ */
+export function provideHttpData(): EnvironmentProviders {
+  return makeEnvironmentProviders([
+    provideHttpClient(withFetch(), withInterceptors([authInterceptor])),
+    // TODO(per module): swap a mock group for HttpRepository providers; keep the rest on mocks until its backend part lands
+    provideIdentityHttp(),
+    provideMasterDataHttp(),
+    provideCatalogHttp(),
+    provideCrmHttp(),
+    provideQuotesHttp(),
+    provideAllMockData({ users: true, masterData: true, catalog: true, crm: true, quotes: true }),
+  ]);
+}

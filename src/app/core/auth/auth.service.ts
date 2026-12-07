@@ -1,21 +1,35 @@
-import { Injectable, computed, inject, signal } from '@angular/core';
+import { isPlatformBrowser } from '@angular/common';
+import { Injectable, Injector, PLATFORM_ID, computed, inject, signal } from '@angular/core';
+import { DATA_MODE } from '../../data/data.config';
+import { ApiError } from '../../data/http/api-client';
+import { IdentityApi, SignIn } from '../../data/http/identity.api';
 import { newId } from '../../domain/shared/dates';
-import { ALL_PERMS, DEMO_PASSWORD, MAX_FAILED_LOGINS, PermKey, Session, User, effectivePermissions } from '../../domain/users/user';
+import { ALL_PERMS, DEMO_PASSWORD, MAX_FAILED_LOGINS, Me, PermKey, Session, User, effectivePermissions } from '../../domain/users/user';
 import { I18n } from '../i18n/i18n.service';
 import { MESSAGES } from './auth.i18n';
+import { failedRules, identityErrorKey } from './identity-errors';
+import { TokenStore } from './token-store';
 import { AuditStore, RolesStore, SessionsStore, UsersStore } from './users.stores';
 
 const KEY_USER = 'rawaq:v1:auth-user';
 const KEY_SESSION = 'rawaq:v1:auth-session';
 const DEFAULT_USER = 'u-owner';
+/** build-time constant: the demo/share builds compile the mock branches only */
+const HTTP = DATA_MODE === 'http';
 const store = {
   get: (k: string): string | null => { try { return typeof window === 'undefined' ? null : localStorage.getItem(k); } catch { return null; } },
   set: (k: string, v: string): void => { try { if (typeof window !== 'undefined') localStorage.setItem(k, v); } catch { /* storage blocked */ } },
 };
 
-export type LoginResult = { ok: true; user: User } | { ok: false; reason: 'invalid' | 'locked' | 'suspended' };
+export type LoginFailure = 'invalid' | 'locked' | 'suspended' | 'rate' | 'network' | 'error';
+export type LoginResult = { ok: true; user: User } | { ok: false; reason: LoginFailure };
+export type ChangePasswordResult = { ok: true } | { ok: false; key: string; rules: string[] };
 
-/** Mock auth: signal store over the users repository. Replace internals with the .NET API later. */
+/**
+ * Auth. http mode: real login / refresh / logout / me against the .NET API (access token in memory, refresh token = HttpOnly cookie,
+ * session restored with a silent POST /auth/refresh, permissions from the server). Mock mode (demo/share builds): signal store over the
+ * users repository with the u-owner auto-login, exactly as before.
+ */
 @Injectable({ providedIn: 'root' })
 export class AuthService {
   private readonly usersStore = inject(UsersStore);
@@ -23,29 +37,46 @@ export class AuthService {
   private readonly auditStore = inject(AuditStore);
   private readonly sessionsStore = inject(SessionsStore);
   private readonly i18n = inject(I18n);
+  private readonly tokens = inject(TokenStore);
+  private readonly injector = inject(Injector);
+  private readonly platformId = inject(PLATFORM_ID);
   private ready?: Promise<void>;
+  /** the HTTP stack only exists in http builds: resolved lazily so the demo build never constructs it */
+  private api(): IdentityApi { return this.injector.get(IdentityApi); }
 
-  /** null = logged out. Defaults to the Owner so the dashboard opens without a login (demo). */
-  private readonly userId = signal<string | null>(store.get(KEY_USER) === null ? DEFAULT_USER : store.get(KEY_USER) || null);
+  /** http: the server identity (profile + role + permissions); only visible while an access token is held */
+  private readonly meSig = signal<Me | null>(null);
+  readonly me = computed(() => (this.tokens.token() ? this.meSig() : null));
+
+  /** mock: null = logged out. Defaults to the Owner so the dashboard opens without a login (demo). http: always starts logged out. */
+  private readonly userId = signal<string | null>(HTTP ? null : store.get(KEY_USER) === null ? DEFAULT_USER : store.get(KEY_USER) || null);
   private readonly sessionId = signal<string | null>(store.get(KEY_SESSION) || null);
-  readonly currentSessionId = this.sessionId.asReadonly();
+  readonly currentSessionId = computed(() => (HTTP ? this.me()?.sessionId ?? null : this.sessionId()));
 
-  readonly currentUser = computed(() => this.usersStore.byId(this.userId() ?? undefined));
-  readonly currentRole = computed(() => this.rolesStore.byId(this.currentUser()?.roleId));
+  readonly currentUser = computed<User | undefined>(() => (HTTP ? this.me()?.user : this.usersStore.byId(this.userId() ?? undefined)));
+  readonly currentRole = computed(() => (HTTP ? this.me()?.role : this.rolesStore.byId(this.currentUser()?.roleId)));
   readonly isLoggedIn = computed(() => !!this.currentUser());
-  /** system roles (Owner) always hold every permission, including modules added after they were stored */
-  readonly permissions = computed(() => { const r = this.currentRole(); return effectivePermissions(this.currentUser(), r?.system ? { permissions: ALL_PERMS } : r); });
+  /** http: the server's effective permissions. mock: system roles (Owner) always hold every permission, including modules added after they were stored */
+  readonly permissions = computed(() => {
+    if (HTTP) return new Set<PermKey>(this.me()?.permissions ?? []);
+    const r = this.currentRole();
+    return effectivePermissions(this.currentUser(), r?.system ? { permissions: ALL_PERMS } : r);
+  });
+  /** http: the account must pick a new password before anything else (admin reset, invite, forced) */
+  readonly mustChangePassword = computed(() => HTTP && !!this.me()?.user.mustChangePassword);
 
   constructor() { this.i18n.add(MESSAGES); }
 
-  /** loads users/roles/audit/sessions once; guards await it */
+  /** http: restores the session once (silent refresh). mock: loads users/roles/audit/sessions. Guards await it */
   init(): Promise<void> {
+    if (HTTP) return (this.ready ??= this.restore());
     return (this.ready ??= Promise.all([this.usersStore.load(), this.rolesStore.load(), this.auditStore.load(), this.sessionsStore.load()]).then(() => undefined));
   }
 
   can(key: PermKey): boolean { return this.permissions().has(key); }
 
   async login(email: string, password: string): Promise<LoginResult> {
+    if (HTTP) return this.loginHttp(email, password);
     await this.init();
     const e = email.trim().toLowerCase();
     const u = this.usersStore.items().find((x) => x.email.toLowerCase() === e);
@@ -68,6 +99,7 @@ export class AuthService {
   }
 
   async logout(): Promise<void> {
+    if (HTTP) return this.logoutHttp();
     const u = this.currentUser();
     if (u) await this.record('logout', u.name, this.i18n.t('auth.d.logout'), u.id);
     const sid = this.sessionId();
@@ -78,6 +110,7 @@ export class AuthService {
 
   /** demo impersonation: act as another (active) user without a password */
   async switchUser(id: string): Promise<void> {
+    if (HTTP) return; // no impersonation against the real API
     const target = this.usersStore.byId(id);
     if (!target || target.status !== 'active') return;
     const from = this.currentUser();
@@ -87,7 +120,53 @@ export class AuthService {
 
   /** write an audit entry (actor defaults to the current user) */
   async record(action: string, target: string, details = '', actorId?: string): Promise<void> {
+    if (HTTP) return; // the server writes the audit trail
     await this.auditStore.save({ id: newId('a'), at: new Date().toISOString(), actorId: actorId ?? this.currentUser()?.id ?? 'anonymous', action, target, details });
+  }
+
+  // ---- http ----
+  private adopt(s: SignIn): void {
+    this.tokens.set(s.accessToken); // token first: `me` is only visible while a token exists
+    this.meSig.set(s.me);
+  }
+  private async restore(): Promise<void> {
+    if (!isPlatformBrowser(this.platformId)) return; // admin is client rendered; the cookie never reaches a server render
+    try { this.adopt(await this.api().refresh()); } catch { this.tokens.clear(); this.meSig.set(null); }
+  }
+  private async loginHttp(email: string, password: string): Promise<LoginResult> {
+    try {
+      const s = await this.api().login(email.trim(), password);
+      this.adopt(s);
+      return { ok: true, user: s.me.user };
+    } catch (e) {
+      const a = ApiError.from(e);
+      const reason: LoginFailure =
+        a.code === 'Auth.InvalidCredentials' ? 'invalid' : a.code === 'Auth.AccountLocked' ? 'locked' : a.code === 'Auth.AccountSuspended' ? 'suspended'
+          : a.status === 429 || a.code === 'RateLimit.Exceeded' ? 'rate' : a.status === 0 ? 'network' : 'error';
+      return { ok: false, reason };
+    }
+  }
+  private async logoutHttp(): Promise<void> {
+    try { await this.api().logout(); } catch { /* already signed out server side */ }
+    this.tokens.clear();
+    this.meSig.set(null);
+    // the next person to sign in must not see this one's cached directory
+    this.usersStore.setLocal([]); this.rolesStore.setLocal([]); this.sessionsStore.setLocal([]);
+  }
+  /** re-reads GET /auth/me (after a password change, or when permissions may have moved) */
+  async reloadMe(): Promise<void> {
+    if (!HTTP || !this.tokens.token()) return;
+    this.meSig.set(await this.api().me());
+  }
+  /** http: POST /auth/change-password; clears mustChangePassword on success */
+  async changePassword(currentPassword: string, newPassword: string): Promise<ChangePasswordResult> {
+    try {
+      await this.api().changePassword(currentPassword, newPassword);
+      await this.reloadMe();
+      return { ok: true };
+    } catch (e) {
+      return { ok: false, key: identityErrorKey(e), rules: failedRules(e) };
+    }
   }
 
   private setUser(id: string | null): void { this.userId.set(id); store.set(KEY_USER, id ?? ''); }

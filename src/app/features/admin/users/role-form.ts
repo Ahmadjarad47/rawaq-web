@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, OnInit, computed, inject, input, ou
 import { I18n } from '../../../core/i18n/i18n.service';
 import { Toast } from '../../../core/toast.service';
 import { newId } from '../../../domain/shared/dates';
-import { ALL_PERMS, PERM_ACTIONS, PERM_MODULES, PermAction, PermKey, PermModule, Role, permKey } from '../../../domain/users/user';
+import { ALL_PERMS, isOwnerRole, PERM_ACTIONS, PERM_MODULES, PermAction, PermKey, PermModule, Role, permKey } from '../../../domain/users/user';
 import { Alert, MATERIAL_UI, Modal, TPipe } from '../../../shared/ui';
 import { UsersFacade } from './users.facade';
 
@@ -70,10 +70,12 @@ export class RoleForm implements OnInit {
   protected readonly color = signal('#1C1C1A');
   protected readonly perms = signal<Set<PermKey>>(new Set());
   protected readonly submitted = signal(false);
+  protected readonly serverError = signal('');
   protected readonly isNew = computed(() => !this.role());
   /** the Owner role always keeps every permission */
-  protected readonly locked = computed(() => this.role()?.id === 'owner' || !this.f.canManageRoles());
+  protected readonly locked = computed(() => isOwnerRole(this.role() ?? undefined) || !this.f.canManageRoles());
   protected readonly error = computed(() => {
+    if (this.serverError()) return this.serverError();
     if (!this.submitted()) return '';
     if (!this.name().trim() || !this.nameEn().trim()) return this.i18n.t('common.required') + ': ' + this.i18n.t('users.nameAr') + ' / ' + this.i18n.t('users.nameEn');
     return '';
@@ -91,6 +93,7 @@ export class RoleForm implements OnInit {
   protected setCol(a: PermAction, on: boolean): void { this.perms.update((s) => { const n = new Set(s); for (const m of this.modules) { if (on) n.add(permKey(m, a)); else n.delete(permKey(m, a)); } return n; }); }
 
   protected async submit(): Promise<void> {
+    this.serverError.set('');
     this.submitted.set(true);
     if (this.error()) return;
     const r = this.role();
@@ -98,7 +101,8 @@ export class RoleForm implements OnInit {
       id: r?.id ?? newId('r-'), name: this.name().trim(), nameEn: this.nameEn().trim(), description: this.description().trim(), color: this.color(),
       system: r?.system ?? false, permissions: ALL_PERMS.filter((p) => this.perms().has(p)),
     };
-    await this.f.saveRole(role, !r);
+    const refusal = await this.f.saveRole(role, !r);
+    if (refusal) { this.serverError.set(this.i18n.t(refusal)); return; }
     this.toast.show(this.i18n.t('common.saved'));
     this.done.emit();
   }

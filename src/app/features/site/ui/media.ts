@@ -3,7 +3,7 @@ import { I18n } from '../../../core/i18n/i18n.service';
 import { MEDIA } from '../site.media';
 
 /**
- * `<app-media key="family-plain" />` — a manifest image with a fixed aspect ratio (no layout shift), a brass
+ * `<app-media key="family-plain" />` — a manifest image with a fixed aspect ratio (no layout shift), a flat charcoal
  * gradient while loading, and an empty (still dignified) frame if the file is missing.
  */
 const RESPONSIVE_WIDTHS = [800, 1400];
@@ -22,7 +22,7 @@ const RESPONSIVE_WIDTHS = [800, 1400];
   `,
   styles: [`
     :host { display: block; position: relative; overflow: hidden; inline-size: 100%;
-      background: radial-gradient(120% 90% at 30% 20%, rgba(216,179,110,.22), transparent 60%), linear-gradient(160deg, #1d1a14, #0e0f0b); }
+      background: var(--n1, #1C1C1A); }
     img { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; object-fit: cover; opacity: 0; transition: opacity .6s var(--ease-out, ease); }
     :host(.loaded) img { opacity: 1; }
   `],

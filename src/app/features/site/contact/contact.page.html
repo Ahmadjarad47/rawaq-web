@@ -24,6 +24,7 @@
             <span>{{ 'site.contact.ok' | t: { id: doneId() } }}</span>
           </p>
         }
+        @if (failMsg()) { <p class="alert bad" role="alert">{{ failMsg() }}</p> }
         <label class="field">{{ 'site.cfg.name' | t }}
           <input type="text" autocomplete="name" [value]="name()" (input)="on(name, $event)" [attr.aria-invalid]="submitted() && errors().name ? 'true' : null" />
           @if (submitted() && errors().name) { <small class="err">{{ errors().name | t }}</small> }

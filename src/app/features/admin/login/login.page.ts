@@ -1,6 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
+import { CHANGE_PASSWORD_URL } from '../../../core/auth/auth.guard';
 import { AuthService } from '../../../core/auth/auth.service';
+import { DATA_MODE } from '../../../data/data.config';
 import { UsersStore, RolesStore } from '../../../core/auth/users.stores';
 import { I18n } from '../../../core/i18n/i18n.service';
 import { Toast } from '../../../core/toast.service';
@@ -33,6 +35,7 @@ import { MATERIAL_UI } from '../../../shared/ui/material';
           @if (error()) { <app-alert kind="bad">{{ error() }}</app-alert> }
           <button matButton="filled" class="submit" type="submit" [disabled]="busy()">{{ 'auth.submit' | t }}</button>
         </form>
+        @if (!http) {
         <div class="demo">
           <b>{{ 'auth.demoTitle' | t }}</b>
           <small class="muted">{{ 'auth.demoHint' | t: { pwd: pwd } }}</small>
@@ -45,6 +48,7 @@ import { MATERIAL_UI } from '../../../shared/ui/material';
             }
           </div>
         </div>
+        }
         <div class="foot-links">
           <a routerLink="/">{{ 'auth.backSite' | t }}</a>
           <button matButton="text" type="button" (click)="i18n.toggle()">{{ 'lang.switch' | t }}</button>
@@ -60,6 +64,8 @@ export default class LoginPage {
   private readonly roles = inject(RolesStore);
   protected readonly i18n = inject(I18n);
   protected readonly pwd = DEMO_PASSWORD;
+  /** real API: no demo accounts, no shared demo password */
+  protected readonly http = DATA_MODE === 'http';
   protected readonly email = signal('');
   protected readonly password = signal('');
   protected readonly show = signal(false);
@@ -71,7 +77,7 @@ export default class LoginPage {
 
   constructor() {
     void this.auth.init();
-    effect(() => { if (this.auth.isLoggedIn()) void this.router.navigateByUrl(this.home()); });
+    effect(() => { if (this.auth.isLoggedIn()) void this.router.navigateByUrl(this.auth.mustChangePassword() ? CHANGE_PASSWORD_URL : this.home()); });
   }
   protected roleName(id: string): string { const r = this.roles.byId(id); return r ? this.i18n.pick(r.name, r.nameEn) : ''; }
   protected pick(email: string): void { this.email.set(email); this.password.set(DEMO_PASSWORD); this.errKey.set(''); }
@@ -85,6 +91,6 @@ export default class LoginPage {
     if (!r.ok) { this.errKey.set('auth.err.' + r.reason); return; }
     this.errKey.set('');
     this.toast.show(this.i18n.t('auth.welcome', { name: this.i18n.pick(r.user.name, r.user.nameEn) }));
-    if (r.user.mustChangePassword) this.toast.show(this.i18n.t('auth.mustChange'), 4000);
+    if (r.user.mustChangePassword && !this.http) this.toast.show(this.i18n.t('auth.mustChange'), 4000);
   }
 }

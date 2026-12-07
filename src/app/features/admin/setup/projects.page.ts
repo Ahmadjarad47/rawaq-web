@@ -9,6 +9,7 @@ import { SiteProject } from '../../../domain/site/site-content';
 import { ofKind } from '../../../domain/lookups/lookup';
 import { LookupsFacade, SiteProjectsFacade } from './setup.facade';
 import { MESSAGES } from './setup.i18n';
+import { setupErrorText } from './setup.errors';
 
 /** CRUD for the delivered projects shown on the public "Our work" page. */
 @Component({
@@ -113,7 +114,11 @@ export default class ProjectsSetupPage {
   protected readonly isNew = signal(false);
   protected readonly error = signal(false);
 
-  constructor() { inject(I18n).add(MESSAGES); this.facade.load(); this.lookups.load(); }
+  constructor() {
+    inject(I18n).add(MESSAGES);
+    void this.facade.loadAdmin().catch((e) => this.toast.show(setupErrorText(e, this.i18n)));
+    this.lookups.load();
+  }
   protected val(e: Event): string { return (e.target as HTMLInputElement).value; }
   protected checked(e: Event): boolean { return (e.target as HTMLInputElement).checked; }
   protected patch(p: Partial<SiteProject>): void { this.draft.update((d) => (d ? { ...d, ...p } : d)); }
@@ -131,13 +136,15 @@ export default class ProjectsSetupPage {
     const ok = d.ar.trim() && d.cityAr.trim() && d.doors > 0 && d.year > 1900;
     this.error.set(!ok);
     if (!ok) return;
-    await this.facade.save({ ...d, ar: d.ar.trim(), en: d.en.trim() || d.ar.trim(), cityAr: d.cityAr.trim(), cityEn: d.cityEn.trim() || d.cityAr.trim() });
+    try {
+      await this.facade.saveProject({ ...d, ar: d.ar.trim(), en: d.en.trim() || d.ar.trim(), cityAr: d.cityAr.trim(), cityEn: d.cityEn.trim() || d.cityAr.trim() }, this.isNew());
+    } catch (e) { this.toast.show(setupErrorText(e, this.i18n), 5000); return; }
     this.toast.show(this.i18n.t(this.isNew() ? 'setup.created' : 'setup.updated'));
     this.draft.set(null);
   }
   protected async remove(p: SiteProject): Promise<void> {
     if (!(await this.confirm.ask(this.i18n.t('setup.deleteConfirm', { name: this.i18n.pick(p.ar, p.en) })))) return;
-    await this.facade.remove(p.id);
+    try { await this.facade.removeProject(p); } catch (e) { this.toast.show(setupErrorText(e, this.i18n), 5000); return; }
     this.toast.show(this.i18n.t('setup.deleted'));
   }
 }

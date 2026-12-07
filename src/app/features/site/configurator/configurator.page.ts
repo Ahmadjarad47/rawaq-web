@@ -8,6 +8,8 @@ import {
   SIZE_LIMITS, SIZE_PRESETS, SizeError, accessoriesFor, defaultAccessories, lineTotal, resolveAccessories, scaledUnitPrice, validateSize,
 } from '../../../domain/quotes/pricing';
 import { Quote } from '../../../domain/quotes/quote';
+import { ApiError } from '../../../data/http/api-client';
+import { crmErrorText } from '../../../data/http/crm.errors';
 import { CountUp, Reveal, stepDirection } from '../../../shared/motion';
 import { DoorViewer } from '../../../shared/three/door-viewer';
 import { DoorSpec, roughOpening, specFromProduct } from '../../../shared/three/door-spec';
@@ -79,6 +81,8 @@ export default class ConfiguratorPage {
   protected readonly submitted = signal(false);
   protected readonly sending = signal(false);
   protected readonly failed = signal(false);
+  /** why the server refused the request (empty = generic "could not send") */
+  protected readonly failMsg = signal('');
   protected readonly done = signal<Quote | null>(null);
 
   // ------------------------------------------------------------ derived
@@ -177,7 +181,7 @@ export default class ConfiguratorPage {
       if (!this.products.loaded() || this.paramsApplied) return;
       this.paramsApplied = true;
       untracked(() => {
-        const p = this.products.byId(this.model());
+        const p = this.products.bySlugOrId(this.model());
         if (p) {
           this.pickModel(p);
           const c = this.color();
@@ -278,7 +282,7 @@ export default class ConfiguratorPage {
     this.step.set(1); this.maxStep.set(1); this.type.set(DOOR_TYPES.includes('WPVC') ? 'WPVC' : (DOOR_TYPES[0] ?? 'WPVC')); this.family.set('all'); this.modelId.set(''); this.colorSel.set('');
     this.w.set(90); this.h.set(210); this.acc.set([]); this.qty.set(1); this.split.set(null);
     this.name.set(''); this.phone.set(''); this.email.set(''); this.city.set(''); this.notes.set(''); this.consent.set(false);
-    this.submitted.set(false); this.failed.set(false); this.restored.set(false); this.done.set(null);
+    this.submitted.set(false); this.failed.set(false); this.failMsg.set(''); this.restored.set(false); this.done.set(null);
   }
 
   protected async submit(ev: Event): Promise<void> {
@@ -286,7 +290,7 @@ export default class ConfiguratorPage {
     this.submitted.set(true);
     const p = this.product(), res = this.result();
     if (!p || !res || !this.formValid() || this.sending()) return;
-    this.sending.set(true); this.failed.set(false);
+    this.sending.set(true); this.failed.set(false); this.failMsg.set('');
     try {
       const sp = this.split();
       const notes = [this.notes().trim(), sp ? this.i18n.t('site.cfg.splitNote', { now: sp.now, later: sp.later }) : ''].filter(Boolean).join('\n');
@@ -302,7 +306,12 @@ export default class ConfiguratorPage {
       });
       this.done.set(q);
       try { sessionStorage.removeItem(KEY); } catch { /* ignore */ }
-    } catch { this.failed.set(true); } finally { this.sending.set(false); }
+    } catch (e) {
+      const a = ApiError.from(e);
+      // 4xx = the server told us what is wrong (stale colour/accessory, rate limit, a field); anything else is the generic failure
+      this.failMsg.set(a.status >= 400 && a.status < 500 ? crmErrorText(e, this.i18n) : '');
+      this.failed.set(true);
+    } finally { this.sending.set(false); }
   }
 
   /** "5 working days" for the count-up (re-read on language change) */

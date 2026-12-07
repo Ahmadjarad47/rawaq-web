@@ -3,6 +3,8 @@ import { I18n } from '../../../core/i18n/i18n.service';
 import { Reveal, RevealGroup } from '../../../shared/motion';
 import { TPipe } from '../../../shared/pipes/t.pipe';
 import { CONTACT } from '../site.data';
+import { ApiError } from '../../../data/http/api-client';
+import { crmErrorText } from '../../../data/http/crm.errors';
 import { QuotesFacade } from '../quotes.facade';
 import { SiteIcon } from '../ui/site-icon';
 
@@ -30,6 +32,7 @@ export default class ContactPage {
   protected readonly submitted = signal(false);
   protected readonly sending = signal(false);
   protected readonly doneId = signal('');
+  protected readonly failMsg = signal('');
 
   protected readonly errors = computed(() => ({
     name: this.name().trim() ? '' : 'site.cfg.err.name',
@@ -45,15 +48,18 @@ export default class ContactPage {
     ev.preventDefault();
     this.submitted.set(true);
     if (!this.valid() || this.sending()) return;
-    this.sending.set(true);
+    this.sending.set(true); this.failMsg.set('');
     try {
       const q = await this.quotes.create({
         customerName: this.name().trim(), phone: this.phone().trim(), email: this.email().trim() || undefined,
         city: this.city().trim() || undefined, notes: this.message().trim(), lines: [], total: 0, source: 'contact',
       });
-      this.doneId.set(q.id);
+      this.doneId.set(q.no);
       this.name.set(''); this.phone.set(''); this.email.set(''); this.city.set(''); this.message.set('');
       this.submitted.set(false);
+    } catch (e) {
+      const a = ApiError.from(e);
+      this.failMsg.set(a.status >= 400 && a.status < 500 ? crmErrorText(e, this.i18n) : this.i18n.t('site.cfg.fail'));
     } finally { this.sending.set(false); }
   }
 }

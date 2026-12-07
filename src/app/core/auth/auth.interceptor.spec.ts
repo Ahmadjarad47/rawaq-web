@@ -1,0 +1,88 @@
+import { HttpClient, provideHttpClient, withInterceptors } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { TestBed } from '@angular/core/testing';
+import { Router } from '@angular/router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { nextRequest } from '../../data/http/testing';
+import { authInterceptor } from './auth.interceptor';
+import { TokenStore } from './token-store';
+
+const unauthorized = { status: 401, statusText: 'Unauthorized' };
+
+describe('authInterceptor', () => {
+  let http: HttpClient;
+  let ctrl: HttpTestingController;
+  let tokens: TokenStore;
+  const navigate = vi.fn();
+  beforeEach(() => {
+    navigate.mockReset();
+    TestBed.configureTestingModule({
+      providers: [
+        provideHttpClient(withInterceptors([authInterceptor])),
+        provideHttpClientTesting(),
+        { provide: Router, useValue: { navigate } },
+      ],
+    });
+    http = TestBed.inject(HttpClient);
+    ctrl = TestBed.inject(HttpTestingController);
+    tokens = TestBed.inject(TokenStore);
+  });
+
+  it('adds Bearer to API calls but not to login, public or foreign urls', () => {
+    tokens.set('tok');
+    http.get('/api/v1/orders').subscribe();
+    expect(ctrl.expectOne('/api/v1/orders').request.headers.get('Authorization')).toBe('Bearer tok');
+    http.post('/api/v1/auth/login', {}).subscribe();
+    expect(ctrl.expectOne('/api/v1/auth/login').request.headers.has('Authorization')).toBe(false);
+    http.get('/api/v1/public/catalog').subscribe();
+    expect(ctrl.expectOne('/api/v1/public/catalog').request.headers.has('Authorization')).toBe(false);
+    http.get('/other/thing').subscribe();
+    expect(ctrl.expectOne('/other/thing').request.headers.has('Authorization')).toBe(false);
+  });
+
+  it('on 401 does ONE refresh for concurrent calls, then retries each once', async () => {
+    tokens.set('old');
+    const results: string[] = [];
+    http.get('/api/v1/a').subscribe((r) => results.push('a:' + r));
+    http.get('/api/v1/b').subscribe((r) => results.push('b:' + r));
+    ctrl.expectOne('/api/v1/a').flush({}, unauthorized);
+    ctrl.expectOne('/api/v1/b').flush({}, unauthorized);
+
+    const refresh = await nextRequest(ctrl, (r) => r.urlWithParams === '/api/v1/auth/refresh');
+    expect(refresh.request.method).toBe('POST');
+    expect(refresh.request.withCredentials).toBe(true);
+    expect(refresh.request.headers.has('Authorization')).toBe(false);
+    refresh.flush({ accessToken: 'new' });
+
+    const a2 = await nextRequest(ctrl, (r) => r.urlWithParams === '/api/v1/a');
+    const b2 = await nextRequest(ctrl, (r) => r.urlWithParams === '/api/v1/b');
+    expect(a2.request.headers.get('Authorization')).toBe('Bearer new');
+    a2.flush('A');
+    b2.flush('B');
+    expect(results.sort()).toEqual(['a:A', 'b:B']);
+    expect(tokens.token()).toBe('new');
+    ctrl.verify(); // no second refresh was issued
+  });
+
+  it('on refresh failure clears the token, goes to /admin/login and surfaces the 401', async () => {
+    tokens.set('old');
+    let status = 0;
+    http.get('/api/v1/a').subscribe({ error: (e) => (status = e.status) });
+    ctrl.expectOne('/api/v1/a').flush({}, unauthorized);
+    (await nextRequest(ctrl, (r) => r.urlWithParams === '/api/v1/auth/refresh')).flush({}, unauthorized);
+    await vi.waitFor(() => expect(status).toBe(401));
+    expect(tokens.token()).toBeNull();
+    expect(navigate).toHaveBeenCalledWith(['/admin/login']);
+  });
+
+  it('retries only once: a second 401 is not refreshed again', async () => {
+    tokens.set('old');
+    let status = 0;
+    http.get('/api/v1/a').subscribe({ error: (e) => (status = e.status) });
+    ctrl.expectOne('/api/v1/a').flush({}, unauthorized);
+    (await nextRequest(ctrl, (r) => r.urlWithParams === '/api/v1/auth/refresh')).flush({ accessToken: 'new' });
+    (await nextRequest(ctrl, (r) => r.urlWithParams === '/api/v1/a')).flush({}, unauthorized);
+    await vi.waitFor(() => expect(status).toBe(401));
+    ctrl.verify();
+  });
+});

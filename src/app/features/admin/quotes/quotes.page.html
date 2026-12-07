@@ -3,8 +3,8 @@
 
   <div class="kpis four">
     <mat-card appearance="outlined" class="kpi main"><small>{{ 'quotes.kpi.value' | t }}</small><strong>{{ openValue() | kwd }}</strong></mat-card>
-    <mat-card appearance="outlined" class="kpi"><small>{{ 'quotes.kpi.new' | t }}</small><strong>{{ facade.newCount() }}</strong></mat-card>
-    <mat-card appearance="outlined" class="kpi"><small>{{ 'quotes.kpi.open' | t }}</small><strong>{{ facade.open().length }}</strong></mat-card>
+    <mat-card appearance="outlined" class="kpi"><small>{{ 'quotes.kpi.new' | t }}</small><strong>{{ facade.summary().new }}</strong></mat-card>
+    <mat-card appearance="outlined" class="kpi"><small>{{ 'quotes.kpi.open' | t }}</small><strong>{{ openCount() }}</strong></mat-card>
     <mat-card appearance="outlined" class="kpi"><small>{{ 'quotes.kpi.converted' | t }}</small><strong>{{ convertedCount() }}</strong></mat-card>
   </div>
 
@@ -21,7 +21,7 @@
     } @else {
       <div class="tbl">
       <table mat-table matSort [dataSource]="ds">
-        <ng-container matColumnDef="id"><th mat-header-cell *matHeaderCellDef mat-sort-header>{{ 'quotes.col.id' | t }}</th><td mat-cell *matCellDef="let q"><b class="mono">{{ q.id }}</b></td></ng-container>
+        <ng-container matColumnDef="id"><th mat-header-cell *matHeaderCellDef mat-sort-header>{{ 'quotes.col.id' | t }}</th><td mat-cell *matCellDef="let q"><b class="mono">{{ q.no }}</b></td></ng-container>
         <ng-container matColumnDef="customer"><th mat-header-cell *matHeaderCellDef mat-sort-header>{{ 'quotes.col.customer' | t }}</th><td mat-cell *matCellDef="let q"><b>{{ q.customerName }}</b><br /><small class="muted">{{ q.phone }}</small></td></ng-container>
         <ng-container matColumnDef="source"><th mat-header-cell *matHeaderCellDef mat-sort-header>{{ 'quotes.col.source' | t }}</th><td mat-cell *matCellDef="let q">{{ 'quotes.source.' + q.source | t }}</td></ng-container>
         <ng-container matColumnDef="doors"><th mat-header-cell *matHeaderCellDef mat-sort-header class="num">{{ 'quotes.col.doors' | t }}</th><td mat-cell *matCellDef="let q" class="num">{{ doors(q) }}</td></ng-container>
@@ -30,7 +30,7 @@
         <ng-container matColumnDef="date"><th mat-header-cell *matHeaderCellDef mat-sort-header>{{ 'quotes.col.date' | t }}</th><td mat-cell *matCellDef="let q">{{ q.createdAt | fdate }}</td></ng-container>
         <ng-container matColumnDef="status"><th mat-header-cell *matHeaderCellDef mat-sort-header>{{ 'common.status' | t }}</th><td mat-cell *matCellDef="let q"><app-pill [kind]="kind(q.status)">{{ 'quotes.status.' + q.status | t }}</app-pill></td></ng-container>
         <tr mat-header-row *matHeaderRowDef="cols"></tr>
-        <tr mat-row *matRowDef="let q; columns: cols" class="click" tabindex="0" (click)="openId.set(q.id)" (keydown.enter)="openId.set(q.id)"></tr>
+        <tr mat-row *matRowDef="let q; columns: cols" class="click" tabindex="0" (click)="open(q.id)" (keydown.enter)="open(q.id)"></tr>
       </table>
       </div>
       <mat-paginator [pageSizeOptions]="[10, 25, 50]" [pageSize]="10" showFirstLastButtons />
@@ -39,7 +39,7 @@
 </div>
 
 @if (selected(); as q) {
-  <app-modal [heading]="('quotes.detail' | t) + ' ' + q.id" [wide]="true" (closed)="closeDetail()">
+  <app-modal [heading]="('quotes.detail' | t) + ' ' + q.no" [wide]="true" (closed)="closeDetail()">
     <div sub><app-pill [kind]="kind(q.status)">{{ 'quotes.status.' + q.status | t }}</app-pill></div>
     <dl class="kv">
       <dt>{{ 'quotes.col.customer' | t }}</dt><dd>{{ q.customerName }}</dd>
@@ -49,7 +49,9 @@
       @if (q.eta) { <dt>{{ 'quotes.col.eta' | t }}</dt><dd>{{ q.eta | fdate }}</dd> }
       @if (q.notes) { <dt>{{ 'common.notes' | t }}</dt><dd>{{ q.notes }}</dd> }
     </dl>
-    @if (q.lines.length) {
+    @if (detailLoading()) {
+      <p class="muted" role="status">{{ 'quotes.loading' | t }}</p>
+    } @else if (q.lines.length) {
       <div class="tbl">
         <table mat-table [dataSource]="q.lines">
           <ng-container matColumnDef="line"><th mat-header-cell *matHeaderCellDef>{{ 'quotes.lines' | t }}</th><td mat-cell *matCellDef="let l" class="wrap"><b>{{ i18n.pick(l.productName, l.productNameEn) }}</b><br />
@@ -68,9 +70,10 @@
     <div foot>
       <a matButton="outlined" [href]="'tel:' + q.phone">{{ 'quotes.call' | t }}</a>
       <a matButton="outlined" [href]="'https://wa.me/' + digits(q.phone)" target="_blank" rel="noopener">{{ 'quotes.whatsapp' | t }}</a>
-      @if (q.status === 'new') { <button matButton="outlined" type="button" (click)="setStatus(q, 'contacted')">{{ 'quotes.markContacted' | t }}</button> }
-      @if (q.status !== 'lost' && q.status !== 'converted') { <button matButton="outlined" class="danger" type="button" (click)="setStatus(q, 'lost')">{{ 'quotes.markLost' | t }}</button> }
-      @if (q.status !== 'converted' && q.lines.length) { <button matButton="filled" type="button" (click)="convert(q)">{{ 'quotes.convert' | t }}</button> }
+      @if (canDelete(q)) { <button matButton="outlined" class="danger" type="button" [disabled]="busy()" (click)="remove(q)">{{ 'common.delete' | t }}</button> }
+      @if (q.status === 'new' || (http && q.status === 'lost')) { <button matButton="outlined" type="button" [disabled]="busy()" (click)="setStatus(q, 'contacted')">{{ 'quotes.markContacted' | t }}</button> }
+      @if (q.status !== 'lost' && q.status !== 'converted') { <button matButton="outlined" class="danger" type="button" [disabled]="busy()" (click)="setStatus(q, 'lost')">{{ 'quotes.markLost' | t }}</button> }
+      @if (q.status !== 'converted' && q.lines.length) { <button matButton="filled" type="button" [disabled]="busy() || detailLoading()" (click)="convert(q)">{{ 'quotes.convert' | t }}</button> }
     </div>
   </app-modal>
 }

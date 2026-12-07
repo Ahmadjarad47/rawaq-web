@@ -6,6 +6,7 @@ import { SizePreset } from '../../../domain/quotes/pricing';
 import { SizeSettingsError, validateSizes } from '../../../domain/lookups/lookup';
 import { SettingsFacade } from './setup.facade';
 import { MESSAGES } from './setup.i18n';
+import { failedRulesOf, setupErrorText } from './setup.errors';
 
 @Component({
   selector: 'app-sizes-page',
@@ -55,7 +56,7 @@ export default class SizesPage {
 
   constructor() {
     inject(I18n).add(MESSAGES);
-    this.facade.load();
+    void this.facade.loadAdmin().catch((e) => this.toast.show(setupErrorText(e, this.i18n)));
     effect(() => {
       const s = this.s();
       if (!s || this.filled) return;
@@ -75,7 +76,13 @@ export default class SizesPage {
     this.errors.set(err);
     const cur = this.s();
     if (err.length || !cur) return;
-    await this.facade.save({ ...cur, sizes, presets: this.presets() });
+    try {
+      await this.facade.saveSizes(sizes, this.presets());
+    } catch (e) {
+      const rules = failedRulesOf(e);
+      if (rules.length) this.errors.set(rules as SizeSettingsError[]); else this.toast.show(setupErrorText(e, this.i18n), 5000);
+      return;
+    }
     this.toast.show(this.i18n.t('setup.updated'));
   }
 }

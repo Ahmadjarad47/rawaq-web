@@ -4,6 +4,8 @@ import { Toast } from '../../../core/toast.service';
 import { Alert, MATERIAL_UI, Modal, TPipe } from '../../../shared/ui';
 import { CUSTOMER_TYPES, Customer, CustomerType } from '../../../domain/customers/customer';
 import { newId, today } from '../../../domain/shared/dates';
+import { DATA_MODE } from '../../../data/data.config';
+import { CRM_ERR_MESSAGES, crmErrorText } from '../../../data/http/crm.errors';
 import { CustomersFacade } from './customers.facade';
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -53,6 +55,7 @@ const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
         @if (errors().length) {
           <app-alert kind="bad">@for (e of errors(); track e) { <span style="display:block">{{ 'customers.err.' + e | t }}</span> }</app-alert>
         }
+        @if (serverError()) { <app-alert kind="bad">{{ serverError() }}</app-alert> }
       </form>
       <ng-container foot>
         <button matButton="outlined" type="button" (click)="closed.emit()">{{ 'common.cancel' | t }}</button>
@@ -76,8 +79,11 @@ export class CustomerForm implements OnInit {
   protected readonly city = signal('');
   protected readonly notes = signal('');
   protected readonly errors = signal<string[]>([]);
+  /** the API's rejection (422 type, 400 per field, 412 stale ...) in the user's language */
+  protected readonly serverError = signal('');
 
   ngOnInit(): void {
+    this.i18n.add(CRM_ERR_MESSAGES);
     const c = this.customer();
     if (!c) return;
     this.name.set(c.name); this.type.set(c.type); this.status.set(c.status); this.phone.set(c.phone);
@@ -88,16 +94,18 @@ export class CustomerForm implements OnInit {
   protected async submit(): Promise<void> {
     const err: string[] = [];
     if (!this.name().trim()) err.push('name');
-    if (!this.phone().trim()) err.push('phone');
+    if (!this.phone().trim() || (DATA_MODE === 'http' && this.phone().replace(/D/g, '').length < 7)) err.push('phone');
     if (this.email().trim() && !EMAIL.test(this.email().trim())) err.push('email');
-    this.errors.set(err);
+    this.errors.set(err); this.serverError.set('');
     if (err.length) return;
     const old = this.customer();
-    await this.facade.save({
-      id: old?.id ?? newId('c'), createdAt: old?.createdAt ?? today(),
-      name: this.name().trim(), type: this.type(), status: this.status(), phone: this.phone().trim(),
-      email: this.email().trim() || undefined, city: this.city().trim() || undefined, notes: this.notes().trim() || undefined,
-    });
+    try {
+      await this.facade.save({
+        id: old?.id ?? newId('c'), createdAt: old?.createdAt ?? today(), stats: old?.stats,
+        name: this.name().trim(), type: this.type(), status: this.status(), phone: this.phone().trim(),
+        email: this.email().trim() || undefined, city: this.city().trim() || undefined, notes: this.notes().trim() || undefined,
+      });
+    } catch (e) { this.serverError.set(crmErrorText(e, this.i18n)); return; }
     this.toast.show(this.i18n.t(old ? 'customers.updated' : 'customers.created'));
     this.closed.emit();
   }

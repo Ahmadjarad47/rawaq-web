@@ -39,6 +39,8 @@ export interface LookupItem {
   icon?: string;                  // sector
   descAr?: string;                // sector
   descEn?: string;                // sector
+  /** HTTP only: server version (ETag) used for If-Match */
+  version?: string;
 }
 
 /** single settings document */
@@ -47,6 +49,10 @@ export interface AppSettings {
   sizes: SizeLimits;
   presets: SizePreset[];
   contact: ContactInfo;
+  /** working days (0 = Sunday) and hours per day: edited with the production module, carried through here */
+  production?: { workingDays: number[]; hoursPerDay: number };
+  /** HTTP only: server version (ETag) of the settings document */
+  version?: string;
 }
 
 /** the i18n key prefix each kind's labels are published under (so every existing `'family.' + id | t` keeps working) */
