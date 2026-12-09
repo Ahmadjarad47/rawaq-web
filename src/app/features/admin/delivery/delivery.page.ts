@@ -89,7 +89,8 @@ export default class Page {
   protected statusKind(s: JobStatus): PillKind { return s === 'done' ? 'ok' : s === 'failed' ? 'bad' : s === 'on_the_way' ? 'info' : 'neutral'; }
   protected shift(n: number): void { this.weekOffset.update((w) => w + n); }
 
-  protected create(opts: { orderId?: string; teamId?: string; date?: string; kind?: JobKind } = {}): void {
+  protected async create(opts: { orderId?: string; teamId?: string; date?: string; kind?: JobKind } = {}): Promise<void> {
+    await this.orders.ensure([opts.orderId]); // http: a targeted GET /orders/{id} when the order is not in the loaded working set
     const o = this.orders.byId(opts.orderId);
     const kind: JobKind = opts.kind ?? (o && o.stage >= 4 ? 'installation' : 'delivery');
     const team = this.d.teams().find((t) => t.id === opts.teamId) ?? this.d.teams().find((t) => t.kind === kind);
@@ -104,7 +105,8 @@ export default class Page {
     return x;
   }
   /** opens the 3D viewer straight in the installation simulation for the order's main (biggest) item */
-  protected previewInstall(orderId: string): void {
+  protected async previewInstall(orderId: string): Promise<void> {
+    await this.orders.ensure([orderId]);
     const o = this.orders.byId(orderId);
     const m = o && mainItem(o, (id) => this.products.byId(id));
     if (!o || !m) return;

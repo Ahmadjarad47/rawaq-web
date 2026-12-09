@@ -1,4 +1,5 @@
-import { Injectable, effect, inject, signal, untracked } from '@angular/core';
+import { isPlatformBrowser } from '@angular/common';
+import { Injectable, PLATFORM_ID, effect, inject, signal, untracked } from '@angular/core';
 import { DATA_MODE } from '../../../data/data.config';
 import { EntityStore } from '../../../data/entity-store';
 import { ApiError } from '../../../data/http/api-client';
@@ -164,10 +165,19 @@ export class SiteProjectsFacade extends EntityStore<SiteProject> {
 }
 
 /** runs once before the first render (app initializer): the registries are filled before any screen reads them */
+export const MASTER_DATA_TIMEOUT_MS = 3_000;
 export const loadMasterData = async (): Promise<void> => {
   const f = [inject(LookupsFacade), inject(SettingsFacade), inject(SiteProjectsFacade)] as const; // inject() before the first await
-  await Promise.all(f.map((x) => x.load()));
-  f.forEach((x) => x.publish());
+  const browser = isPlatformBrowser(inject(PLATFORM_ID));
+  const all = Promise.all(f.map((x) => x.load())).then(() => f.forEach((x) => x.publish()));
+  // server render / prerender waits for the data (it is baked into the page); in the browser a slow API must not blank the app:
+  // after the timeout the app starts with the defaults and the registries publish (signals) when the response arrives
+  if (!browser) return all;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<'late'>((r) => { timer = setTimeout(() => r('late'), MASTER_DATA_TIMEOUT_MS); });
+  try {
+    if ((await Promise.race([all, late])) === 'late') all.catch(() => undefined);
+  } finally { clearTimeout(timer); }
 };
 
 /** http: re-read the public bundle and republish the registries (accessories, prices, size limits) - used when the server rejects a stale choice. Needs an injection context. */

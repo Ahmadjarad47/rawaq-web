@@ -1,4 +1,5 @@
 import { IsoDate, addDays, today } from '../shared/dates';
+import { csvCell } from '../../shared/util/csv';
 
 export type OrderStatus = 'pending' | 'in_progress' | 'completed' | 'cancelled';
 export type OrderStatusKey = OrderStatus | 'overdue';
@@ -166,7 +167,7 @@ export const customerStats = (orders: Order[], customerId: string): CustomerStat
 
 /* ---------- export ---------- */
 export const ordersCsv = (orders: Order[], nameOf: (o: Order) => string): string => {
-  const esc = (v: string | number): string => `"${String(v).replaceAll('"', '""')}"`;
+  const esc = csvCell;
   const head = ['id', 'customer', 'site', 'status', 'stage', 'created', 'due', 'doors', 'total', 'paid', 'remaining'];
   const rows = orders.map((o) => [orderNo(o), nameOf(o), o.site, statusKey(o), STAGES[o.stage] ?? '', o.createdAt, o.dueDate, doorCount(o), orderTotal(o).toFixed(3), orderPaid(o).toFixed(3), orderDue(o).toFixed(3)]);
   return [head, ...rows].map((r) => r.map(esc).join(',')).join('\r\n');

@@ -1,8 +1,8 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
 import { Router } from '@angular/router';
 import { FDatePipe, KwdPipe, MATERIAL_UI, Modal, Pill, TPipe } from '../../../shared/ui';
 import { Customer } from '../../../domain/customers/customer';
-import { customerStats, orderDue, orderNo, orderTotal, paymentState, statusKey } from '../../../domain/orders/order';
+import { Order, customerStats, orderDue, orderNo, orderTotal, paymentState, statusKey } from '../../../domain/orders/order';
 import { OrdersFacade } from '../orders/orders.facade';
 import { PAY_KIND, STATUS_KIND } from '../orders/order-ui';
 import { permChecker } from '../../../core/auth/can';
@@ -70,8 +70,15 @@ export class CustomerDetail {
   protected readonly cols = ['id', 'site', 'due', 'status', 'pay', 'total', 'rem'];
   protected readonly statusKind = STATUS_KIND;
   protected readonly payKind = PAY_KIND;
-  protected readonly mine = computed(() => this.orders.items().filter((o) => o.customerId === this.customer().id).sort((a, b) => b.createdAt.localeCompare(a.createdAt)));
-  protected readonly stats = computed(() => this.customer().stats ?? customerStats(this.orders.items(), this.customer().id));
+  /** the customer's newest orders: a targeted `GET /orders?customerId=` (one page), never the whole orders list */
+  protected readonly mine = signal<Order[]>([]);
+  protected readonly stats = computed(() => this.customer().stats ?? customerStats(this.mine(), this.customer().id));
+  constructor() {
+    effect(() => {
+      const id = this.customer().id;
+      untracked(() => { void this.orders.forCustomer(id).then((r) => { if (this.customer().id === id) this.mine.set(r); }, () => this.mine.set([])); });
+    });
+  }
   protected no = orderNo;
   protected total = orderTotal;
   protected due = orderDue;

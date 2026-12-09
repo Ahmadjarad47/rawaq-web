@@ -1,6 +1,7 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal, viewChild } from '@angular/core';
-import { MatPaginator } from '@angular/material/paginator';
-import { MatSort } from '@angular/material/sort';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { PageEvent } from '@angular/material/paginator';
+import { Sort } from '@angular/material/sort';
+import { debounced } from '../../../data/server-pager';
 import { I18n } from '../../../core/i18n/i18n.service';
 import { Toast } from '../../../core/toast.service';
 import { ActivityFacade } from '../../../core/activity.facade';
@@ -15,7 +16,7 @@ import { QuotesFacade } from '../../site/quotes.facade';
 import { DATA_MODE } from '../../../data/data.config';
 import { CRM_ERR_MESSAGES, crmErrorText } from '../../../data/http/crm.errors';
 import { ORDER_ERR_MESSAGES } from '../../../data/http/orders.errors';
-import { Alert, Confirm, Empty, FDatePipe, KwdPipe, MATERIAL_UI, Modal, PageHead, Pill, PillKind, TPipe, tableSource } from '../../../shared/ui';
+import { Alert, Confirm, Empty, FDatePipe, KwdPipe, MATERIAL_UI, Modal, PageHead, Pill, PillKind, TPipe } from '../../../shared/ui';
 import { MESSAGES } from './quotes.i18n';
 import { Door3dModal } from '../shared/door-3d-modal';
 import { Door3dRequest } from '../shared/door-3d.helpers';
@@ -44,22 +45,24 @@ export default class QuotesPage {
   protected readonly http = DATA_MODE === 'http';
 
   protected readonly statuses = QUOTE_STATUSES;
-  protected readonly tab = signal<QuoteStatus | 'all'>('all');
+  /** SERVER paged: the status tab, the search text and the sort live in the pager's query; every change refetches one page (page 1) */
+  protected readonly pager = this.facade.pager;
+  protected readonly tab = computed(() => this.pager.query().status);
+  protected readonly q = signal(this.facade.pager.query().q);
   protected readonly openId = signal<string | null>(null);
   /** http: the list rows carry no lines; the detail is fetched when a row opens */
   protected readonly detailLoading = signal(false);
   protected readonly busy = signal(false);
   protected readonly view3d = signal<Door3dRequest | null>(null);
-  protected readonly list = computed(() => this.facade.items().filter((q) => this.tab() === 'all' || q.status === this.tab()));
+  protected readonly list = this.pager.rows;
   protected readonly selected = computed(() => this.facade.byId(this.openId() ?? undefined));
   protected readonly cols = ['id', 'customer', 'source', 'doors', 'total', 'eta', 'date', 'status'];
   protected readonly lineCols = ['line', 'qty', 'price', 'total', 'view'];
-  private readonly sort = viewChild(MatSort);
-  private readonly pager = viewChild(MatPaginator);
-  protected readonly ds = tableSource(this.list, {
-    sort: this.sort, paginator: this.pager,
-    accessors: { id: (q) => q.no, customer: (q) => q.customerName, doors: (q) => this.doors(q), date: (q) => q.createdAt, eta: (q) => q.eta, source: (q) => q.source },
-  });
+  /** the sortable headers and the API sort each one means (newest | total | eta) */
+  private static readonly SORT_OF: Record<string, 'newest' | 'total' | 'eta'> = { id: 'newest', date: 'newest', total: 'total', eta: 'eta' };
+  protected readonly sortCol = computed(() => ({ newest: 'date', total: 'total', eta: 'eta' })[this.pager.query().sort]);
+  protected readonly sortDir = computed(() => (this.pager.query().sort === 'eta' ? 'asc' : 'desc'));
+  private readonly search = debounced((q: string) => { void this.pager.setQuery({ q }); }, 300);
   protected readonly openValue = computed(() => this.facade.summary().openValue);
   protected readonly convertedCount = computed(() => this.facade.summary().converted);
   protected readonly openCount = computed(() => this.facade.summary().new + this.facade.summary().contacted);
@@ -69,8 +72,16 @@ export default class QuotesPage {
     inject(I18n).add(CRM_ERR_MESSAGES);
     inject(I18n).add(ORDER_ERR_MESSAGES);
     registerDoor3dI18n();
-    void this.facade.load(); void this.orders.load(); void this.customers.load();
+    inject(DestroyRef).onDestroy(() => this.search.cancel());
+    void this.facade.openList();
+    // mock converts quotes in the browser (needs the stored orders/customers); http converts on the server
+    if (!this.http) { void this.orders.load(); void this.customers.load(); }
   }
+  protected setTab(v: QuoteStatus | 'all'): void { void this.pager.setQuery({ status: v }); }
+  protected setQ(e: Event): void { const v = (e.target as HTMLInputElement).value; this.q.set(v); this.search(v); }
+  protected onSort(e: Sort): void { void this.pager.setQuery({ sort: e.direction ? (QuotesPage.SORT_OF[e.active] ?? 'newest') : 'newest' }); }
+  protected onPage(e: PageEvent): void { void this.pager.setPage(e.pageIndex, e.pageSize); }
+  protected readonly filtered = computed(() => this.pager.query().status !== 'all' || !!this.pager.query().q.trim());
   protected kind = (s: QuoteStatus): PillKind => KIND[s];
   protected count = (t: QuoteStatus | 'all'): number => this.facade.summary()[t];
   protected doors = (q: Quote): number => q.doorCount ?? q.lines.reduce((s, l) => s + l.qty, 0);

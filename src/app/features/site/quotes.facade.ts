@@ -6,6 +6,7 @@ import { EntityStore } from '../../data/entity-store';
 import { ApiError } from '../../data/http/api-client';
 import { CRM_ERR_MESSAGES, isStaleError } from '../../data/http/crm.errors';
 import { Converted, QuoteCounts, QuotesApi } from '../../data/http/quotes.api';
+import { Paged, ServerPager } from '../../data/server-pager';
 import { accessoriesFor } from '../../domain/quotes/pricing';
 import { Quote, QuoteStatus, nextQuoteId } from '../../domain/quotes/quote';
 import { today } from '../../domain/shared/dates';
@@ -13,13 +14,16 @@ import { SiteTracker } from '../../data/analytics/site-tracker';
 import { refreshMasterData } from '../admin/setup/setup.facade';
 
 export type NewQuote = Omit<Quote, 'id' | 'no' | 'status' | 'createdAt'>;
+/** what the admin list sends: the status tab, the search text and the API sort (`newest|total|eta`) */
+export interface QuotePageQuery { status: QuoteStatus | 'all'; q: string; sort: 'newest' | 'total' | 'eta' }
 
 const HTTP = DATA_MODE === 'http';
 
 /**
  * Quote requests: the public site creates them (configurator + contact form) and the admin Quotes page manages them.
  * http: `create` is the anonymous POST /public/quotes (the server prices everything and numbers the quote Q-NNNN; the store is never loaded),
- * the admin side reads the list + counts and sends commands (status, convert, delete) with If-Match.
+ * the admin list is SERVER paged (`pager`: GET /quotes with status/q/sort, `total` drives the paginator; counters are GET /quotes/counts) and `items()` is a cache of the rows seen;
+ * commands (status, convert, delete) go with If-Match. mock: the pager filters/sorts/slices the stored quotes in memory.
  */
 @Injectable({ providedIn: 'root' })
 export class QuotesFacade extends EntityStore<Quote> {
@@ -29,7 +33,35 @@ export class QuotesFacade extends EntityStore<Quote> {
   /** http: GET /quotes/counts (KPIs and tab counters stay right while the list is only the loaded rows) */
   readonly counts = signal<QuoteCounts | null>(null);
 
+  readonly pager = new ServerPager<Quote, QuotePageQuery>(
+    (q, page, size) => this.fetchPage(q, page, size),
+    { status: 'all', q: '', sort: 'newest' },
+    { pageSize: 10, onRows: (rows) => { if (this.api) this.mergeLocal(rows); } },
+  );
+
   constructor() { super(inject(QUOTES)); inject(I18n).add(CRM_ERR_MESSAGES); }
+
+  private async fetchPage(q: QuotePageQuery, page: number, size: number): Promise<Paged<Quote>> {
+    if (this.api) return this.api.list({ status: q.status, q: q.q, sort: q.sort }, page, size);
+    await super.load();
+    const s = q.q.trim().toLowerCase();
+    const list = this.items().filter((x) => (q.status === 'all' || x.status === q.status) && (!s || [x.no, x.customerName, x.phone].some((v) => v.toLowerCase().includes(s))));
+    list.sort(q.sort === 'total' ? (a, b) => b.total - a.total : q.sort === 'eta' ? (a, b) => (a.eta ? 0 : 1) - (b.eta ? 0 : 1) || (a.eta ?? '').localeCompare(b.eta ?? '') : (a, b) => b.createdAt.localeCompare(a.createdAt) || b.id.localeCompare(a.id));
+    return { items: list.slice((page - 1) * size, page * size), total: list.length };
+  }
+  private mergeLocal(rows: Quote[]): void {
+    const old = new Map(this._items().map((o) => [o.id, o]));
+    const ids = new Set(rows.map((r) => r.id));
+    // a row of the same version keeps the detail-only fields already read (lines, e-mail, notes)
+    const merged = rows.map((n) => { const o = old.get(n.id); return o && o.version === n.version && o.lines.length ? { ...o, ...n, lines: o.lines, email: o.email, notes: o.notes } : n; });
+    this.setLocal([...merged, ...this._items().filter((q) => !ids.has(q.id))]);
+  }
+  private pageChanged(): void { if (this.pager.loadedOnce()) void this.pager.reload(); }
+  /** the admin screen opens: first page + counters, re-read every time it opens (new quotes arrive from the public site) */
+  async openList(): Promise<void> {
+    await Promise.all([this.pager.reload(), this.refreshCounts().catch(() => undefined)]);
+    this.loaded.set(true);
+  }
 
   readonly open = computed(() => this.items().filter((q) => q.status === 'new' || q.status === 'contacted'));
   readonly newCount = computed(() => this.items().filter((q) => q.status === 'new').length);
@@ -42,10 +74,15 @@ export class QuotesFacade extends EntityStore<Quote> {
     return { all: l.length, new: n('new'), contacted: n('contacted'), converted: n('converted'), lost: n('lost'), openValue: this.open().reduce((s, q) => s + q.total, 0) };
   });
 
-  /** http: the admin screen re-reads the list and counts every time it opens (new quotes arrive from the public site) */
+  /** http: re-reads what is on screen (the CURRENT page when the screen is open) and the counters, never the whole table; mock: the stored quotes */
   override load(): Promise<void> {
     if (!this.api) return super.load();
-    return Promise.all([this.refresh(), this.refreshCounts()]).then(() => undefined, () => { this.loaded.set(true); });
+    return this.refresh().then(() => undefined, () => { this.loaded.set(true); });
+  }
+  override async refresh(): Promise<void> {
+    if (!this.api) await super.refresh();
+    await Promise.all([this.api ? this.refreshCounts().catch(() => undefined) : undefined, this.pager.loadedOnce() ? this.pager.reload() : undefined]);
+    this.loaded.set(true);
   }
   async refreshCounts(): Promise<void> { if (this.api) this.counts.set(await this.api.counts()); }
 
@@ -61,6 +98,7 @@ export class QuotesFacade extends EntityStore<Quote> {
       const id = nextQuoteId(this.items());
       const quote: Quote = { ...q, id, no: id, status: 'new', createdAt: today() };
       await this.save(quote);
+      this.pageChanged();
       return quote;
     }
     let r: Quote | null;
@@ -86,18 +124,20 @@ export class QuotesFacade extends EntityStore<Quote> {
   async setStatus(id: string, status: QuoteStatus): Promise<void> {
     const q = this.byId(id);
     if (!q) return;
-    if (!this.api) { await this.save({ ...q, status }); return; }
+    if (!this.api) { await this.save({ ...q, status }); this.pageChanged(); return; }
     try { this.upsertLocal(await this.api.setStatus(q, status)); } catch (e) { await this.recover(e); throw e; }
     await this.refreshCounts().catch(() => undefined);
+    this.pageChanged();
   }
 
   /** http: DELETE (409 `Quote.CannotDelete` unless new/lost and not converted) */
   override async remove(id: string): Promise<void> {
     const q = this.byId(id);
-    if (!this.api || !q) return super.remove(id);
+    if (!this.api || !q) { await super.remove(id); this.pageChanged(); return; }
     try { await this.api.remove(q); } catch (e) { await this.recover(e); throw e; }
     this.removeLocal(id);
     await this.refreshCounts().catch(() => undefined);
+    this.pageChanged();
   }
 
   /** http: POST /quotes/{id}/convert (backend part 06): the server creates the order (and the customer when the phone is new) and marks the quote converted */
@@ -108,11 +148,12 @@ export class QuotesFacade extends EntityStore<Quote> {
     try { r = await this.api.convert(q); } catch (e) { await this.recover(e); throw e; }
     try { this.upsertLocal(await this.api.detail(id)); } catch { this.upsertLocal({ ...q, status: 'converted', orderId: r.orderId, orderNo: r.orderNo, version: r.quoteVersion ?? q.version }); }
     await this.refreshCounts().catch(() => undefined);
+    this.pageChanged();
     return r;
   }
 
   /** a 412 (or a 409 after somebody else changed it) means our rows are stale: re-read them */
   private async recover(e: unknown): Promise<void> {
-    if (isStaleError(e) || (e instanceof ApiError && e.status === 409)) await this.load();
+    if (isStaleError(e) || (e instanceof ApiError && e.status === 409)) await this.refresh().catch(() => undefined);
   }
 }

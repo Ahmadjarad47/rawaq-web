@@ -4,7 +4,8 @@ export const ANALYTICS_MESSAGES: Messages = {
   ar: {
     'dash.tab.overview': 'نظرة عامة', 'dash.tab.web': 'تحليلات الموقع',
     'dash.live.now': 'زائر الآن', 'dash.live.status.connecting': 'جاري الاتصال…', 'dash.live.status.live': 'مباشر · SSE',
-    'dash.live.status.reconnecting': 'إعادة الاتصال…', 'dash.live.status.simulated': 'مباشر · محاكاة',
+    'dash.live.status.reconnecting': 'إعادة الاتصال…', 'dash.live.status.simulated': 'مباشر · محاكاة', 'dash.live.status.offline': 'غير متصل',
+    'dash.live.statusHint.offline': 'تعذّر الاتصال ببث التحليلات، تتم إعادة المحاولة تلقائياً',
     'dash.live.statusHint.live': 'متصل بخادم البث اللحظي (Server-Sent Events)',
     'dash.live.statusHint.simulated': 'لا يوجد خادم بث متاح — تُولَّد الحركة محلياً بنفس بروتوكول SSE',
     'dash.live.statusHint.reconnecting': 'انقطع البث، تُعرض آخر الأرقام إلى أن يعود الاتصال',
@@ -13,7 +14,7 @@ export const ANALYTICS_MESSAGES: Messages = {
     'dash.chart.sales': 'المبيعات', 'dash.chart.collected': 'المحصّل', 'dash.chart.collection': 'نسبة التحصيل',
     'dash.chart.board': 'لوحة الإنتاج', 'dash.chart.orders': 'طلب',
 
-    'an.loading': 'جاري فتح البث اللحظي…',
+    'an.loading': 'جاري فتح البث اللحظي…', 'an.offline': 'غير متصل ببث التحليلات اللحظي — تتم إعادة المحاولة تلقائياً.',
     'an.kpi.active': 'الزوار النشطون الآن', 'an.kpi.activeSub': '{e} حدث/دقيقة · {v} مشاهدة في آخر دقيقة',
     'an.kpi.views': 'مشاهدات اليوم', 'an.kpi.sessions': 'جلسات اليوم', 'an.kpi.duration': 'متوسط مدة الجلسة', 'an.kpi.bounce': 'معدل الارتداد',
     'an.kpi.viewsSub': '{n} صفحة/جلسة', 'an.kpi.sessionsSub': 'زيارات جديدة', 'an.kpi.durationSub': 'دقيقة:ثانية', 'an.kpi.bounceSub': 'جلسات بصفحة واحدة',
@@ -32,7 +33,8 @@ export const ANALYTICS_MESSAGES: Messages = {
   en: {
     'dash.tab.overview': 'Overview', 'dash.tab.web': 'Web analytics',
     'dash.live.now': 'online now', 'dash.live.status.connecting': 'Connecting…', 'dash.live.status.live': 'Live · SSE',
-    'dash.live.status.reconnecting': 'Reconnecting…', 'dash.live.status.simulated': 'Live · simulated',
+    'dash.live.status.reconnecting': 'Reconnecting…', 'dash.live.status.simulated': 'Live · simulated', 'dash.live.status.offline': 'Not connected',
+    'dash.live.statusHint.offline': 'Cannot reach the analytics stream; retrying automatically',
     'dash.live.statusHint.live': 'Connected to the real-time stream (Server-Sent Events)',
     'dash.live.statusHint.simulated': 'No stream server reachable — traffic is generated locally with the same SSE protocol',
     'dash.live.statusHint.reconnecting': 'Stream dropped; showing the last numbers until it is back',
@@ -41,7 +43,7 @@ export const ANALYTICS_MESSAGES: Messages = {
     'dash.chart.sales': 'Sales', 'dash.chart.collected': 'Collected', 'dash.chart.collection': 'Collection rate',
     'dash.chart.board': 'Production board', 'dash.chart.orders': 'orders',
 
-    'an.loading': 'Opening the live stream…',
+    'an.loading': 'Opening the live stream…', 'an.offline': 'Not connected to the live analytics stream. Retrying automatically.',
     'an.kpi.active': 'Active visitors now', 'an.kpi.activeSub': '{e} events/min · {v} views in the last minute',
     'an.kpi.views': 'Page views today', 'an.kpi.sessions': 'Sessions today', 'an.kpi.duration': 'Avg. session', 'an.kpi.bounce': 'Bounce rate',
     'an.kpi.viewsSub': '{n} pages/session', 'an.kpi.sessionsSub': 'new visits', 'an.kpi.durationSub': 'min:sec', 'an.kpi.bounceSub': 'single-page sessions',

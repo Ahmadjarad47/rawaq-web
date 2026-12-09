@@ -77,5 +77,5 @@
     </section>
   </div>
 } @else {
-  <div class="page"><p class="muted" role="status">{{ 'an.loading' | t }}</p></div>
+  <div class="page"><p class="muted" role="status">{{ (live.status() === 'offline' ? 'an.offline' : 'an.loading') | t }}</p></div>
 }

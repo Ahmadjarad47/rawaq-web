@@ -68,35 +68,36 @@
 
   <section class="page flush">
     <div class="sec-head"><h2>{{ 'quality.history' | t }}</h2></div>
-    @if (q.history().length === 0) {
+    @if (pager.loading()) { <mat-progress-bar mode="indeterminate" [attr.aria-label]="'quality.history' | t" /> }
+    @if (pager.loadedOnce() && pager.total() === 0) {
       <app-empty icon="quality" [title]="'quality.historyEmpty' | t" [text]="'quality.historyEmptyText' | t" />
     } @else {
       <div class="tbl">
-        <table mat-table [dataSource]="histDs" matSort #hSort="matSort">
+        <table mat-table [dataSource]="q.history()">
           <ng-container matColumnDef="date">
-            <th mat-header-cell *matHeaderCellDef mat-sort-header>{{ 'quality.date' | t }}</th>
+            <th mat-header-cell *matHeaderCellDef>{{ 'quality.date' | t }}</th>
             <td mat-cell *matCellDef="let i">{{ i.date | fdate }}</td>
           </ng-container>
           <ng-container matColumnDef="order">
-            <th mat-header-cell *matHeaderCellDef mat-sort-header>{{ 'quality.order' | t }}</th>
+            <th mat-header-cell *matHeaderCellDef>{{ 'quality.order' | t }}</th>
             <td mat-cell *matCellDef="let i" class="mono"><b>{{ histOrder(i) }}</b></td>
           </ng-container>
           <ng-container matColumnDef="inspector">
-            <th mat-header-cell *matHeaderCellDef mat-sort-header>{{ 'quality.inspector' | t }}</th>
+            <th mat-header-cell *matHeaderCellDef>{{ 'quality.inspector' | t }}</th>
             <td mat-cell *matCellDef="let i">{{ i.inspector }}</td>
           </ng-container>
           <ng-container matColumnDef="defects">
-            <th mat-header-cell *matHeaderCellDef mat-sort-header class="num">{{ 'quality.defects' | t }}</th>
+            <th mat-header-cell *matHeaderCellDef class="num">{{ 'quality.defects' | t }}</th>
             <td mat-cell *matCellDef="let i" class="num">{{ i.defectsCount }}</td>
           </ng-container>
           <ng-container matColumnDef="result">
-            <th mat-header-cell *matHeaderCellDef mat-sort-header>{{ 'quality.result' | t }}</th>
+            <th mat-header-cell *matHeaderCellDef>{{ 'quality.result' | t }}</th>
             <td mat-cell *matCellDef="let i"><app-pill [kind]="kind(i.outcome)">{{ 'quality.outcome.' + i.outcome | t }}</app-pill></td>
           </ng-container>
           <tr mat-header-row *matHeaderRowDef="histCols"></tr>
           <tr mat-row *matRowDef="let row; columns: histCols"></tr>
         </table>
-        <mat-paginator #hPager [pageSizeOptions]="[10, 25, 50]" showFirstLastButtons />
+        <mat-paginator [length]="pager.total()" [pageIndex]="pager.pageIndex()" [pageSize]="pager.pageSize()" [pageSizeOptions]="[10, 25, 50]" (page)="onPage($event)" showFirstLastButtons />
       </div>
     }
   </section>

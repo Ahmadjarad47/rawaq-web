@@ -132,14 +132,16 @@ describe('operations over the API', () => {
       results: [{ itemId: 'dim-size', pass: true }, { itemId: 'surf-clean', pass: false, note: 'خدش' }],
     };
 
-    it('the history is ONE page of the latest /inspections (no results: the KPIs and the Pareto are /insights/quality); the queue and the order checklist have their own endpoints', async () => {
+    it('the history is ONE server page of /inspections (no results: the KPIs and the Pareto are /insights/quality); the queue and the order checklist have their own endpoints', async () => {
       const f = facade();
       const p = f.load();
       const req = await nextRequest(ctrl, (r) => r.url === '/api/v1/inspections');
       expect(req.request.params.has('include')).toBe(false);
-      expect(req.request.params.get('pageSize')).toBe('100');
-      req.flush({ items: [inspectionRow({ results: null }), inspectionRow({ id: 'qi0', date: '2026-12-01', outcome: 'pass', defectsCount: 0, results: [] })], page: 1, pageSize: 100, total: 2 });
+      expect(req.request.params.get('page')).toBe('1');
+      expect(req.request.params.get('pageSize')).toBe('10');
+      req.flush({ items: [inspectionRow({ results: null }), inspectionRow({ id: 'qi0', date: '2026-12-01', outcome: 'pass', defectsCount: 0, results: [] })], page: 1, pageSize: 10, total: 2 });
       await p;
+      expect(f.historyPager.total()).toBe(2);
       expect(f.history().map((i) => i.id)).toEqual(['qi1', 'qi0']);
       const rp = f.refreshReport();
       const ins = await nextRequest(ctrl, (r) => r.url === '/api/v1/insights/quality');
@@ -156,6 +158,23 @@ describe('operations over the API', () => {
       expect(c.request.params.get('orderId')).toBe('o1');
       c.flush([{ code: 'dim-size', ar: 'المقاسات', en: 'Dimensions', category: 'dimension' }]);
       expect(await cp).toEqual([{ id: 'dim-size', ar: 'المقاسات', en: 'Dimensions', category: 'dimension' }]);
+    });
+
+    it('the history has no 100-row cap: page 3 of 30000 inspections is page=3 and the total drives the paginator; no other page is read', async () => {
+      const f = facade();
+      const p = f.load();
+      (await nextRequest(ctrl, (r) => r.url === '/api/v1/inspections')).flush({ items: [inspectionRow()], page: 1, pageSize: 10, total: 30000 });
+      await p;
+      const pg = f.historyPager.setPage(2, 50);
+      const req = await nextRequest(ctrl, (r) => r.url === '/api/v1/inspections');
+      expect(req.request.params.get('page')).toBe('3');
+      expect(req.request.params.get('pageSize')).toBe('50');
+      req.flush({ items: [inspectionRow({ id: 'qi51' })], page: 3, pageSize: 50, total: 30000 });
+      await pg;
+      expect(f.historyPager.total()).toBe(30000);
+      expect(f.history().map((i) => i.id)).toEqual(['qi51']);
+      await new Promise((r) => setTimeout(r));
+      ctrl.verify();
     });
 
     it('recording is ONE POST /inspections; the order state in the answer is applied to the orders facade (no PATCH /stage), the queue is re-read', async () => {
@@ -186,8 +205,7 @@ describe('operations over the API', () => {
       const p = f.record(draft).catch((e) => e);
       flushProblem(await nextRequest(ctrl, (r) => r.method === 'POST'), 409, 'Inspection.OrderNotInQuality');
       (await nextRequest(ctrl, (r) => r.url === '/api/v1/quality/queue')).flush([]);
-      (await nextRequest(ctrl, (r) => r.url === '/api/v1/orders')).flush({ items: [], page: 1, pageSize: 200, total: 0 });
-      (await nextRequest(ctrl, (r) => r.url === '/api/v1/orders/counts')).flush(countsBody);
+            (await nextRequest(ctrl, (r) => r.url === '/api/v1/orders/counts')).flush(countsBody);
       const e = await p;
       expect(isOpsConflict(e)).toBe(true);
       const t = TestBed.inject(I18n);
@@ -334,8 +352,7 @@ describe('operations over the API', () => {
       (await nextRequest(ctrl, (r) => r.url === '/api/v1/teams')).flush([teamRow()]);
       (await nextRequest(ctrl, (r) => r.url === '/api/v1/jobs/ready-to-schedule')).flush([]);
 (await nextRequest(ctrl, (r) => r.url === '/api/v1/insights/delivery')).flush(kpis);
-      (await nextRequest(ctrl, (r) => r.url === '/api/v1/orders')).flush({ items: [], page: 1, pageSize: 200, total: 0 });
-      (await nextRequest(ctrl, (r) => r.url === '/api/v1/orders/counts')).flush(countsBody);
+            (await nextRequest(ctrl, (r) => r.url === '/api/v1/orders/counts')).flush(countsBody);
       const e = await p;
       expect(f.errorText(e)).toBe(TestBed.inject(I18n).t('ops.err.stale'));
       expect(f.byId('j1')).toMatchObject({ window: 'pm', version: '9' });
@@ -356,13 +373,12 @@ describe('operations over the API', () => {
       expect((await u).version).toBe('2');
       const d = f.removeTeam(f.teams()[0]).catch((e) => e);
       flushProblem(await nextRequest(ctrl, (r) => r.method === 'DELETE' && r.url === '/api/v1/teams/t7'), 409, 'Team.InUse', { usage: [{ source: 'jobs', n: 3 }] });
-      // 409 re-reads the loaded window, the teams, the waiting list and the orders
+      // 409 re-reads the loaded window, the teams, the waiting list and the order counters (the orders list is re-read only when a screen loaded it)
       (await nextRequest(ctrl, (r) => r.url === '/api/v1/jobs')).flush([]);
       (await nextRequest(ctrl, (r) => r.url === '/api/v1/teams')).flush([teamRow({ id: 't7', members: ['سالم'], version: 2 })]);
       (await nextRequest(ctrl, (r) => r.url === '/api/v1/jobs/ready-to-schedule')).flush([]);
 (await nextRequest(ctrl, (r) => r.url === '/api/v1/insights/delivery')).flush(kpis);
-      (await nextRequest(ctrl, (r) => r.url === '/api/v1/orders')).flush({ items: [], page: 1, pageSize: 200, total: 0 });
-      (await nextRequest(ctrl, (r) => r.url === '/api/v1/orders/counts')).flush(countsBody);
+            (await nextRequest(ctrl, (r) => r.url === '/api/v1/orders/counts')).flush(countsBody);
       const e = await d;
       expect(teamUsage(e)).toBe(3);
       expect(f.errorText(e)).toContain('3');

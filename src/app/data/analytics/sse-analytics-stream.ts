@@ -3,8 +3,11 @@ import { AnalyticsStream, StreamHandlers } from '../ports/analytics.tokens';
 
 /** how long to wait for the first `snapshot` before deciding there is no endpoint */
 const FIRST_SNAPSHOT_MS = 4_000;
-/** a closed stream (server down, proxy error page) is reopened after this delay */
-const REOPEN_MS = 5_000;
+/** a closed stream (server down, proxy error page) is reopened with exponential backoff + jitter: 1 s, 2 s, 4 s ... capped at 30 s; a snapshot resets it */
+const BACKOFF_BASE_MS = 1_000;
+const BACKOFF_MAX_MS = 30_000;
+export const backoffMs = (attempt: number, rnd: () => number = Math.random): number =>
+  Math.min(BACKOFF_MAX_MS, Math.min(BACKOFF_MAX_MS, BACKOFF_BASE_MS * 2 ** attempt) * (0.8 + rnd() * 0.4));
 /** the server pulses every 2 s: this much silence means a half-open connection (proxy, NAT, sleeping laptop) */
 const STALE_MS = 10_000;
 
@@ -13,7 +16,7 @@ export type TicketProvider = () => Promise<string>;
 
 /**
  * Server-Sent Events adapter (`EventSource`).
- * - Never reached the server → hands over to `fallback` (the simulator), status `simulated`.
+ * - Never reached the server → hands over to `fallback` (the simulator), status `simulated`; without a fallback (http mode) the status is `offline` and it keeps retrying with backoff.
  * - With a `ticket` provider (the API), EVERY open and reopen first fetches a new single-use ticket and connects to `url?ticket=...`; a failed ticket request counts as a failed
  *   connect (fallback before the first snapshot, otherwise `reconnecting` + retry). A used ticket cannot resume, so after a drop the browser's own retry is cancelled and we reopen with a new one.
  * - Was live and dropped → status `reconnecting`; EventSource retries on its own, and if the browser gives up
@@ -36,6 +39,11 @@ export class SseAnalyticsStream implements AnalyticsStream {
     let firstTimer: ReturnType<typeof setTimeout> | undefined;
     let reopenTimer: ReturnType<typeof setTimeout> | undefined;
     let lastMsg = 0;
+    let attempt = 0;
+    const scheduleReopen = () => {
+      clearTimeout(reopenTimer);
+      reopenTimer = setTimeout(open, backoffMs(attempt++));
+    };
     // watchdog: a stalled stream never fires `error`, so silence itself is treated as a drop
     const watchdog = setInterval(() => {
       if (!everLive || !es || stopped || Date.now() - lastMsg < STALE_MS) return;
@@ -49,13 +57,14 @@ export class SseAnalyticsStream implements AnalyticsStream {
       es?.close(); es = null;
       if (stopped || stopFallback) return;
       if (this.fallback) stopFallback = this.fallback.connect(h);
-      else h.status('reconnecting');
+      else { h.status('offline'); scheduleReopen(); }
     };
 
     let opening = 0;
     const open = () => {
       if (stopped) return;
       h.status(everLive ? 'reconnecting' : 'connecting');
+      if (!everLive) { clearTimeout(firstTimer); firstTimer = setTimeout(giveUp, FIRST_SNAPSHOT_MS); }
       const t = this.ticket;
       if (!t) return connectTo(this.url);
       const mine = ++opening;
@@ -64,8 +73,7 @@ export class SseAnalyticsStream implements AnalyticsStream {
         () => {
           if (stopped || mine !== opening) return;
           if (!everLive) return giveUp();
-          clearTimeout(reopenTimer);
-          reopenTimer = setTimeout(open, REOPEN_MS);
+          scheduleReopen();
         },
       );
     };
@@ -78,6 +86,7 @@ export class SseAnalyticsStream implements AnalyticsStream {
       on<AnalyticsState>('snapshot', (d) => {
         clearTimeout(firstTimer);
         everLive = true;
+        attempt = 0;
         h.status('live');
         h.event({ type: 'snapshot', data: d });
       });
@@ -87,17 +96,15 @@ export class SseAnalyticsStream implements AnalyticsStream {
         if (es !== src) return; // a source we already replaced
         if (!everLive) return giveUp();
         h.status('reconnecting');
-        if (this.ticket && src.readyState !== 2) { src.close(); es = null; clearTimeout(reopenTimer); reopenTimer = setTimeout(open, REOPEN_MS); return; }
+        if (this.ticket && src.readyState !== 2) { src.close(); es = null; scheduleReopen(); return; }
         if (src.readyState === 2 /* CLOSED */) {
           es = null;
-          clearTimeout(reopenTimer);
-          reopenTimer = setTimeout(open, REOPEN_MS);
+          scheduleReopen();
         }
       };
     };
 
     open();
-    firstTimer = setTimeout(() => { if (!everLive) giveUp(); }, FIRST_SNAPSHOT_MS);
 
     return () => {
       stopped = true;

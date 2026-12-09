@@ -57,16 +57,10 @@ export class InventoryApi {
   removeStock(k: StockItem): Promise<void> { return this.api.delete(`/stock/${k.id}`, { ifMatch: k.version }); }
 
   // ---- ledger ----
-  /** newest first; follows the keyset cursor until `max` rows (the item history shows them all in one table) */
-  async moves(f: MoveQuery = {}, max = 1000): Promise<StockMove[]> {
-    const out: StockMove[] = [];
-    let after: string | null | undefined;
-    do {
-      const r = await this.api.get<CursorPage<StockMoveDto>>('/stock-moves', { ...f, limit: Math.min(f.limit ?? 200, 200), after: after ?? undefined });
-      out.push(...r.items.map(moveFromDto));
-      after = r.hasMore ? r.nextCursor : null;
-    } while (after && out.length < max);
-    return out;
+  /** ONE page of the ledger, newest first (keyset cursor: pass the previous `nextCursor` as `after`); `limit` 50 by default, 200 max. Never loops. */
+  async movesPage(f: MoveQuery = {}, after?: string | null): Promise<CursorPage<StockMove>> {
+    const r = await this.api.get<CursorPage<StockMoveDto>>('/stock-moves', { ...f, limit: Math.min(f.limit ?? 50, 200), after: after ?? undefined });
+    return { items: r.items.map(moveFromDto), nextCursor: r.hasMore ? r.nextCursor : null, hasMore: r.hasMore };
   }
   /** ONE command: the server owns the balance and writes the ledger row in the same transaction; no client-side two-step write */
   async postMove(m: Pick<StockMove, 'itemId' | 'kind' | 'qty' | 'date' | 'ref' | 'note'>): Promise<PostMoveResult> {

@@ -72,6 +72,7 @@ export default class Page {
   protected stationName(s: Station): string { return this.i18n.pick(s.name, s.nameEn); }
 
   protected async start(orderId: string): Promise<void> {
+    await this.orders.ensure([orderId]); // http: the row may come from outside the loaded working set
     const o = this.orders.byId(orderId);
     if (!o || o.stage !== 0) return;
     try { await this.orders.setStage(o, 1); } catch (e) { this.toast.show(this.orders.errorText(e)); void this.prod.refreshPlan(); return; }

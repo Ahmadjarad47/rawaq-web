@@ -1,10 +1,11 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { Router } from '@angular/router';
 import { I18n } from '../../../core/i18n/i18n.service';
 import { Toast } from '../../../core/toast.service';
-import { Empty, KwdPipe, MATERIAL_UI, PageHead, Pill, TPipe, tableSource } from '../../../shared/ui';
-import { MatPaginator } from '@angular/material/paginator';
-import { MatSort } from '@angular/material/sort';
+import { Empty, KwdPipe, MATERIAL_UI, PageHead, Pill, TPipe } from '../../../shared/ui';
+import { PageEvent } from '@angular/material/paginator';
+import { Sort } from '@angular/material/sort';
+import { debounced } from '../../../data/server-pager';
 import { FDatePipe } from '../../../shared/pipes/kwd.pipe';
 import {
   ORDER_FILTER_KEYS, Order, OrderSort, OrderStatusKey, PaymentState, STAGES, doorCount, filterOrders, isActive, isStatusKey, orderDue, orderNo, orderTotal,
@@ -41,12 +42,17 @@ export default class OrdersPage {
 
   protected readonly tabs = ORDER_FILTER_KEYS;
   protected readonly stages = STAGES;
-  protected readonly tab = signal<OrderStatusKey | 'all'>('all');
-  protected readonly q = signal('');
-  protected readonly pay = signal<PaymentState | 'all'>('all');
-  protected readonly sort = signal<OrderSort>('newest');
+  /** the list is SERVER paged: the tab, payment filter, search and sort live in the pager's query and every change refetches one page (page 1) */
+  protected readonly pager = this.facade.pager;
+  protected readonly tab = computed(() => this.pager.query().status);
+  protected readonly pay = computed(() => this.pager.query().pay);
+  protected readonly sort = computed(() => this.pager.query().sort);
+  /** the search box text (the query follows ~300ms after the last keystroke) */
+  protected readonly qText = signal(this.facade.pager.query().q);
   protected readonly mode = signal<'list' | 'board'>('list');
   protected readonly openId = signal<string | null>(null);
+  /** http: the id whose detail (lines, payments, fresh version) arrived; the modal opens with it */
+  private readonly detailFor = signal<string | null>(null);
   protected readonly creating = signal(false);
   protected readonly editing = signal<Order | null>(null);
   protected readonly statusKind = STATUS_KIND;
@@ -56,35 +62,39 @@ export default class OrdersPage {
   protected readonly exporting = signal(false);
   /** http: the server's counters (they stay right whatever is loaded); mock: derived from the list */
   protected readonly counts = this.facade.statusCounts;
-  protected readonly rows = computed(() =>
-    sortOrders(filterOrders(this.facade.items(), { status: this.tab(), pay: this.pay(), q: this.q() }, this.lookup.orderCustomer), this.sort()),
-  );
+  protected readonly rows = this.pager.rows;
+  protected readonly filtered = computed(() => { const q = this.pager.query(); return q.status !== 'all' || q.pay !== 'all' || !!q.q.trim(); });
   protected readonly cols = ['id', 'customer', 'site', 'due', 'stage', 'status', 'pay', 'total', 'rem'];
-  private readonly matSort = viewChild(MatSort);
-  private readonly pager = viewChild(MatPaginator);
-  protected readonly ds = tableSource(this.rows, {
-    sort: this.matSort, paginator: this.pager,
-    accessors: {
-      id: (o) => orderNo(o), customer: (o) => this.lookup.orderCustomer(o), due: (o) => o.dueDate, stage: (o) => o.stage, status: (o) => statusKey(o),
-      pay: (o) => paymentState(o), total: (o) => orderTotal(o), rem: (o) => orderDue(o),
-    },
-  });
+  /** the sortable headers and the API sort each one means (the API sorts newest | due | amount only) */
+  private static readonly SORT_OF: Record<string, OrderSort> = { id: 'newest', due: 'due', total: 'amount' };
+  protected readonly sortCol = computed(() => ({ newest: 'id', due: 'due', amount: 'total' })[this.sort()]);
+  protected readonly sortDir = computed(() => (this.sort() === 'due' ? 'asc' : 'desc'));
   protected readonly columns = computed(() => {
     const active = this.rows().filter(isActive);
     return STAGES.map((key, i) => ({ key, i, list: active.filter((o) => o.stage === i) }));
   });
-  protected readonly current = computed(() => this.facade.byId(this.openId() ?? undefined));
+  private readonly search = debounced((q: string) => { void this.pager.setQuery({ q }); }, 300);
+  protected readonly current = computed(() => {
+    const id = this.openId() ?? undefined;
+    return id && (DATA_MODE !== 'http' || this.detailFor() === id) ? this.facade.byId(id) : undefined;
+  });
 
   constructor() {
     inject(I18n).add(MESSAGES);
-    this.facade.load();
-    this.lookup.load();
-    effect(() => { const s = this.status(); this.tab.set(isStatusKey(s) ? s : 'all'); });
+    inject(DestroyRef).onDestroy(() => this.search.cancel());
+    void this.facade.openList();
+    void this.lookup.load();
+    effect(() => { const s = this.status(); untracked(() => { void this.pager.setQuery({ status: isStatusKey(s) ? s : 'all' }); }); });
     effect(() => { const v = this.view(); if (v === 'board' || v === 'list') this.mode.set(v); });
-    effect(() => { const o = this.open(); if (o) this.openId.set(o); });
+    effect(() => { const o = this.open(); if (o) untracked(() => this.openOrder(o)); });
   }
 
-  protected setQ(e: Event): void { this.q.set((e.target as HTMLInputElement).value); }
+  protected setQ(e: Event): void { const v = (e.target as HTMLInputElement).value; this.qText.set(v); this.search(v); }
+  protected setTab(v: OrderStatusKey | 'all'): void { void this.pager.setQuery({ status: v }); }
+  protected setPay(v: PaymentState | 'all'): void { void this.pager.setQuery({ pay: v }); }
+  protected setSort(v: OrderSort): void { void this.pager.setQuery({ sort: v }); }
+  protected onSort(e: Sort): void { this.setSort(e.direction ? (OrdersPage.SORT_OF[e.active] ?? 'newest') : 'newest'); }
+  protected onPage(e: PageEvent): void { void this.pager.setPage(e.pageIndex, e.pageSize); }
 
   protected no = orderNo;
   protected total = orderTotal;
@@ -96,8 +106,11 @@ export default class OrdersPage {
 
   protected openOrder(id: string): void {
     this.openId.set(id);
-    // http: the list rows carry no lines/payments and may be stale: read the order (fresh version) when it opens
-    if (DATA_MODE === 'http') this.facade.openDetail(id).catch((e) => { this.toast.show(this.facade.errorText(e)); if (!this.facade.byId(id)) this.openId.set(null); });
+    // http: the list rows carry no lines/payments and may be stale: read the order (fresh version) when it opens, the modal appears with it
+    if (DATA_MODE === 'http') {
+      this.detailFor.set(null);
+      this.facade.openDetail(id).then(() => { if (this.openId() === id) this.detailFor.set(id); }, (e) => { this.toast.show(this.facade.errorText(e)); if (this.openId() === id) this.openId.set(null); });
+    }
   }
   protected closeOrder(): void {
     this.openId.set(null);
@@ -115,8 +128,8 @@ export default class OrdersPage {
     this.exporting.set(true);
     try {
       const csv = DATA_MODE === 'http'
-        ? await this.facade.exportCsv({ status: this.tab(), pay: this.pay(), q: this.q(), sort: this.sort() })
-        : ordersCsv(this.rows(), this.lookup.orderCustomer);
+        ? await this.facade.exportCsv({ status: this.tab(), pay: this.pay(), q: this.pager.query().q, sort: this.sort() })
+        : ordersCsv(sortOrders(filterOrders(this.facade.items(), { status: this.tab(), pay: this.pay(), q: this.pager.query().q }, this.lookup.orderCustomer), this.sort()), this.lookup.orderCustomer);
       const url = URL.createObjectURL(new Blob([csv.startsWith('﻿') ? csv : '﻿' + csv], { type: 'text/csv;charset=utf-8' }));
       const a = document.createElement('a');
       a.href = url; a.download = `orders-${this.now}.csv`; a.click();

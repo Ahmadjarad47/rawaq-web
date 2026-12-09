@@ -84,6 +84,11 @@ describe('filter / sort / csv', () => {
     expect(out).toContain('"He said ""hi"""');
     expect(out).toContain('"مبيعات"');
   });
+  it('neutralises spreadsheet formulas in csv cells', () => {
+    const out = usersCsv([user({ name: '=1+1', phone: '+96550000000' })], [role()], ['n']);
+    expect(out).toContain(`"'=1+1"`);
+    expect(out).toContain(`"'+96550000000"`);
+  });
   it('filters audit by actor, date range and sorts newest first', () => {
     const e = (id: string, at: string, actorId = 'u1') => ({ id, at, actorId, action: 'login', target: 't', details: '' });
     const list = [e('1', '2026-01-01T08:00:00Z'), e('2', '2026-02-01T08:00:00Z'), e('3', '2026-03-01T08:00:00Z', 'u2')];

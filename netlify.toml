@@ -1,6 +1,7 @@
 # Netlify: static (prerendered) Angular build — no server functions needed
 [build]
-  command = "npm run build:demo"
+  # the CSP (with the hashes of the build's inline scripts) is generated into dist/.../_headers, merged with the headers below
+  command = "npm run build:demo && node scripts/csp-hashes.mjs dist/rawaq-web/browser netlify"
   publish = "dist/rawaq-web/browser"
 
 [build.environment]
@@ -19,6 +20,10 @@
     X-Content-Type-Options = "nosniff"
     X-Frame-Options = "SAMEORIGIN"
     Referrer-Policy = "strict-origin-when-cross-origin"
+    Permissions-Policy = "camera=(), microphone=(), geolocation=(), payment=()"
+    Strict-Transport-Security = "max-age=31536000; includeSubDomains"
+    # this Netlify site only ever publishes the mock-data demo build (npm run build:demo): keep it out of search indexes
+    X-Robots-Tag = "noindex, nofollow"
 
 # unhashed static assets: a week, revalidated in the background
 [[headers]]
@@ -34,3 +39,21 @@
   [headers.values]
     Cache-Control = "public, max-age=604800, stale-while-revalidate=86400"
     Content-Type = "model/gltf-binary"
+
+# content-hashed build output: cache forever
+[[headers]]
+  for = "/main-*.js"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+[[headers]]
+  for = "/chunk-*.js"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+[[headers]]
+  for = "/polyfills-*.js"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+[[headers]]
+  for = "/styles-*.css"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"

@@ -13,10 +13,13 @@ const HTTP = DATA_MODE === 'http';
 
 /** what a posted move did: the stored ledger row and whether an `out` bigger than the balance was cut at zero */
 export interface MoveResult { move: StockMove; clamped: boolean }
+/** one page of the move ledger: the cursor to ask the next one with */
+export interface MovesPage { items: StockMove[]; nextCursor: string | null; hasMore: boolean }
+const MOVES_PAGE = 50;
 
 /**
  * Stock items and the move ledger. mock: localStorage repositories (the facade writes the item quantity, then the move).
- * http: reads are `GET /stock` (all pages) / `GET /stock-moves`; the item form writes through POST/PUT (+If-Match; the PUT never carries the quantity)
+ * http: reads are `GET /stock` (all pages) / `GET /stock-moves` (one cursor page at a time); the item form writes through POST/PUT (+If-Match; the PUT never carries the quantity)
  * and a movement is ONE `POST /stock-moves` (the server owns the balance and the ledger row): the facade then stores the item's new quantity/version.
  */
 @Injectable({ providedIn: 'root' })
@@ -28,11 +31,17 @@ export class StockFacade extends EntityStore<StockItem> {
   readonly alerts = computed(() => this.items().filter((k) => k.active && stockLevel(k) !== 'ok'));
   readonly value = computed(() => this.items().reduce((s, k) => s + k.qty * k.cost, 0));
 
-  /** the ledger, newest first; `itemId` narrows it to one item (http: a server filter) */
-  async listMoves(itemId?: string): Promise<StockMove[]> {
-    if (this.api) return this.api.moves(itemId ? { itemId } : { limit: 200 }, itemId ? 1000 : 200);
-    const all = await this.moveRepo.list();
-    return (itemId ? all.filter((m) => m.itemId === itemId) : all).slice().sort((a, b) => b.date.localeCompare(a.date));
+  /**
+   * ONE page of the ledger, newest first; `itemId` narrows it to one item. http: the server's keyset cursor (`after` = the previous `nextCursor`, 50 rows a page, never a loop);
+   * mock: the stored moves sliced by offset (the cursor is the offset).
+   */
+  async movesPage(itemId?: string, after?: string | null, limit = MOVES_PAGE): Promise<MovesPage> {
+    if (this.api) { const r = await this.api.movesPage({ itemId, limit }, after); return { items: r.items, nextCursor: r.nextCursor, hasMore: r.hasMore }; }
+    const all = (await this.moveRepo.list()).filter((m) => !itemId || m.itemId === itemId).sort((a, b) => b.date.localeCompare(a.date));
+    const from = after ? Number(after) : 0;
+    const items = all.slice(from, from + limit);
+    const more = from + limit < all.length;
+    return { items, nextCursor: more ? String(from + limit) : null, hasMore: more };
   }
 
   /**

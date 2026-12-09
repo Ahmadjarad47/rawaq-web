@@ -100,16 +100,33 @@ describe('inventory over the API', () => {
       ctrl.verify();
     });
 
-    it('item history asks the server for that item and follows the keyset cursor', async () => {
+    it('item history is ONE cursor page at a time (itemId + limit, no loop): the next page asks with after=nextCursor', async () => {
       const f = stockFacade();
-      const p = f.listMoves('k1');
+      const p = f.movesPage('k1');
       const first = await nextRequest(ctrl, (r) => r.url === '/api/v1/stock-moves');
       expect(first.request.params.get('itemId')).toBe('k1');
+      expect(first.request.params.get('limit')).toBe('50');
+      expect(first.request.params.has('after')).toBe(false);
       first.flush({ items: [moveRow()], nextCursor: 'c1', hasMore: true });
+      const r1 = await p;
+      expect(r1.items.map((m) => m.id)).toEqual(['m1']);
+      expect(r1).toMatchObject({ hasMore: true, nextCursor: 'c1' });
+      await new Promise((r) => setTimeout(r));
+      ctrl.verify(); // the facade did NOT follow the cursor by itself
+      const p2 = f.movesPage('k1', r1.nextCursor);
       const second = await nextRequest(ctrl, (r) => r.url === '/api/v1/stock-moves');
       expect(second.request.params.get('after')).toBe('c1');
       second.flush({ items: [moveRow({ id: 'm0', kind: 'in', qty: 100, delta: 100, balanceAfter: 100 })], nextCursor: null, hasMore: false });
-      expect((await p).map((m) => m.id)).toEqual(['m1', 'm0']);
+      expect(await p2).toMatchObject({ items: [{ id: 'm0' }], hasMore: false, nextCursor: null });
+    });
+
+    it('the ledger limit is capped at the API maximum (200)', async () => {
+      const api = TestBed.inject(InventoryApi);
+      const p = api.movesPage({ limit: 5000 });
+      const req = await nextRequest(ctrl, (r) => r.url === '/api/v1/stock-moves');
+      expect(req.request.params.get('limit')).toBe('200');
+      req.flush({ items: [], nextCursor: null, hasMore: false });
+      await p;
     });
 
     it('summary, low stock, suppliers and the CSV export hit their endpoints', async () => {

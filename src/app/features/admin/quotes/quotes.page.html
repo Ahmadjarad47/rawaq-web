@@ -8,32 +8,40 @@
     <mat-card appearance="outlined" class="kpi"><small>{{ 'quotes.kpi.converted' | t }}</small><strong>{{ convertedCount() }}</strong></mat-card>
   </div>
 
-  <mat-button-toggle-group class="filters" [value]="tab()" (change)="tab.set($event.value)" [hideSingleSelectionIndicator]="true" aria-label="status">
+  <mat-button-toggle-group class="filters" [value]="tab()" (change)="setTab($event.value)" [hideSingleSelectionIndicator]="true" aria-label="status">
     <mat-button-toggle value="all">{{ 'quotes.tab.all' | t }} <b>{{ count('all') }}</b></mat-button-toggle>
     @for (s of statuses; track s) {
       <mat-button-toggle [value]="s">{{ 'quotes.status.' + s | t }} <b>{{ count(s) }}</b></mat-button-toggle>
     }
   </mat-button-toggle-group>
 
+  <div class="toolbar">
+    <mat-form-field class="grow-field" subscriptSizing="dynamic">
+      <mat-icon matIconPrefix svgIcon="search" />
+      <input matInput type="search" [value]="q()" (input)="setQ($event)" [placeholder]="'common.search' | t" [attr.aria-label]="'common.search' | t" />
+    </mat-form-field>
+  </div>
+
+  @if (pager.loading()) { <mat-progress-bar mode="indeterminate" [attr.aria-label]="'quotes.loading' | t" /> }
   <section class="page flush">
-    @if (list().length === 0) {
+    @if (pager.loadedOnce() && pager.total() === 0) {
       <app-empty icon="orders" [title]="'quotes.empty' | t" [text]="'quotes.emptyText' | t" />
     } @else {
       <div class="tbl">
-      <table mat-table matSort [dataSource]="ds">
+      <table mat-table matSort [matSortActive]="sortCol()" [matSortDirection]="sortDir()" matSortDisableClear (matSortChange)="onSort($event)" [dataSource]="list()">
         <ng-container matColumnDef="id"><th mat-header-cell *matHeaderCellDef mat-sort-header>{{ 'quotes.col.id' | t }}</th><td mat-cell *matCellDef="let q"><b class="mono">{{ q.no }}</b></td></ng-container>
-        <ng-container matColumnDef="customer"><th mat-header-cell *matHeaderCellDef mat-sort-header>{{ 'quotes.col.customer' | t }}</th><td mat-cell *matCellDef="let q"><b>{{ q.customerName }}</b><br /><small class="muted">{{ q.phone }}</small></td></ng-container>
-        <ng-container matColumnDef="source"><th mat-header-cell *matHeaderCellDef mat-sort-header>{{ 'quotes.col.source' | t }}</th><td mat-cell *matCellDef="let q">{{ 'quotes.source.' + q.source | t }}</td></ng-container>
-        <ng-container matColumnDef="doors"><th mat-header-cell *matHeaderCellDef mat-sort-header class="num">{{ 'quotes.col.doors' | t }}</th><td mat-cell *matCellDef="let q" class="num">{{ doors(q) }}</td></ng-container>
+        <ng-container matColumnDef="customer"><th mat-header-cell *matHeaderCellDef>{{ 'quotes.col.customer' | t }}</th><td mat-cell *matCellDef="let q"><b>{{ q.customerName }}</b><br /><small class="muted">{{ q.phone }}</small></td></ng-container>
+        <ng-container matColumnDef="source"><th mat-header-cell *matHeaderCellDef>{{ 'quotes.col.source' | t }}</th><td mat-cell *matCellDef="let q">{{ 'quotes.source.' + q.source | t }}</td></ng-container>
+        <ng-container matColumnDef="doors"><th mat-header-cell *matHeaderCellDef class="num">{{ 'quotes.col.doors' | t }}</th><td mat-cell *matCellDef="let q" class="num">{{ doors(q) }}</td></ng-container>
         <ng-container matColumnDef="total"><th mat-header-cell *matHeaderCellDef mat-sort-header class="num">{{ 'quotes.col.total' | t }}</th><td mat-cell *matCellDef="let q" class="num">{{ q.total | kwd }}</td></ng-container>
         <ng-container matColumnDef="eta"><th mat-header-cell *matHeaderCellDef mat-sort-header>{{ 'quotes.col.eta' | t }}</th><td mat-cell *matCellDef="let q">{{ q.eta | fdate }}</td></ng-container>
         <ng-container matColumnDef="date"><th mat-header-cell *matHeaderCellDef mat-sort-header>{{ 'quotes.col.date' | t }}</th><td mat-cell *matCellDef="let q">{{ q.createdAt | fdate }}</td></ng-container>
-        <ng-container matColumnDef="status"><th mat-header-cell *matHeaderCellDef mat-sort-header>{{ 'common.status' | t }}</th><td mat-cell *matCellDef="let q"><app-pill [kind]="kind(q.status)">{{ 'quotes.status.' + q.status | t }}</app-pill></td></ng-container>
+        <ng-container matColumnDef="status"><th mat-header-cell *matHeaderCellDef>{{ 'common.status' | t }}</th><td mat-cell *matCellDef="let q"><app-pill [kind]="kind(q.status)">{{ 'quotes.status.' + q.status | t }}</app-pill></td></ng-container>
         <tr mat-header-row *matHeaderRowDef="cols"></tr>
         <tr mat-row *matRowDef="let q; columns: cols" class="click" tabindex="0" (click)="open(q.id)" (keydown.enter)="open(q.id)"></tr>
       </table>
       </div>
-      <mat-paginator [pageSizeOptions]="[10, 25, 50]" [pageSize]="10" showFirstLastButtons />
+      <mat-paginator [length]="pager.total()" [pageIndex]="pager.pageIndex()" [pageSize]="pager.pageSize()" [pageSizeOptions]="[10, 25, 50]" (page)="onPage($event)" showFirstLastButtons />
     }
   </section>
 </div>

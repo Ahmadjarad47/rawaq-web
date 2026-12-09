@@ -4,6 +4,7 @@ import { Station } from '../../domain/production/production';
 import { ChecklistItem, Inspection, Outcome, QualityQueueRow } from '../../domain/quality/quality';
 import { ApiClient, QueryParams } from './api-client';
 import { PagedList } from './http-repository';
+import { Paged } from '../server-pager';
 import {
   ChecklistItemDto, InspectionDto, JobDto, JobStatusDto, JobStatusResult, ProductionLoadDto, ProductionPlan, ProductionQueueDto, QualityQueueRowDto, ReadyRowDto,
   RecordInspectionDto, RecordInspectionResult, StationDto, TeamDto,
@@ -14,8 +15,6 @@ import {
 export interface InspectionQuery { orderId?: string; outcome?: Outcome; from?: string; to?: string }
 /** `week` (any day of it: the API answers Sunday..Saturday) or `from`+`to` (at most 62 days); neither = the current week */
 export interface JobQuery { week?: string; from?: string; to?: string; teamId?: string; status?: JobStatus; orderId?: string }
-
-const MAX_PAGES = 1000;
 
 /** operations endpoints (docs/modules/08-operations.md): stations + production load/queue, quality, delivery teams and jobs; every write answers the full entity + ETag */
 @Injectable({ providedIn: 'root' })
@@ -42,20 +41,15 @@ export class OperationsApi {
   // ---- quality ----
   async qualityQueue(): Promise<QualityQueueRow[]> { return (await this.api.get<QualityQueueRowDto[]>('/quality/queue')).map(qualityQueueRowFromDto); }
   async checklist(orderId: string): Promise<ChecklistItem[]> { return (await this.api.get<ChecklistItemDto[]>('/quality/checklist', { orderId })).map(checklistItemFromDto); }
-  /** every page of the history (newest first); `include=results` brings the checked items so the defect statistics need no per-inspection read */
-  async listInspections(f: InspectionQuery = {}): Promise<Inspection[]> {
-    const out: Inspection[] = [];
-    for (let page = 1; page < MAX_PAGES; page++) {
-      const r = await this.api.get<PagedList<InspectionDto>>('/inspections', { ...f, include: 'results', page, pageSize: 200 });
-      out.push(...r.items.map((d) => inspectionFromDto(d)));
-      if (!r.items.length || out.length >= r.total) break;
-    }
-    return out;
-  }
-  /** the newest `limit` inspections (one page, no results: the history table needs the row only; the KPIs and the Pareto come from `/insights/quality`) */
-  async latestInspections(limit = 100): Promise<Inspection[]> {
-    const r = await this.api.get<PagedList<InspectionDto>>('/inspections', { page: 1, pageSize: limit });
-    return r.items.map((d) => inspectionFromDto(d));
+  /**
+   * ONE server page of the inspection history (newest first, `total` = the matches, no cap). `results` (the checked items) only when asked: the history table needs the row only;
+   * the KPIs and the Pareto come from `/insights/quality`.
+   */
+  async listInspections(f: InspectionQuery, page: number, pageSize: number, withResults = false): Promise<Paged<Inspection>> {
+    const r = await this.api.get<PagedList<InspectionDto>>('/inspections', {
+      orderId: f.orderId, outcome: f.outcome, from: f.from, to: f.to, include: withResults ? 'results' : undefined, page, pageSize: Math.min(pageSize, 200),
+    });
+    return { items: r.items.map((d) => inspectionFromDto(d)), total: r.total };
   }
   async getInspection(id: string): Promise<Inspection> { const r = await this.api.request<InspectionDto>('GET', `/inspections/${encodeURIComponent(id)}`); return inspectionFromDto(r.body, r.etag); }
   /** ONE command: the server saves the inspection and moves the order (pass 3, rework 1, reject 2) in the same transaction and answers with both */

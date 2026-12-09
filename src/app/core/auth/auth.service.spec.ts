@@ -3,11 +3,11 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { EnvironmentInjector, runInInjectionContext } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Router, UrlTree, provideRouter } from '@angular/router';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { provideIdentityHttp } from '../../data/http/identity.providers';
 import { MeDto } from '../../data/http/identity.mapper';
 import { nextRequest } from '../../data/http/testing';
-import { AuthService } from './auth.service';
+import { AuthService, HARD_NAVIGATE } from './auth.service';
 import { CHANGE_PASSWORD_URL, LOGIN_URL, authGuard, signedInGuard } from './auth.guard';
 import { TokenStore } from './token-store';
 
@@ -22,9 +22,11 @@ describe('AuthService (http mode)', () => {
   let auth: AuthService;
   let ctrl: HttpTestingController;
   let tokens: TokenStore;
+  const hardNavigate = vi.fn();
 
   beforeEach(() => {
-    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([]), provideIdentityHttp()] });
+    hardNavigate.mockReset();
+    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([]), provideIdentityHttp(), { provide: HARD_NAVIGATE, useValue: hardNavigate }] });
     auth = TestBed.inject(AuthService);
     ctrl = TestBed.inject(HttpTestingController);
     tokens = TestBed.inject(TokenStore);
@@ -101,6 +103,16 @@ describe('AuthService (http mode)', () => {
     expect(tokens.token()).toBeNull();
     expect(auth.isLoggedIn()).toBe(false);
     expect(auth.can('dashboard.view')).toBe(false);
+    expect(hardNavigate).toHaveBeenCalledWith('/admin/login'); // full reload drops every in-memory store
+  });
+
+  it('expireSession (revoked) reloads to the login page', async () => {
+    const l = auth.login('a@b.co', 'x');
+    (await nextRequest(ctrl, (r) => r.urlWithParams === '/api/v1/auth/login')).flush(signIn());
+    await l;
+    auth.expireSession();
+    expect(auth.isLoggedIn()).toBe(false);
+    expect(hardNavigate).toHaveBeenCalledWith('/admin/login?reason=revoked');
   });
 
   it('logout still signs out locally when the call fails', async () => {
