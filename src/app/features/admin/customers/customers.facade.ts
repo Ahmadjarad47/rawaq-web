@@ -36,6 +36,16 @@ export class CustomersFacade extends EntityStore<Customer> {
 
   constructor() { super(inject(CUSTOMERS)); }
 
+  /** http: the server's CSV / styled Excel of the customers that match the list's search + type filter (customers.export) */
+  exportCsv(f: { q?: string; type?: CustomerType | 'all' }): Promise<string> {
+    if (!this.crm) throw new Error('exportCsv is an http command');
+    return this.crm.customersCsv({ q: f.q?.trim() || undefined, type: f.type && f.type !== 'all' ? f.type : undefined });
+  }
+  exportXlsx(f: { q?: string; type?: CustomerType | 'all' }): Promise<string> {
+    if (!this.crm) throw new Error('exportXlsx is an http command');
+    return this.crm.customersXlsx({ q: f.q?.trim() || undefined, type: f.type && f.type !== 'all' ? f.type : undefined });
+  }
+
   private async fetchPage(q: CustomerPageQuery, page: number, size: number): Promise<Paged<Customer>> {
     const repo = this.repo;
     if (isPagedRepo(repo)) return repo.page({ q: q.q.trim() || undefined, type: q.type === 'all' ? undefined : q.type, status: 'all', sort: q.sort }, page, size);

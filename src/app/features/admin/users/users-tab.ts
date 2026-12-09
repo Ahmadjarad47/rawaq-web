@@ -3,7 +3,8 @@ import { PageEvent } from '@angular/material/paginator';
 import { I18n } from '../../../core/i18n/i18n.service';
 import { Toast } from '../../../core/toast.service';
 import { User, UserSortKey, UserStatus, USER_STATUSES, departmentsOf, filterUsers, initialsOf, sortUsers, usersCsv } from '../../../domain/users/user';
-import { Confirm, Empty, MATERIAL_UI, Pill, PillKind, TPipe, tableSource } from '../../../shared/ui';
+import { documentErrorText } from '../../../data/http/document.service';
+import { Confirm, Empty, ExportFormat, ExportMenu, MATERIAL_UI, Pill, PillKind, TPipe, tableSource } from '../../../shared/ui';
 import { downloadCsv } from './users.util';
 import { UsersFacade } from './users.facade';
 
@@ -11,7 +12,7 @@ export const STATUS_KIND: Record<UserStatus, PillKind> = { active: 'ok', invited
 
 @Component({
   selector: 'app-users-tab',
-  imports: [Empty, Pill, TPipe, ...MATERIAL_UI],
+  imports: [Empty, ExportMenu, Pill, TPipe, ...MATERIAL_UI],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './users.shared.scss',
   template: `
@@ -53,7 +54,7 @@ export const STATUS_KIND: Record<UserStatus, PillKind> = { active: 'ok', invited
         </mat-form-field>
         <button matIconButton type="button" (click)="toggleDir()" [attr.aria-label]="'users.sort' | t" [matTooltip]="'users.sort' | t">{{ sortDir() === 'asc' ? '↑' : '↓' }}</button>
         <span class="grow"></span>
-        @if (f.canExport()) { <button matButton="outlined" type="button" (click)="exportCsv()" [disabled]="!list().length"><mat-icon svgIcon="download" /> {{ 'users.exportCsv' | t }}</button> }
+        @if (f.canExport()) { <app-export-menu [disabled]="!list().length" [busy]="exporting()" (picked)="exportAs($event)" /> }
         @if (f.canCreate()) { <button matButton="filled" type="button" (click)="create.emit()"><mat-icon svgIcon="plus" /> {{ 'users.invite' | t }}</button> }
       </div>
 
@@ -191,7 +192,18 @@ export class UsersTab {
     for (const u of sel) { const r = await this.f.removeUser(u); if (r) refused.push(r); else done++; }
     this.report(done, refused);
   }
-  protected exportCsv(): void {
+  protected readonly exporting = signal(false);
+  /** the export menu: Excel (the server's styled file for the screen's filters; the demo has none) or the CSV */
+  protected async exportAs(format: ExportFormat): Promise<void> {
+    if (format === 'csv') { this.exportCsv(); return; }
+    if (this.exporting()) return;
+    this.exporting.set(true);
+    try {
+      await this.f.exportUsersXlsx({ q: this.q(), roleId: this.roleId(), status: this.status(), department: this.dept() });
+      this.toast.show(this.i18n.t('users.exported'));
+    } catch (e) { this.toast.show(documentErrorText(e, this.i18n), 4000); } finally { this.exporting.set(false); }
+  }
+  private exportCsv(): void {
     const header = ['users.col.user', 'users.nameEn', 'users.email', 'common.phone', 'users.col.role', 'common.status', 'users.col.dept', 'users.jobTitle', 'users.col.lastLogin', 'users.col.mfa'].map((k) => this.i18n.t(k));
     const rows = this.list().map((u) => ({ ...u, status: this.i18n.t('users.status.' + u.status) as UserStatus }));
     downloadCsv(usersCsv(rows, this.f.roles().map((r) => ({ ...r, name: this.i18n.pick(r.name, r.nameEn) })), header), 'users.csv');

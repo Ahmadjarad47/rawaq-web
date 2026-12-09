@@ -4,7 +4,8 @@ import { MatPaginator } from '@angular/material/paginator';
 import { I18n } from '../../../core/i18n/i18n.service';
 import { Toast } from '../../../core/toast.service';
 import { AuditEntry, auditCsv, filterAudit } from '../../../domain/users/user';
-import { Empty, MATERIAL_UI, Pill, PillKind, TPipe, tableSource } from '../../../shared/ui';
+import { documentErrorText } from '../../../data/http/document.service';
+import { Empty, ExportFormat, ExportMenu, MATERIAL_UI, Pill, PillKind, TPipe, tableSource } from '../../../shared/ui';
 import { UsersFacade } from './users.facade';
 import { dateToIso, downloadCsv, isoToDate } from './users.util';
 
@@ -16,7 +17,7 @@ const KNOWN_ACTIONS = [
 
 @Component({
   selector: 'app-audit-tab',
-  imports: [Empty, Pill, TPipe, ...MATERIAL_UI],
+  imports: [Empty, ExportMenu, Pill, TPipe, ...MATERIAL_UI],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './users.shared.scss',
   template: `
@@ -51,7 +52,7 @@ const KNOWN_ACTIONS = [
           <mat-datepicker #dpTo />
         </mat-form-field>
         <span class="grow"></span>
-        @if (f.canExport()) { <button matButton="outlined" type="button" (click)="exportCsv()" [disabled]="!list().length"><mat-icon svgIcon="download" /> {{ 'users.exportCsv' | t }}</button> }
+        @if (f.canExport()) { <app-export-menu [disabled]="!list().length" [busy]="exporting()" (picked)="exportAs($event)" /> }
       </div>
       @if (!list().length) {
         <div class="page"><app-empty icon="history" [title]="'users.audit.emptyTitle' | t" [text]="'users.audit.emptyText' | t" /></div>
@@ -132,7 +133,18 @@ export class AuditTab {
     return !e.actorId || this.f.userName(e.actorId) === e.actorId ? this.i18n.t('users.audit.anonymous') : this.f.userName(e.actorId);
   }
   protected kind(a: string): PillKind { return a.includes('failed') || a.includes('delete') || a.includes('suspend') || a.includes('revoke') ? 'bad' : a.startsWith('login') || a === 'logout' ? 'neutral' : a.includes('create') || a.includes('invite') ? 'ok' : 'info'; }
-  protected async exportCsv(): Promise<void> {
+  protected readonly exporting = signal(false);
+  /** the export menu: Excel (the server's styled file; needs both dates like the CSV) or the CSV */
+  protected async exportAs(format: ExportFormat): Promise<void> {
+    if (format === 'csv') { await this.exportCsv(); return; }
+    if (this.exporting()) return;
+    this.exporting.set(true);
+    try {
+      const r = await this.f.exportAuditXlsx(this.filter());
+      this.toast.show(this.i18n.t(r === false ? 'users.audit.needRange' : 'users.exported'), r === false ? 4000 : 2400);
+    } catch (e) { this.toast.show(documentErrorText(e, this.i18n), 4000); } finally { this.exporting.set(false); }
+  }
+  private async exportCsv(): Promise<void> {
     const server = await this.f.exportAuditCsv(this.filter());
     if (server) { downloadCsv(server, 'audit-log.csv'); this.toast.show(this.i18n.t('users.exported')); return; }
     const header = ['common.date', 'users.audit.actor', 'users.audit.action', 'users.audit.target', 'users.audit.details'].map((k) => this.i18n.t(k));

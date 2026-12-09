@@ -1,6 +1,6 @@
 <div class="stack">
   <app-page-head [title]="'nav.contacts' | t" [sub]="'contacts.sub' | t">
-    @if (can('contacts.export')) { <button matButton="outlined" type="button" (click)="exportCsv()" [disabled]="!list().length">{{ 'contacts.export' | t }}</button> }
+    @if (can('contacts.export')) { <app-export-menu [disabled]="!list().length" (picked)="exportAs($event)" /> }
     @if (can('contacts.create')) { <button matButton="filled" type="button" (click)="openNew()"><mat-icon svgIcon="plus" /> {{ 'contacts.new' | t }}</button> }
   </app-page-head>
 

@@ -8,6 +8,8 @@ export interface OrderListDto {
   status: string; statusKey: string; stage: number; stageKey: string;
   orderDate: string; dueDate: string; lateDays: number; doorCount: number; total: number; paid: number; due: number;
   paymentState: PaymentState; version: number | string;
+  /** part 13: fixed by `POST /orders/{id}/invoice`; null until then */
+  invoiceNo?: string | null; invoicedAt?: string | null;
   /** only with `include=items` / `include=payments` on the list (same shapes as the detail), null/absent otherwise */
   items?: OrderItemDto[] | null; payments?: OrderPaymentDto[] | null;
 }
@@ -15,7 +17,9 @@ export interface OrderItemDto {
   id: string; lineNo: number; productId: string; productName?: string; productNameEn?: string;
   color?: string | null; width?: number | null; height?: number | null; qty: number; unitPrice: number; lineTotal: number;
 }
-export interface OrderPaymentDto { id: string; amount: number; paidOn: string; method: 'cash' | 'knet' | 'transfer' | 'cheque'; note?: string | null; createdAt?: string }
+export interface OrderPaymentDto { id: string; amount: number; paidOn: string; method: 'cash' | 'knet' | 'transfer' | 'cheque'; note?: string | null; createdAt?: string; receiptNo?: string | null }
+/** `POST /orders/{id}/invoice` (idempotent: an order that already has a number answers the same one) */
+export interface InvoiceDto { invoiceNo: string; invoicedAt: string }
 export interface OrderDto extends OrderListDto {
   customerPhone?: string | null; notes?: string | null; items: OrderItemDto[]; payments: OrderPaymentDto[];
   quote?: { id: string; no: string } | null;
@@ -44,6 +48,7 @@ export function orderItemFromDto(d: OrderItemDto): OrderItem {
 export const paymentFromDto = (d: OrderPaymentDto): Payment => {
   const p: Payment = { id: d.id, amount: d.amount, date: dateOf(d.paidOn), method: d.method };
   if (d.note) p.note = d.note;
+  if (d.receiptNo) p.receiptNo = d.receiptNo;
   return p;
 };
 
@@ -60,6 +65,7 @@ export function orderFromDto(d: OrderListDto | OrderDto, etag?: string | null): 
   if (full.notes) o.notes = full.notes;
   if (full.customerPhone) o.customerPhone = full.customerPhone;
   if (full.quote) o.quote = { id: full.quote.id, no: full.quote.no };
+  if (d.invoiceNo) { o.invoiceNo = d.invoiceNo; if (d.invoicedAt) o.invoicedAt = d.invoicedAt; }
   return o;
 }
 

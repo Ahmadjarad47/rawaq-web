@@ -10,7 +10,7 @@ export const STAGES = ['measure', 'production', 'quality', 'ready', 'delivered',
 export type Stage = (typeof STAGES)[number];
 
 export interface OrderItem { /** http: the server line id (kept on edit; lines missing from a PUT are removed) */ id?: string; productId: string; qty: number; unitPrice: number; color?: string; width?: number; height?: number; }
-export interface Payment { /** http: the server payment id (removal is by id) */ id?: string; amount: number; date: IsoDate; method?: 'cash' | 'knet' | 'transfer' | 'cheque'; note?: string; }
+export interface Payment { /** http: the server payment id (removal is by id) */ id?: string; amount: number; date: IsoDate; method?: 'cash' | 'knet' | 'transfer' | 'cheque'; note?: string; /** receipt number `RCT-2026-00031`, assigned with the payment (absent on older payments) */ receiptNo?: string; }
 /** totals the server computed (list rows carry no lines, so they come from here); mock orders derive them from items/payments */
 export interface OrderServerTotals { total: number; paid: number; due: number; doorCount: number; paymentState: PaymentState; lateDays: number; }
 export interface Order {
@@ -19,6 +19,10 @@ export interface Order {
   no?: string;
   /** http: opaque concurrency token (ETag) for If-Match */
   version?: string;
+  /** official invoice number `INV-2026-00012`, fixed by "issue invoice"; absent = not issued yet (the PDF is a proforma) */
+  invoiceNo?: string;
+  /** when the invoice was issued (ISO timestamp) */
+  invoicedAt?: string;
   /** http: denormalised by the server (the customers store may not hold the customer yet) */
   customerName?: string;
   customerPhone?: string;

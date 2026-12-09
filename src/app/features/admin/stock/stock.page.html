@@ -1,6 +1,6 @@
 <div class="stack">
   <app-page-head [title]="'nav.stock' | t" [sub]="'stock.sub' | t">
-    @if (http) { @if (can('stock.export')) { <button matButton="outlined" type="button" (click)="exportCsv()" [disabled]="!all().length || exporting()">{{ 'stock.export' | t }}</button> } }
+    @if (http) { @if (can('stock.export')) { <app-export-menu [disabled]="!all().length" [busy]="exporting()" (picked)="exportAs($event)" /> } }
     @if (can('stock.create')) { <button matButton="filled" type="button" (click)="openNew()"><mat-icon svgIcon="plus" /> {{ 'stock.new' | t }}</button> }
   </app-page-head>
 

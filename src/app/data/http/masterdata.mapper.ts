@@ -2,6 +2,7 @@ import { DoorFamily, DoorMaterial } from '../../domain/catalog/product';
 import { AppSettings, LOOKUP_KINDS, LookupItem, LookupKind, lookupId } from '../../domain/lookups/lookup';
 import { AccessoryKind, SizeLimits, SizePreset } from '../../domain/quotes/pricing';
 import { ContactInfo, SiteProject } from '../../domain/site/site-content';
+import { CompanyInfo, DEFAULT_COMPANY, normalizeCompany } from '../../domain/company/company';
 import { DEFAULT_PLANNING, PlanningSettings } from '../../domain/planning/planning-settings';
 import { lookupKindFromApi, lookupKindToApi } from './enum-map';
 
@@ -31,8 +32,10 @@ export interface PublicLookupDto extends LookupAttrsDto { code: string; ar: stri
 export interface ProductionDto { workingDays: number[]; hoursPerDay: number }
 /** planning rules; decimals may arrive as numeric strings, a missing field means the engine default */
 export type PlanningDto = { [K in keyof PlanningSettings]?: number | string | null };
+/** part 13: the company section (`PUT /settings/company`); optional/nullable text fields may arrive as null */
+export type CompanyDto = { [K in keyof CompanyInfo]?: string | null };
 export interface SettingsDto {
-  sizes: SizeLimits; presets: SizePreset[]; contact: ContactInfo; production: ProductionDto; planning?: PlanningDto | null; version?: number | string;
+  sizes: SizeLimits; presets: SizePreset[]; contact: ContactInfo; production: ProductionDto; planning?: PlanningDto | null; company?: CompanyDto | null; version?: number | string;
 }
 export interface PublicProjectDto {
   id: string; sector: string; ar: string; en: string; cityAr: string; cityEn: string; doors: number; year: number; family: string; color: string;
@@ -120,6 +123,18 @@ export const planningFromDto = (d: PlanningDto): PlanningSettings => {
 };
 export const planningToBody = (p: PlanningSettings): Record<string, number> => ({ ...p });
 
+/** missing/null fields fall back to the defaults (name/address) or empty (cr number, notes) */
+export const companyFromDto = (d: CompanyDto): CompanyInfo => {
+  const out: CompanyInfo = { ...DEFAULT_COMPANY };
+  for (const k of Object.keys(out) as (keyof CompanyInfo)[]) { const v = d[k]; if (typeof v === 'string') out[k] = v; }
+  return out;
+};
+/** the PUT /settings/company body: empty optional fields go as null */
+export const companyToBody = (c: CompanyInfo): Record<string, string | null> => {
+  const n = normalizeCompany(c);
+  return { nameAr: n.nameAr, nameEn: n.nameEn, addressAr: n.addressAr, addressEn: n.addressEn, crNo: n.crNo || null, noteAr: n.noteAr || null, noteEn: n.noteEn || null };
+};
+
 export const settingsFromDto = (d: SettingsDto): AppSettings => ({
   id: 'main',
   sizes: { ...d.sizes },
@@ -127,6 +142,7 @@ export const settingsFromDto = (d: SettingsDto): AppSettings => ({
   contact: { ...d.contact },
   production: d.production ? { workingDays: [...d.production.workingDays], hoursPerDay: d.production.hoursPerDay } : undefined,
   ...(d.planning ? { planning: planningFromDto(d.planning) } : {}),
+  ...(d.company ? { company: companyFromDto(d.company) } : {}),
   ...(d.version !== undefined ? { version: String(d.version) } : {}),
 });
 

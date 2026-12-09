@@ -32,6 +32,8 @@ export const ICON_PATHS: Record<string, string> = {
   logout: 'M9 3H5a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h4M16 8l4 4-4 4M20 12H9',
   history: 'M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3 2',
   download: 'M12 3v12M7 11l5 5 5-5M4 20h16',
+  receipt: 'M5 3h14v18l-2.5-1.5L14 21l-2-1.5L10 21l-2.5-1.5L5 21zM8.5 8h7M8.5 12h7M8.5 16h4',
+  file: 'M6 2h8l5 5v15H6zM14 2v5h5M9 13h6M9 17h6',
   'chevron-down': 'M6 9l6 6 6-6',
   phone: 'M7 2h10a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1zM11 18h2',
   monitor: 'M3 4h18v12H3zM8 20h8M12 16v4',

@@ -26,7 +26,9 @@ export const MESSAGES: Messages = {
     'orders.pay.added': 'تمت إضافة الدفعة', 'orders.pay.fullNote': 'الطلب مدفوع بالكامل', 'orders.pay.payRest': 'سداد المتبقي',
     'method.cash': 'نقداً', 'method.knet': 'كي نت', 'method.transfer': 'تحويل', 'method.cheque': 'شيك',
     'orders.log.stage': 'تم نقل الطلب {id} إلى مرحلة «{stage}»', 'orders.log.new': 'تم إنشاء الطلب {id}', 'orders.log.pay': 'دفعة {amount} على الطلب {id}',
-    'orders.print.title': 'أمر عمل / فاتورة', 'orders.print.thanks': 'شكراً لتعاملكم مع رواق الكويت',
+    'orders.doc.title': 'مستندات الطلب', 'orders.doc.invoice': 'الفاتورة', 'orders.doc.notIssued': 'غير مُصدرة (فاتورة مبدئية)', 'orders.doc.issuedOn': 'صدرت في',
+    'orders.doc.issue': 'إصدار فاتورة', 'orders.doc.pdf': 'فاتورة PDF', 'orders.doc.proforma': 'فاتورة مبدئية', 'orders.doc.receipt': 'إيصال قبض PDF',
+    'orders.doc.issueConfirm': 'إصدار فاتورة رسمية للطلب {no}؟ يُثبَّت رقم الفاتورة ولا يمكن التراجع عنه.', 'orders.doc.issued': 'صدرت الفاتورة {no}',
   },
   en: {
     'orders.title': 'Orders', 'orders.sub': 'Track orders, production stages and payments', 'orders.new': 'New order', 'orders.export': 'Export CSV',
@@ -53,6 +55,8 @@ export const MESSAGES: Messages = {
     'orders.pay.added': 'Payment added', 'orders.pay.fullNote': 'Order is fully paid', 'orders.pay.payRest': 'Pay remaining',
     'method.cash': 'Cash', 'method.knet': 'KNET', 'method.transfer': 'Transfer', 'method.cheque': 'Cheque',
     'orders.log.stage': 'Order {id} moved to "{stage}"', 'orders.log.new': 'Order {id} created', 'orders.log.pay': 'Payment {amount} on order {id}',
-    'orders.print.title': 'Work order / invoice', 'orders.print.thanks': 'Thank you for choosing Rawaq Kuwait',
+    'orders.doc.title': 'Order documents', 'orders.doc.invoice': 'Invoice', 'orders.doc.notIssued': 'Not issued (proforma)', 'orders.doc.issuedOn': 'issued on',
+    'orders.doc.issue': 'Issue invoice', 'orders.doc.pdf': 'Invoice PDF', 'orders.doc.proforma': 'Proforma invoice', 'orders.doc.receipt': 'Receipt PDF',
+    'orders.doc.issueConfirm': 'Issue the official invoice for order {no}? The invoice number is fixed and cannot be undone.', 'orders.doc.issued': 'Invoice {no} issued',
   },
 };

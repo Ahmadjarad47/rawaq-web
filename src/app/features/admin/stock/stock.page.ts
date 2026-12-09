@@ -6,7 +6,8 @@ import { Toast } from '../../../core/toast.service';
 import { DATA_MODE } from '../../../data/data.config';
 import { STOCK_CATEGORIES, StockCategory, StockItem, StockLevel, StockMove, stockLevel } from '../../../domain/stock/stock';
 import { suggestedReorderQty } from '../../../domain/stock/stock-rules';
-import { Alert, Empty, KwdPipe, MATERIAL_UI, PageHead, Pill, PillKind, TPipe, tableSource } from '../../../shared/ui';
+import { documentErrorText } from '../../../data/http/document.service';
+import { Alert, Empty, ExportFormat, ExportMenu, KwdPipe, MATERIAL_UI, PageHead, Pill, PillKind, TPipe, tableSource } from '../../../shared/ui';
 import { ActivityFacade } from '../../../core/activity.facade';
 import { StockHistoryModal } from './history-modal';
 import { StockItemForm } from './item-form';
@@ -19,7 +20,7 @@ type Tab = 'all' | 'low' | 'out';
 
 @Component({
   selector: 'app-stock-page',
-  imports: [...MATERIAL_UI, Alert, PageHead, Empty, Pill, TPipe, KwdPipe, StockItemForm, StockMoveModal, StockHistoryModal],
+  imports: [...MATERIAL_UI, Alert, PageHead, Empty, ExportMenu, Pill, TPipe, KwdPipe, StockItemForm, StockMoveModal, StockHistoryModal],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './stock.page.html',
   styleUrl: './stock.page.scss',
@@ -91,8 +92,17 @@ export default class Page {
     this.toast.show(this.i18n.t(r?.clamped ? 'stock.clamped' : 'stock.moved'));
     if (item) void this.activity.log('stock', `حركة مخزون: ${item.name}`, `Stock movement: ${item.name}`);
   }
-  /** http: the server's CSV (stock.export) for the visible tab/category/search */
-  protected async exportCsv(): Promise<void> {
+  /** the export menu: Excel or CSV, both the server's file for the visible tab/category/search (stock.export) */
+  protected async exportAs(format: ExportFormat): Promise<void> {
+    if (format === 'csv') { await this.exportCsv(); return; }
+    if (this.exporting()) return;
+    this.exporting.set(true);
+    try {
+      await this.facade.exportXlsx({ level: this.tab(), category: this.cat() || undefined, q: this.q() });
+      this.toast.show(this.i18n.t('documents.downloaded'));
+    } catch (e) { this.toast.show(documentErrorText(e, this.i18n), 4000); } finally { this.exporting.set(false); }
+  }
+  private async exportCsv(): Promise<void> {
     if (this.exporting()) return;
     this.exporting.set(true);
     try {
