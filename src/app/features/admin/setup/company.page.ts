@@ -16,13 +16,14 @@ type DocLang = 'ar' | 'en';
   imports: [TPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
-    :host { display: block; }
+    :host { display: block; container-type: inline-size; }
     .paper { background: #fff; color: #1c1c1a; border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--sh); padding: 1.25rem 1.25rem 1rem; display: grid; gap: 1rem; font-family: var(--fb); }
     .head { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; padding-block-end: .9rem; border-block-end: 3px solid #1c1c1a; }
-    .brand { display: flex; align-items: center; gap: .75rem; min-inline-size: 0; }
+    .brand { display: flex; align-items: center; gap: .75rem; min-inline-size: 0; flex: 1; }
+    .brand > div { min-inline-size: 0; }
     .logo { inline-size: 3rem; block-size: 3rem; flex: none; border-radius: 12px; background: #1c1c1a; object-fit: contain; padding: .2rem; }
-    .brand h3 { margin: 0; font-family: var(--fh); font-size: 1.05rem; line-height: 1.35; overflow-wrap: anywhere; }
-    .brand p { margin: .15rem 0 0; font-size: .78rem; line-height: 1.6; color: #6b6a64; overflow-wrap: anywhere; white-space: pre-line; }
+    .brand h3 { margin: 0; font-family: var(--fh); font-size: 1.05rem; line-height: 1.35; overflow-wrap: break-word; }
+    .brand p { margin: .15rem 0 0; font-size: .78rem; line-height: 1.6; color: #6b6a64; overflow-wrap: break-word; white-space: pre-line; }
     .ph { opacity: .45; }
     .doc { text-align: end; flex: none; }
     .doc h4 { margin: 0; font-family: var(--fh); font-size: 1.35rem; letter-spacing: .02em; }
@@ -33,7 +34,8 @@ type DocLang = 'ar' | 'en';
     .bars i:nth-child(2) { inline-size: 86%; }
     .bars i:nth-child(3) { inline-size: 72%; }
     .foot { padding-block-start: .7rem; border-block-start: 1px solid #e2dcd0; font-size: .74rem; line-height: 1.7; color: #6b6a64; min-block-size: 1.4rem; overflow-wrap: anywhere; white-space: pre-line; }
-    @media (max-width: 420px) { .head { flex-direction: column; } .doc { text-align: start; } }
+    /* the preview sits in a narrow side column: stack by the card's own width, not the viewport's */
+    @container (max-width: 380px) { .head { flex-direction: column-reverse; gap: .75rem; } .doc { text-align: start; } }
   `,
   template: `
     <div class="paper" [attr.dir]="lang() === 'ar' ? 'rtl' : 'ltr'" [attr.lang]="lang()" role="img" [attr.aria-label]="'setup.company.preview' | t">

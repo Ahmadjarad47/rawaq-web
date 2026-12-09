@@ -4,6 +4,8 @@
 .rq-od .pay-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .25rem .6rem; }
 .rq-od .pay-info { display: grid; gap: .1rem; min-inline-size: 0; flex: 1 1 11rem; }
 .rq-od .pay-info .rct { color: var(--mut); letter-spacing: .02em; }
+/* Angular drops the space between <b> and <small>: the gap keeps "400.800 د.ك" and "تحويل · …" apart */
+.rq-od .pay-info > span:first-child { display: flex; flex-wrap: wrap; align-items: baseline; gap: .1rem .5rem; }
 .rq-od .pay-acts { display: inline-flex; align-items: center; gap: .1rem; margin-inline-start: auto; }
 .rq-od .rct-btn { color: var(--ink2); }
 .rq-od .doc-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem 1rem; padding: .8rem 1rem; border: 1px solid var(--line); border-radius: var(--r); background: var(--card); }
