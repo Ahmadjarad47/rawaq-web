@@ -3,6 +3,7 @@ import { PoStatus, PoSuggestion, PoSummary, PurchaseOrder } from '../../domain/p
 import { StockItem, StockLevel, StockMove } from '../../domain/stock/stock';
 import { Voucher, VoucherStatus } from '../../domain/vouchers/voucher';
 import { ApiClient, QueryParams } from './api-client';
+import { DocumentService } from './document.service';
 import { CursorPage, PagedList } from './http-repository';
 import {
   PoDto, PoListDto, PoSummaryDto, PostMoveDto, PostMoveResult, StockItemDto, StockMoveDto, StockSummary, VoucherDto, VoucherListDto, VoucherBodyOptions,
@@ -26,6 +27,7 @@ const stockParams = (f: StockQuery): QueryParams => ({
 @Injectable({ providedIn: 'root' })
 export class InventoryApi {
   private readonly api = inject(ApiClient);
+  private readonly docs = inject(DocumentService);
 
   /** every page of a PagedList endpoint, mapped */
   private async all<D, T>(path: string, params: QueryParams, map: (d: D) => T): Promise<T[]> {
@@ -45,6 +47,8 @@ export class InventoryApi {
   async lowStock(limit = 50): Promise<StockItem[]> { return (await this.api.get<StockItemDto[]>('/stock/low', { limit })).map((d) => stockFromDto(d)); }
   suppliers(): Promise<string[]> { return this.api.get<string[]>('/stock/suppliers'); }
   stockCsv(f: StockQuery = {}): Promise<string> { return this.api.getText('/stock/export', stockParams(f)); }
+  /** the styled Excel (`format=xlsx`) with the same filters; resolves the saved file name */
+  stockXlsx(f: StockQuery = {}): Promise<string> { return this.docs.download('/stock/export', { ...stockParams(f), format: 'xlsx' }, 'stock.xlsx'); }
   async getStock(id: string): Promise<StockItem> { const r = await this.api.request<StockItemDto>('GET', `/stock/${encodeURIComponent(id)}`); return stockFromDto(r.body, r.etag); }
   async createStock(k: StockItem, openingQty = 0): Promise<StockItem> {
     const r = await this.api.request<StockItemDto>('POST', '/stock', { body: stockToCreateBody(k, openingQty) });

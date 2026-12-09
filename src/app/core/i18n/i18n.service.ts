@@ -45,7 +45,8 @@ export class I18n {
     return n.toLocaleString('en', { minimumFractionDigits: digits, maximumFractionDigits: digits });
   }
   date(iso: string | number, opts: Intl.DateTimeFormatOptions = { day: '2-digit', month: 'short', year: 'numeric' }): string {
-    const d = typeof iso === 'number' ? new Date(iso) : new Date(iso + 'T00:00:00');
+    // a date-only 'YYYY-MM-DD' is read as local midnight (not UTC); a full timestamp (e.g. invoicedAt) is parsed as is
+    const d = typeof iso === 'number' ? new Date(iso) : new Date(iso.length === 10 ? iso + 'T00:00:00' : iso);
     return new Intl.DateTimeFormat(this.locale() + '-u-nu-latn', opts).format(d);
   }
   /** KWD with 3 decimals */

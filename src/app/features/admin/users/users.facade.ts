@@ -4,6 +4,7 @@ import { identityErrorKey, isStale } from '../../../core/auth/identity-errors';
 import { AuditStore, RolesStore, SessionsStore, UsersStore } from '../../../core/auth/users.stores';
 import { I18n } from '../../../core/i18n/i18n.service';
 import { DATA_MODE } from '../../../data/data.config';
+import { DocumentsUnavailableError } from '../../../data/http/document.service';
 import { IdentityApi } from '../../../data/http/identity.api';
 import { newId } from '../../../domain/shared/dates';
 import {
@@ -341,6 +342,17 @@ export class UsersFacade {
   async loadActivity(userId: string): Promise<AuditEntry[]> {
     if (!HTTP) return [];
     try { return (await this.api().audit({ actorId: userId, category: 'security', limit: AUDIT_PAGE })).items; } catch { return []; }
+  }
+  /** http: the styled Excel of the users list with the screen's filters (users.export); the demo has no server */
+  exportUsersXlsx(f: { q?: string; roleId?: string; status?: string; department?: string }): Promise<string> {
+    if (!HTTP) throw new DocumentsUnavailableError();
+    return this.api().usersXlsx({ q: f.q?.trim() || undefined, roleId: f.roleId || undefined, status: f.status || undefined, department: f.department || undefined });
+  }
+  /** http: the styled Excel of the audit log; like the CSV the server needs both dates (`false` = pick a range first) */
+  async exportAuditXlsx(f: AuditFilter): Promise<string | false> {
+    if (!HTTP) throw new DocumentsUnavailableError();
+    if (!f.from || !f.to) return false;
+    return this.api().auditXlsx(this.auditQuery(f));
   }
   /** http: server-side CSV (needs from + to); null = not available, the caller exports the loaded rows */
   async exportAuditCsv(f: AuditFilter): Promise<string | null> {

@@ -4,6 +4,10 @@ export const COMMON: Messages = {
   ar: {
     'common.kwd': 'د.ك', 'common.save': 'حفظ', 'common.cancel': 'إلغاء', 'common.confirm': 'تأكيد', 'common.delete': 'حذف', 'common.edit': 'تعديل',
     'common.add': 'إضافة', 'common.close': 'إغلاق', 'common.search': 'بحث', 'common.all': 'الكل', 'common.none': 'لا يوجد', 'common.print': 'طباعة',
+    'common.export': 'تصدير', 'common.excel': 'Excel', 'common.csv': 'CSV', 'common.exportExcel': 'ملف Excel منسّق', 'common.exportCsv': 'ملف CSV خام',
+    'documents.serverOnly': 'متاح عند الاتصال بالخادم (النسخة التجريبية لا تولّد ملفات PDF أو Excel)', 'documents.network': 'تعذّر الاتصال بالخادم',
+    'documents.forbidden': 'ليست لديك صلاحية لهذا الإجراء', 'documents.failed': 'تعذّر إنشاء الملف، حاول مرة أخرى', 'documents.downloaded': 'تم تنزيل الملف',
+    'documents.popupBlocked': 'منع المتصفح فتح تبويب جديد، فتم تنزيل الملف بدلاً من ذلك',
     'common.name': 'الاسم', 'common.phone': 'الهاتف', 'common.status': 'الحالة', 'common.type': 'النوع', 'common.date': 'التاريخ', 'common.notes': 'ملاحظات',
     'common.total': 'الإجمالي', 'common.qty': 'الكمية', 'common.price': 'السعر', 'common.actions': 'إجراءات', 'common.email': 'البريد', 'common.city': 'المدينة',
     'common.active': 'نشط', 'common.inactive': 'غير نشط', 'common.demo': 'نسخة تجريبية — بيانات وهمية محفوظة في متصفحك', 'common.reset': 'إعادة ضبط البيانات',
@@ -26,6 +30,10 @@ export const COMMON: Messages = {
   en: {
     'common.kwd': 'KWD', 'common.save': 'Save', 'common.cancel': 'Cancel', 'common.confirm': 'Confirm', 'common.delete': 'Delete', 'common.edit': 'Edit',
     'common.add': 'Add', 'common.close': 'Close', 'common.search': 'Search', 'common.all': 'All', 'common.none': 'None', 'common.print': 'Print',
+    'common.export': 'Export', 'common.excel': 'Excel', 'common.csv': 'CSV', 'common.exportExcel': 'Formatted Excel file', 'common.exportCsv': 'Plain CSV file',
+    'documents.serverOnly': 'Available when connected to the server (the demo does not generate PDF or Excel files)', 'documents.network': 'Could not reach the server',
+    'documents.forbidden': 'You do not have permission for this action', 'documents.failed': 'Could not create the file, please try again', 'documents.downloaded': 'File downloaded',
+    'documents.popupBlocked': 'The browser blocked the new tab, so the file was downloaded instead',
     'common.name': 'Name', 'common.phone': 'Phone', 'common.status': 'Status', 'common.type': 'Type', 'common.date': 'Date', 'common.notes': 'Notes',
     'common.total': 'Total', 'common.qty': 'Qty', 'common.price': 'Price', 'common.actions': 'Actions', 'common.email': 'Email', 'common.city': 'City',
     'common.active': 'Active', 'common.inactive': 'Inactive', 'common.demo': 'Demo — sample data stored in your browser', 'common.reset': 'Reset data',

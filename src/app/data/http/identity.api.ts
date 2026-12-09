@@ -1,6 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { AuditEntry, Me, OverrideState, Role, Session, User } from '../../domain/users/user';
 import { ApiClient } from './api-client';
+import { DocumentService } from './document.service';
 import { CursorPage } from './http-repository';
 import {
   AuditDto, CreatedUserDto, MeDto, PermissionCatalogDto, ResetPasswordDto, RoleDto, SessionDto, SignInDto, UserDto,
@@ -14,6 +15,7 @@ export interface AuditPage { items: AuditEntry[]; nextCursor: string | null; has
 /** Raw identity endpoints (docs/modules/01-identity.md) -> domain objects. Facades and AuthService call this; pages never do. */
 @Injectable({ providedIn: 'root' })
 export class IdentityApi {
+  private readonly docs = inject(DocumentService);
   private readonly api = inject(ApiClient);
 
   // ---- auth ----
@@ -77,4 +79,10 @@ export class IdentityApi {
     return { items: r.items.map(auditFromDto), nextCursor: r.nextCursor, hasMore: r.hasMore };
   }
   auditCsv(q: Omit<AuditQuery, 'after' | 'limit'>): Promise<string> { return this.api.getText('/audit/export', { ...q }); }
+  /** the styled Excel (`format=xlsx`) of the same audit filter (the server needs from + to); resolves the saved file name */
+  auditXlsx(q: Omit<AuditQuery, 'after' | 'limit'>): Promise<string> { return this.docs.download('/audit/export', { ...q, format: 'xlsx' }, 'audit-log.xlsx'); }
+  /** the styled Excel of the users list (`GET /users/export?format=xlsx`) with the screen's filters */
+  usersXlsx(f: { q?: string; roleId?: string; status?: string; department?: string } = {}): Promise<string> {
+    return this.docs.download('/users/export', { ...f, format: 'xlsx' }, 'users.xlsx');
+  }
 }

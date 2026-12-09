@@ -1,10 +1,11 @@
 import { Injectable, inject } from '@angular/core';
 import { Order, OrderDraft, OrderSort, OrderStatusKey, PaymentState } from '../../domain/orders/order';
 import { ApiClient, QueryParams } from './api-client';
+import { DocumentService } from './document.service';
 import { PagedList } from './http-repository';
 import { Paged } from '../server-pager';
 import {
-  OrderCounts, OrderCountsDto, OrderDto, OrderListDto, orderCountsFromDto, orderFromDto, orderStatusToApi, orderToBody, paymentBody,
+  InvoiceDto, OrderCounts, OrderCountsDto, OrderDto, OrderListDto, orderCountsFromDto, orderFromDto, orderStatusToApi, orderToBody, paymentBody,
 } from './orders.mapper';
 
 /** the list filters the endpoint (and the CSV export) understands; `status` uses the SPA keys (`in_progress`), mapped to `in-progress` on the wire */
@@ -26,6 +27,7 @@ const params = (f: OrderQuery): QueryParams => ({
 @Injectable({ providedIn: 'root' })
 export class OrdersApi {
   private readonly api = inject(ApiClient);
+  private readonly docs = inject(DocumentService);
 
   /**
    * ONE server page of orders (`GET /orders`): filters, sort and paging are the server's. The list rows carry the server's totals; `include` (items/payments) only when the
@@ -58,6 +60,26 @@ export class OrdersApi {
 
   /** CSV text (UTF-8 with BOM, the server's column set) of the orders that match the same filters/sort as the list */
   exportCsv(f: OrderQuery = {}): Promise<string> { return this.api.getText('/orders/export', params(f)); }
+
+  /** the same filters/sort as the list, as the styled Excel file (`format=xlsx`); resolves the saved file name */
+  exportXlsx(f: OrderQuery = {}): Promise<string> { return this.docs.download('/orders/export', { ...params(f), format: 'xlsx' }, 'orders.xlsx'); }
+
+  /**
+   * Issue the invoice (part 13): fixes the official number, once (an order that already has one answers the same number). `If-Match` = the order's version;
+   * the answer is `{invoiceNo, invoicedAt}` + the order's new ETag.
+   */
+  async issueInvoice(o: Order): Promise<{ invoiceNo: string; invoicedAt: string; version: string | null }> {
+    const r = await this.api.request<InvoiceDto>('POST', `/orders/${o.id}/invoice`, { ifMatch: o.version });
+    return { invoiceNo: r.body.invoiceNo, invoicedAt: r.body.invoicedAt, version: r.etag };
+  }
+  /** `GET /orders/{id}/invoice.pdf?lang=` (a proforma until the invoice is issued) */
+  invoicePdf(o: Order, lang: string): Promise<'opened' | 'downloaded'> {
+    return this.docs.openPdf(`/orders/${encodeURIComponent(o.id)}/invoice.pdf`, { lang }, `${o.invoiceNo ?? 'proforma-' + (o.no ?? o.id)}.pdf`);
+  }
+  /** `GET /orders/{id}/payments/{paymentId}/receipt.pdf?lang=` */
+  receiptPdf(o: Order, p: { id?: string; receiptNo?: string }, lang: string): Promise<'opened' | 'downloaded'> {
+    return this.docs.openPdf(`/orders/${encodeURIComponent(o.id)}/payments/${encodeURIComponent(p.id ?? '')}/receipt.pdf`, { lang }, `${p.receiptNo ?? 'receipt'}.pdf`);
+  }
 
   private async read(method: string, path: string, o: { body?: unknown; ifMatch?: string } = {}): Promise<Order> {
     const r = await this.api.request<OrderDto>(method, path, o);

@@ -1,5 +1,6 @@
 <div class="stack">
   <app-page-head [title]="'customers.title' | t" [sub]="'customers.sub' | t">
+    @if (http && can('customers.export')) { <app-export-menu [disabled]="!pager.total()" [busy]="exporting()" (picked)="exportAs($event)" /> }
     @if (can('customers.create')) { <button matButton="filled" type="button" (click)="form.set('new')"><mat-icon svgIcon="plus" />{{ 'customers.new' | t }}</button> }
   </app-page-head>
 

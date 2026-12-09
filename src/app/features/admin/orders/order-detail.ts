@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, ViewEncapsulation, computed, inject
 import { I18n } from '../../../core/i18n/i18n.service';
 import { Toast } from '../../../core/toast.service';
 import { ActivityFacade } from '../../../core/activity.facade';
+import { documentErrorText } from '../../../data/http/document.service';
 import { Alert, Confirm, FDatePipe, KwdPipe, MATERIAL_UI, Modal, Pill, TPipe } from '../../../shared/ui';
 import {
   Order, OrderItem, Payment, STAGES, checkPayment, orderDue, orderNo, orderPaid, orderTotal, paymentState, statusKey,
@@ -63,7 +64,9 @@ export class OrderDetail {
   protected readonly itemCols = ['product', 'color', 'qty', 'unit', 'line', 'view'];
   protected readonly paidOnDate = computed(() => dateOf(this.paidOn()));
   protected readonly error = signal<string | null>(null);
-  protected readonly printedAt = today();
+  /** the invoice PDF is being fetched / the id of the payment whose receipt is */
+  protected readonly pdfBusy = signal(false);
+  protected readonly receiptBusy = signal<string | null>(null);
   protected readonly view3d = signal<Door3dRequest | null>(null);
 
   /** open the 3D viewer for one order line (colour swatches limited to the product's colours) */
@@ -78,6 +81,9 @@ export class OrderDetail {
   protected hasProduct(it: OrderItem): boolean { return !!this.products.byId(it.productId); }
   /** Escape/overlay closes only the top modal while the 3D viewer is open */
   protected closeDetail(): void { if (!this.view3d()) this.closed.emit(); }
+
+  /** the invoice can be issued once: no number yet, order not cancelled, accounting.create */
+  protected canIssue(): boolean { return !this.order().invoiceNo && !this.cancelled() && this.can('accounting.create'); }
 
   protected isoOf = isoOfDate;
   protected val(e: Event): string { return (e.target as HTMLInputElement).value; }
@@ -141,5 +147,27 @@ export class OrderDetail {
     this.closed.emit();
   }
 
-  protected print(): void { window.print(); }
+  /** fixes the official invoice number (confirmed first: it cannot be undone), then the order shows it */
+  protected async issueInvoice(): Promise<void> {
+    const o = this.order();
+    if (!(await this.confirm.ask(this.i18n.t('orders.doc.issueConfirm', { no: this.no() })))) return;
+    let issued: Order | undefined;
+    if (!(await this.run(async () => { issued = await this.facade.issueInvoice(o); }))) return;
+    this.toast.show(this.i18n.t('orders.doc.issued', { no: issued?.invoiceNo ?? '' }));
+  }
+
+  /** the invoice (a proforma before it is issued) as a PDF in a new tab (the download when the browser blocks the tab) */
+  protected async openInvoice(): Promise<void> {
+    if (this.pdfBusy()) return;
+    this.pdfBusy.set(true);
+    try { await this.reportOpened(this.facade.invoicePdf(this.order())); } catch (e) { this.toast.show(documentErrorText(e, this.i18n), 4000); } finally { this.pdfBusy.set(false); }
+  }
+  protected async openReceipt(p: Payment): Promise<void> {
+    if (this.receiptBusy() !== null) return;
+    this.receiptBusy.set(p.id ?? '');
+    try { await this.reportOpened(this.facade.receiptPdf(this.order(), p)); } catch (e) { this.toast.show(documentErrorText(e, this.i18n), 4000); } finally { this.receiptBusy.set(null); }
+  }
+  private async reportOpened(opening: Promise<'opened' | 'downloaded'>): Promise<void> {
+    if ((await opening) === 'downloaded') this.toast.show(this.i18n.t('documents.popupBlocked'), 4000);
+  }
 }

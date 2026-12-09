@@ -4,7 +4,8 @@ import { Toast } from '../../../core/toast.service';
 import { PageEvent } from '@angular/material/paginator';
 import { Sort } from '@angular/material/sort';
 import { debounced } from '../../../data/server-pager';
-import { Alert, Confirm, Empty, KwdPipe, MATERIAL_UI, PageHead, Pill, TPipe } from '../../../shared/ui';
+import { DocumentService, documentErrorText } from '../../../data/http/document.service';
+import { Alert, Confirm, Empty, ExportFormat, ExportMenu, KwdPipe, MATERIAL_UI, PageHead, Pill, TPipe } from '../../../shared/ui';
 import { CUSTOMER_TYPES, Customer, CustomerType } from '../../../domain/customers/customer';
 import { CustomerStats, customerHasOrders, customerStats } from '../../../domain/orders/order';
 import { DATA_MODE } from '../../../data/data.config';
@@ -18,7 +19,7 @@ import { permChecker } from '../../../core/auth/can';
 
 @Component({
   selector: 'app-customers-page',
-  imports: [PageHead, TPipe, KwdPipe, Alert, Pill, Empty, CustomerForm, CustomerDetail, ...MATERIAL_UI],
+  imports: [PageHead, TPipe, KwdPipe, Alert, Pill, Empty, ExportMenu, CustomerForm, CustomerDetail, ...MATERIAL_UI],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './customers.page.html',
   styles: '.neg { color: var(--bad); } .toolbar .grow-field { flex: 1 1 14rem; min-inline-size: 0; } td .row { justify-content: flex-end; }',
@@ -31,6 +32,10 @@ export default class CustomersPage {
   protected readonly facade = inject(CustomersFacade);
   protected readonly orders = inject(OrdersFacade);
 
+  private readonly docs = inject(DocumentService);
+  /** the server exports (Excel / CSV) exist only over the API */
+  protected readonly http = DATA_MODE === 'http';
+  protected readonly exporting = signal(false);
   protected readonly types = CUSTOMER_TYPES;
   /** SERVER paged (http): the search text, type filter and sort live in the pager's query; every change refetches one page (page 1) */
   protected readonly pager = this.facade.pager;
@@ -89,5 +94,17 @@ export default class CustomersPage {
     }
     this.detailId.set(null);
     this.toast.show(this.i18n.t('common.deleted'));
+  }
+
+  /** the export menu: the server's file for the search + type filter on screen (customers.export) */
+  protected async exportAs(format: ExportFormat): Promise<void> {
+    if (this.exporting()) return;
+    this.exporting.set(true);
+    const f = { q: this.pager.query().q, type: this.pager.query().type };
+    try {
+      if (format === 'xlsx') await this.facade.exportXlsx(f);
+      else { const csv = await this.facade.exportCsv(f); this.docs.save(new Blob([csv.startsWith('﻿') ? csv : '﻿' + csv], { type: 'text/csv;charset=utf-8' }), 'customers.csv'); }
+      this.toast.show(this.i18n.t('documents.downloaded'));
+    } catch (e) { this.toast.show(documentErrorText(e, this.i18n), 4000); } finally { this.exporting.set(false); }
   }
 }

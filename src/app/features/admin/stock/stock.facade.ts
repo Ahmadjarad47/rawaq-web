@@ -82,6 +82,12 @@ export class StockFacade extends EntityStore<StockItem> {
     this.removeLocal(id);
   }
 
+  /** server Excel of the stock list; http only (resolves the saved file name) */
+  exportXlsx(f: StockQuery = {}): Promise<string> {
+    if (!this.api) throw new Error('exportXlsx is an http command');
+    return this.api.stockXlsx(f);
+  }
+
   /** server CSV of the stock list (UTF-8 BOM); http only */
   exportCsv(f: StockQuery = {}): Promise<string> {
     if (!this.api) throw new Error('exportCsv is an http command');

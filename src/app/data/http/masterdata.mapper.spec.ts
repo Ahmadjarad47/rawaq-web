@@ -4,7 +4,7 @@ import { DEFAULT_PLANNING } from '../../domain/planning/planning-settings';
 import { SiteProject } from '../../domain/site/site-content';
 import {
   BundleDto, LookupDto, SettingsDto, SiteProjectDto,
-  bundleFromDto, lookupFromDto, lookupFromPublic, lookupToBody, planningFromDto, planningToBody, settingsFromDto, siteProjectFromDto, siteProjectToBody,
+  bundleFromDto, companyFromDto, companyToBody, lookupFromDto, lookupFromPublic, lookupToBody, planningFromDto, planningToBody, settingsFromDto, siteProjectFromDto, siteProjectToBody,
 } from './masterdata.mapper';
 
 const lookupDto = (over: Partial<LookupDto> = {}): LookupDto => ({
@@ -123,6 +123,27 @@ describe('masterdata.mapper planning settings', () => {
   it('the PUT /settings/planning body is the plain planning object', () => {
     expect(planningToBody(DEFAULT_PLANNING)).toEqual({
       efficiencyPct: 100, setupMinutesPerOrder: 0, waitHours: 0, reworkPct: 0, deliveryDays: 1, bigOrderDoors: 30, bigOrderDeliveryDays: 2, minLeadDays: 0, defaultSupplierLeadDays: 5,
+    });
+  });
+});
+
+describe('masterdata.mapper company settings (part 13)', () => {
+  const sizes = { minW: 60, maxW: 120, minH: 180, maxH: 260 };
+  const contact = { phone: '+965 1', whatsapp: '9651', email: 'a@b.co' };
+  const production = { workingDays: [0, 1, 2], hoursPerDay: 8 };
+  const company = { nameAr: 'رواق للأبواب', nameEn: 'Rawaq Doors', addressAr: 'الري', addressEn: 'Rai', crNo: '412563', noteAr: null, noteEn: 'Thank you' };
+  it('reads the company section onto the settings document; null optional fields become empty text', () => {
+    const s = settingsFromDto({ sizes, presets: [], contact, production, company, version: 9 });
+    expect(s.company).toEqual({ nameAr: 'رواق للأبواب', nameEn: 'Rawaq Doors', addressAr: 'الري', addressEn: 'Rai', crNo: '412563', noteAr: '', noteEn: 'Thank you' });
+    expect(s.version).toBe('9');
+  });
+  it('an older API without company leaves it out; a partial one fills the defaults', () => {
+    expect('company' in settingsFromDto({ sizes, presets: [], contact, production })).toBe(false);
+    expect(companyFromDto({ nameEn: 'X Co' })).toEqual({ nameAr: 'رواق للأبواب', nameEn: 'X Co', addressAr: 'الكويت', addressEn: 'Kuwait', crNo: '', noteAr: '', noteEn: '' });
+  });
+  it('the PUT /settings/company body trims the text and sends empty optional fields as null', () => {
+    expect(companyToBody({ nameAr: ' رواق ', nameEn: 'Rawaq ', addressAr: 'الكويت', addressEn: '', crNo: ' ', noteAr: '', noteEn: ' شروط ' })).toEqual({
+      nameAr: 'رواق', nameEn: 'Rawaq', addressAr: 'الكويت', addressEn: '', crNo: null, noteAr: null, noteEn: 'شروط',
     });
   });
 });

@@ -1,18 +1,26 @@
-app-order-detail .sec { margin-block-end: .6rem; }
-app-order-detail .step { cursor: pointer; }
-app-order-detail .step:disabled { opacity: .55; cursor: not-allowed; }
-app-order-detail .pay-row { display: flex; justify-content: space-between; align-items: center; gap: .6rem; }
-app-order-detail .pay-form { display: grid; gap: .8rem; margin-block-start: 1rem; }
-app-order-detail .totals { grid-template-columns: 1fr max-content; }
-app-order-detail .print-sheet { display: none; }
+.rq-od .sec { margin-block-end: .6rem; }
+.rq-od .step { cursor: pointer; }
+.rq-od .step:disabled { opacity: .55; cursor: not-allowed; }
+.rq-od .pay-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .25rem .6rem; }
+.rq-od .pay-info { display: grid; gap: .1rem; min-inline-size: 0; flex: 1 1 11rem; }
+.rq-od .pay-info .rct { color: var(--mut); letter-spacing: .02em; }
+/* Angular drops the space between <b> and <small>: the gap keeps "400.800 د.ك" and "تحويل · …" apart */
+.rq-od .pay-info > span:first-child { display: flex; flex-wrap: wrap; align-items: baseline; gap: .1rem .5rem; }
+.rq-od .pay-acts { display: inline-flex; align-items: center; gap: .1rem; margin-inline-start: auto; }
+.rq-od .rct-btn { color: var(--ink2); }
+.rq-od .doc-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem 1rem; padding: .8rem 1rem; border: 1px solid var(--line); border-radius: var(--r); background: var(--card); }
+.rq-od .doc-id { display: flex; align-items: center; gap: .75rem; min-inline-size: 0; }
+.rq-od .doc-ico { display: grid; place-items: center; inline-size: 2.5rem; block-size: 2.5rem; flex: none; border-radius: 10px; background: var(--dark); color: var(--on-dark); }
+.rq-od .doc-txt { display: grid; gap: .05rem; min-inline-size: 0; line-height: 1.35; }
+.rq-od .doc-txt small { color: var(--mut); }
+.rq-od .doc-txt b { font-family: var(--fh); font-size: 1rem; overflow-wrap: anywhere; }
+.rq-od .doc-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+.rq-od .spin { inline-size: 1rem; block-size: 1rem; border-radius: 50%; border: 2px solid currentColor; border-inline-end-color: transparent; animation: rq-spin .7s linear infinite; flex: none; margin-inline-end: .5rem; }
+.rq-od .rct-btn .spin { margin: 0; }
+@keyframes rq-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .rq-od .spin { animation-duration: 2s; } }
+@media (max-width: 520px) { .rq-od .doc-actions { inline-size: 100%; } .rq-od .doc-actions > button { flex: 1 1 auto; } }
 
-@media print {
-  body * { visibility: hidden; }
-  app-order-detail .print-sheet, app-order-detail .print-sheet * { visibility: visible; }
-  app-order-detail app-modal, app-order-detail .modal-body { position: static; background: none; padding: 0; overflow: visible; display: block; max-block-size: none; }
-  app-order-detail .modal { box-shadow: none; padding: 0; inline-size: 100%; }
-  app-order-detail .print-sheet { display: block; position: absolute; inset-block-start: 0; inset-inline: 0; color: CanvasText; background: Canvas; padding: 1rem; }
-  app-order-detail .print-sheet table { inline-size: 100%; border-collapse: collapse; margin-block: 1rem; }
-  app-order-detail .print-sheet th, app-order-detail .print-sheet td { border: 1px solid GrayText; padding: .4rem .6rem; }
-}
-app-order-detail .d3 { white-space: nowrap; }
+.rq-od .pay-form { display: grid; gap: .8rem; margin-block-start: 1rem; }
+.rq-od .totals { grid-template-columns: 1fr max-content; }
+.rq-od .d3 { white-space: nowrap; }

@@ -188,6 +188,32 @@ describe('OrdersFacade over the API', () => {
     expect((await re).status).toBe('in_progress');
   });
 
+  it('issueInvoice POSTs /invoice with If-Match, keeps the number and re-reads the order (fresh version)', async () => {
+    const o = seed();
+    const p = facade.issueInvoice(o);
+    const req = await nextRequest(ctrl, (r) => r.method === 'POST' && r.url === '/api/v1/orders/o1/invoice');
+    expect(req.request.headers.get('If-Match')).toBe('"7"');
+    req.flush({ invoiceNo: 'INV-2026-00012', invoicedAt: '2026-12-08T08:00:00Z' }, { headers: { ETag: '"8"' } });
+    (await nextRequest(ctrl, (r) => r.method === 'GET' && r.url === '/api/v1/orders/o1')).flush(
+      detail({ invoiceNo: 'INV-2026-00012', invoicedAt: '2026-12-08T08:00:00Z', version: 8 }), { headers: { ETag: '"8"' } });
+    expect(await p).toMatchObject({ invoiceNo: 'INV-2026-00012', invoicedAt: '2026-12-08T08:00:00Z', version: '8' });
+    expect(facade.byId('o1')).toMatchObject({ invoiceNo: 'INV-2026-00012', version: '8' });
+  });
+
+  it('issueInvoice on a cancelled order rejects with the API error and leaves the order without a number', async () => {
+    const o = seed();
+    const p = facade.issueInvoice(o).catch((e: unknown) => e);
+    const req = await nextRequest(ctrl, (r) => r.method === 'POST' && r.url === '/api/v1/orders/o1/invoice');
+    req.flush({ code: 'Order.Cancelled', title: 'x', detail: 'الطلب ملغى' }, { status: 409, statusText: 'Conflict' });
+    // a 409 means our rows are stale: the facade re-reads them before rejecting
+    for (let i = 0; i < 8; i++) {
+      for (const r of ctrl.match(() => true)) r.flush(r.request.url.endsWith('/counts') ? countsBody : { items: [], page: 1, pageSize: 10, total: 0 });
+      await new Promise((r) => setTimeout(r));
+    }
+    expect(await p).toMatchObject({ status: 409, code: 'Order.Cancelled' });
+    expect(facade.byId('o1')?.invoiceNo).toBeUndefined();
+  });
+
   it('addPayment POSTs the payment (paidOn/method) and keeps the server payment ids; removePayment DELETEs by id', async () => {
     const o = seed();
     const p = facade.addPayment(o, { amount: 50, date: '2026-12-07', method: 'cash' });

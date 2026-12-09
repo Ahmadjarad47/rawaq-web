@@ -64,6 +64,21 @@ describe('orders mapper', () => {
     ]);
   });
 
+  it('part 13: the invoice number/date and each payment receipt number come through; absent/null stay out', () => {
+    const o = orderFromDto(detail({ invoiceNo: 'INV-2026-00012', invoicedAt: '2026-12-08T08:30:00Z', payments: [
+      { id: 'p1', amount: 100, paidOn: '2026-11-25', method: 'knet', receiptNo: 'RCT-2026-00031' },
+      { id: 'p2', amount: 5, paidOn: '2026-11-26', method: 'cash', receiptNo: null },
+    ] }));
+    expect(o.invoiceNo).toBe('INV-2026-00012');
+    expect(o.invoicedAt).toBe('2026-12-08T08:30:00Z');
+    expect(o.payments[0].receiptNo).toBe('RCT-2026-00031');
+    expect('receiptNo' in o.payments[1]).toBe(false);
+    const plain = orderFromDto(detail({ invoiceNo: null, invoicedAt: null }));
+    expect('invoiceNo' in plain).toBe(false);
+    expect('invoicedAt' in plain).toBe(false);
+    expect('invoiceNo' in orderFromDto(listRow())).toBe(false);
+  });
+
   it('payment body: paidOn, method default and a trimmed note', () => {
     expect(paymentBody({ amount: 120, date: '2026-12-07', method: 'knet', note: ' دفعة ' })).toEqual({ amount: 120, paidOn: '2026-12-07', method: 'knet', note: 'دفعة' });
     expect(paymentBody({ amount: 5, date: '2026-12-07' })).toEqual({ amount: 5, paidOn: '2026-12-07', method: 'cash', note: null });

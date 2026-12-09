@@ -1,6 +1,6 @@
 <div class="stack no-print">
   <app-page-head [title]="'orders.title' | t" [sub]="'orders.sub' | t">
-    @if (can('orders.export')) { <button matButton="outlined" type="button" (click)="exportCsv()" [disabled]="!pager.total() || exporting()">{{ 'orders.export' | t }}</button> }
+    @if (can('orders.export')) { <app-export-menu [disabled]="!pager.total()" [busy]="exporting()" (picked)="exportAs($event)" /> }
     @if (can('orders.create')) { <button matButton="filled" type="button" (click)="creating.set(true)"><mat-icon svgIcon="plus" />{{ 'orders.new' | t }}</button> }
   </app-page-head>
 

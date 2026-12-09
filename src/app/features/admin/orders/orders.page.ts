@@ -2,7 +2,8 @@ import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, injec
 import { Router } from '@angular/router';
 import { I18n } from '../../../core/i18n/i18n.service';
 import { Toast } from '../../../core/toast.service';
-import { Empty, KwdPipe, MATERIAL_UI, PageHead, Pill, TPipe } from '../../../shared/ui';
+import { documentErrorText } from '../../../data/http/document.service';
+import { Empty, ExportFormat, ExportMenu, KwdPipe, MATERIAL_UI, PageHead, Pill, TPipe } from '../../../shared/ui';
 import { PageEvent } from '@angular/material/paginator';
 import { Sort } from '@angular/material/sort';
 import { debounced } from '../../../data/server-pager';
@@ -22,7 +23,7 @@ import { permChecker } from '../../../core/auth/can';
 
 @Component({
   selector: 'app-orders-page',
-  imports: [PageHead, TPipe, KwdPipe, FDatePipe, Pill, Empty, OrderForm, OrderDetail, ...MATERIAL_UI],
+  imports: [PageHead, TPipe, KwdPipe, FDatePipe, Pill, Empty, ExportMenu, OrderForm, OrderDetail, ...MATERIAL_UI],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './orders.page.html',
   styleUrl: './orders.page.scss',
@@ -122,8 +123,21 @@ export default class OrdersPage {
     this.openId.set(null); this.editing.set(this.facade.byId(o.id) ?? o);
   }
 
+  /** the export menu: Excel (server styled file; the demo has none) or CSV */
+  protected async exportAs(format: ExportFormat): Promise<void> {
+    if (format === 'xlsx') await this.exportXlsx(); else await this.exportCsv();
+  }
+  /** http: the server's styled Excel for the same filters/sort (orders.export permission) */
+  private async exportXlsx(): Promise<void> {
+    if (this.exporting()) return;
+    this.exporting.set(true);
+    try {
+      await this.facade.exportXlsx({ status: this.tab(), pay: this.pay(), q: this.pager.query().q, sort: this.sort() });
+      this.toast.show(this.i18n.t('documents.downloaded'));
+    } catch (e) { this.toast.show(documentErrorText(e, this.i18n), 4000); } finally { this.exporting.set(false); }
+  }
   /** http: the server's CSV for the same filters/sort (orders.export permission); mock: built from the visible rows */
-  protected async exportCsv(): Promise<void> {
+  private async exportCsv(): Promise<void> {
     if (this.exporting()) return;
     this.exporting.set(true);
     try {

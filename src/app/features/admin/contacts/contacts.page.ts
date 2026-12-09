@@ -5,7 +5,8 @@ import { DATA_MODE } from '../../../data/data.config';
 import { CrmApi } from '../../../data/http/crm.api';
 import { CRM_ERR_MESSAGES, crmErrorText } from '../../../data/http/crm.errors';
 import { Contact } from '../../../domain/contacts/contact';
-import { Confirm, Empty, MATERIAL_UI, PageHead, TPipe } from '../../../shared/ui';
+import { DocumentsUnavailableError, documentErrorText } from '../../../data/http/document.service';
+import { Confirm, Empty, ExportFormat, ExportMenu, MATERIAL_UI, PageHead, TPipe } from '../../../shared/ui';
 import { ContactForm } from './contact-form';
 import { ContactsFacade } from './contacts.facade';
 import { MESSAGES } from './contacts.i18n';
@@ -14,7 +15,7 @@ import { permChecker } from '../../../core/auth/can';
 
 @Component({
   selector: 'app-contacts-page',
-  imports: [...MATERIAL_UI, PageHead, Empty, TPipe, ContactForm],
+  imports: [...MATERIAL_UI, PageHead, Empty, ExportMenu, TPipe, ContactForm],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './contacts.page.html',
   styleUrl: './contacts.page.scss',
@@ -58,7 +59,16 @@ export default class Page {
     try { await this.facade.remove(c.id); } catch (e) { this.toast.show(crmErrorText(e, this.i18n)); return; }
     this.toast.show(this.i18n.t('common.deleted'));
   }
-  protected async exportCsv(): Promise<void> {
+  /** the export menu: the server's styled Excel (the demo has none) or the CSV */
+  protected async exportAs(format: ExportFormat): Promise<void> {
+    if (format === 'csv') { await this.exportCsv(); return; }
+    try {
+      if (!this.crm) throw new DocumentsUnavailableError();
+      await this.crm.contactsXlsx(this.q().trim() || undefined);
+      this.toast.show(this.i18n.t('contacts.exported'));
+    } catch (e) { this.toast.show(documentErrorText(e, this.i18n), 4000); }
+  }
+  private async exportCsv(): Promise<void> {
     const header = ['common.name', 'common.phone', 'contacts.role', 'contacts.company', 'common.notes'].map((k) => this.i18n.t(k));
     let csv: string;
     try { csv = this.crm ? await this.crm.contactsCsv(this.q().trim() || undefined) : contactsCsv(this.list(), header); } catch (e) { this.toast.show(crmErrorText(e, this.i18n)); return; }

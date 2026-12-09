@@ -9,6 +9,7 @@ import { STOCK_CATEGORIES } from '../stock/stock';
 import { ALL_ITEMS, ChecklistItem, DEFECT_CATEGORIES, applyChecklist } from '../quality/quality';
 import { Accessory, AccessoryKind, DEFAULT_ACCESSORIES, DEFAULT_SIZE_LIMITS, DEFAULT_SIZE_PRESETS, SizeLimits, SizePreset, applyAccessories, applySizeSettings } from '../quotes/pricing';
 import { ContactInfo, DEFAULT_CONTACT, DEFAULT_PROJECTS, SiteProject, SiteSector, applySiteContent } from '../site/site-content';
+import { CompanyInfo, DEFAULT_COMPANY } from '../company/company';
 import { PlanningSettings } from '../planning/planning-settings';
 
 export const LOOKUP_KINDS = [
@@ -54,6 +55,8 @@ export interface AppSettings {
   production?: { workingDays: number[]; hoursPerDay: number };
   /** ETA planning rules (efficiency, set-up, rework, delivery …); absent = engine defaults */
   planning?: PlanningSettings;
+  /** company details on the invoice / receipt / Excel header (part 13); absent = the defaults */
+  company?: CompanyInfo;
   /** HTTP only: server version (ETag) of the settings document */
   version?: string;
 }
@@ -116,7 +119,7 @@ export const seedLookups = (): LookupItem[] => [
 ];
 
 export const seedSettings = (): AppSettings[] => [
-  { id: 'main', sizes: { ...DEFAULT_SIZE_LIMITS }, presets: DEFAULT_SIZE_PRESETS.map((p) => ({ ...p })), contact: { ...DEFAULT_CONTACT } },
+  { id: 'main', sizes: { ...DEFAULT_SIZE_LIMITS }, presets: DEFAULT_SIZE_PRESETS.map((p) => ({ ...p })), contact: { ...DEFAULT_CONTACT }, company: { ...DEFAULT_COMPANY } },
 ];
 export const seedProjects = (): SiteProject[] => DEFAULT_PROJECTS.map((p) => ({ ...p, active: true }));
 

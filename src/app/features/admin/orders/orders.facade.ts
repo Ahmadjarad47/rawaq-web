@@ -4,6 +4,7 @@ import { DATA_MODE } from '../../../data/data.config';
 import { ORDERS } from '../../../data/ports/tokens';
 import { EntityStore } from '../../../data/entity-store';
 import { ApiError } from '../../../data/http/api-client';
+import { DocumentsUnavailableError } from '../../../data/http/document.service';
 import { Paged, ServerPager } from '../../../data/server-pager';
 import { CustomersFacade } from '../customers/customers.facade';
 import { CRM_ERR_MESSAGES } from '../../../data/http/crm.errors';
@@ -189,9 +190,45 @@ export class OrdersFacade extends EntityStore<Order> {
   }
   async addPayment(o: Order, p: NewPayment): Promise<Order> {
     const api = this.api;
-    if (!api) return this.mockSave(addPayment(o, p as Payment));
+    if (!api) return this.mockSave(addPayment(o, { ...p, receiptNo: this.nextNo('RCT', this.items().flatMap((x) => x.payments.map((y) => y.receiptNo))) } as Payment));
     return this.command(() => api.addPayment(o, p));
   }
+  /**
+   * Issue the invoice: fixes the official number (idempotent on the server). http: `POST /orders/{id}/invoice` with If-Match, then the order is read again (fresh version);
+   * mock: a fake `INV-YYYY-NNNNN` stored with the order.
+   */
+  async issueInvoice(o: Order): Promise<Order> {
+    const api = this.api;
+    if (!api) {
+      await this.load();
+      return this.mockSave({ ...o, invoiceNo: this.nextNo('INV', this.items().map((x) => x.invoiceNo)), invoicedAt: new Date().toISOString() });
+    }
+    let r: { invoiceNo: string; invoicedAt: string; version: string | null };
+    try { r = await api.issueInvoice(o); } catch (e) { await this.recover(e); throw e; }
+    this.upsertLocal({ ...o, invoiceNo: r.invoiceNo, invoicedAt: r.invoicedAt, version: r.version ?? o.version });
+    await this.openDetail(o.id).catch(() => undefined);
+    this.pageChanged();
+    return this.byId(o.id) ?? o;
+  }
+  /** mock numbering: `PREFIX-YYYY-NNNNN`, one more than the highest number of this year already stored */
+  private nextNo(prefix: 'INV' | 'RCT', existing: Array<string | undefined>): string {
+    const year = new Date().getFullYear();
+    const re = new RegExp(`^${prefix}-${year}-([0-9]+)$`);
+    const max = existing.reduce((m, n) => Math.max(m, Number(re.exec(n ?? '')?.[1] ?? 0)), 0);
+    return `${prefix}-${year}-${String(max + 1).padStart(5, '0')}`;
+  }
+
+  /** http: the invoice (a proforma before it is issued) as a PDF in a new tab; the demo has no server */
+  invoicePdf(o: Order): Promise<'opened' | 'downloaded'> {
+    if (!this.api) throw new DocumentsUnavailableError();
+    return this.api.invoicePdf(o, this.i18n.lang());
+  }
+  /** http: one payment's receipt PDF in a new tab */
+  receiptPdf(o: Order, p: Payment): Promise<'opened' | 'downloaded'> {
+    if (!this.api) throw new DocumentsUnavailableError();
+    return this.api.receiptPdf(o, p, this.i18n.lang());
+  }
+
   /** by the payment's server id (http) or identity (mock) */
   async removePayment(o: Order, p: Payment): Promise<Order> {
     const api = this.api;
@@ -224,6 +261,12 @@ export class OrdersFacade extends EntityStore<Order> {
   exportCsv(f: OrderQuery): Promise<string> {
     if (!this.api) throw new Error('exportCsv is an http command');
     return this.api.exportCsv(f);
+  }
+
+  /** server Excel of the orders that match the filters/sort (http); resolves the saved file name */
+  exportXlsx(f: OrderQuery): Promise<string> {
+    if (!this.api) throw new DocumentsUnavailableError();
+    return this.api.exportXlsx(f);
   }
 
   /** runs a write, stores the order it answers with and refreshes the counters; a stale/conflicting write re-reads the list */
