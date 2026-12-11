@@ -16,8 +16,9 @@ export const LOOKUP_PAGES: Record<string, LookupPageConfig> = {
   sectors: { kind: 'sector', fields: ['icon', 'desc'], icon: 'site' },
 };
 
-export const SETUP_ROUTES: { slug: string; page: 'lookup' | 'sizes' | 'projects' | 'contact' | 'planning' | 'company' | 'backups' }[] = [
+export const SETUP_ROUTES: { slug: string; page: 'lookup' | 'sizes' | 'projects' | 'contact' | 'planning' | 'company' | 'messaging' | 'templates' | 'backups' }[] = [
   ...Object.keys(LOOKUP_PAGES).map((slug) => ({ slug, page: 'lookup' as const })),
   { slug: 'sizes', page: 'sizes' }, { slug: 'projects', page: 'projects' }, { slug: 'contact', page: 'contact' },
-  { slug: 'planning', page: 'planning' }, { slug: 'company', page: 'company' }, { slug: 'backups', page: 'backups' },
+  { slug: 'planning', page: 'planning' }, { slug: 'company', page: 'company' },
+  { slug: 'messaging', page: 'messaging' }, { slug: 'templates', page: 'templates' }, { slug: 'backups', page: 'backups' },
 ];

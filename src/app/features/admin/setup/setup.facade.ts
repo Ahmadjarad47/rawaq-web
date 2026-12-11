@@ -7,6 +7,7 @@ import { LookupUsage, MasterDataApi } from '../../../data/http/masterdata.api';
 import { LOOKUPS, SETTINGS, SITE_PROJECTS } from '../../../data/ports/lookups.tokens';
 import { I18n } from '../../../core/i18n/i18n.service';
 import { AppSettings, LookupItem, LookupKind, applyLookups, applySettings, lookupLabels, ofKind } from '../../../domain/lookups/lookup';
+import { DEFAULT_MESSAGING, MessagingSettings } from '../../../domain/messaging/messaging';
 import { CompanyInfo } from '../../../domain/company/company';
 import { PlanningSettings } from '../../../domain/planning/planning-settings';
 import { SizeLimits, SizePreset } from '../../../domain/quotes/pricing';
@@ -127,6 +128,13 @@ export class SettingsFacade extends EntityStore<AppSettings> {
     const api = this.api;
     if (!api) { await this.save({ ...cur, company }); return; }
     this.upsertLocal(await reloadOnStale(() => api.saveCompany(cur, company), () => this.refreshAdmin()));
+  }
+  async saveMessaging(messaging: Pick<MessagingSettings, 'dailyTasksHour' | 'digestEnabled' | 'digestEmail' | 'customerMessageLang'>): Promise<void> {
+    const cur = this.main();
+    if (!cur) return;
+    const api = this.api;
+    if (!api) { await this.save({ ...cur, messaging: { ...DEFAULT_MESSAGING, ...cur.messaging, ...messaging } }); return; }
+    this.upsertLocal(await reloadOnStale(() => api.saveMessaging(cur, messaging), () => this.refreshAdmin()));
   }
   async savePlanning(planning: PlanningSettings): Promise<void> {
     const cur = this.main();

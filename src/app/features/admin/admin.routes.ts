@@ -9,6 +9,7 @@ import { Toast } from '../../core/toast.service';
 import { Confirm } from '../../shared/ui/confirm';
 import { LiveEvents } from '../../core/live-events.service';
 import { provideLiveHandlers } from './live-topics';
+import { SendMessageService } from './messages/send-message';
 
 /** Each module is a lazy default-exported page component at features/admin/<path>/<path>.page.ts */
 const pages: Record<string, () => Promise<unknown>> = {
@@ -28,6 +29,7 @@ const pages: Record<string, () => Promise<unknown>> = {
   delivery: () => import('./delivery/delivery.page'),
   accounting: () => import('./accounting/accounting.page'),
   assistant: () => import('./assistant/assistant.page'),
+  messages: () => import('./messages/messages.page'),
   users: () => import('./users/users.page'),
 };
 
@@ -39,6 +41,8 @@ const setupPages: Record<string, () => Promise<unknown>> = {
   planning: () => import('./setup/planning.page'),
   company: () => import('./setup/company.page'),
   backups: () => import('./setup/backups.page'),
+  messaging: () => import('./setup/messaging.page'),
+  templates: () => import('./setup/templates.page'),
 };
 
 /** Material services (Overlay, MatDialog, snack bar, Directionality, date adapter) live in this route injector, so the public site never loads them */
@@ -61,5 +65,5 @@ const ADMIN_ROOT: Routes = [
 ];
 
 export const ADMIN_ROUTES: Routes = [
-  { path: '', providers: [provideAdminMaterial(), Toast, Confirm, provideLiveHandlers(), LiveEvents], canActivate: [materialStylesGuard], children: ADMIN_ROOT },
+  { path: '', providers: [provideAdminMaterial(), Toast, Confirm, SendMessageService, provideLiveHandlers(), LiveEvents], canActivate: [materialStylesGuard], children: ADMIN_ROOT },
 ];

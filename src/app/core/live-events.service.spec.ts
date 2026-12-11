@@ -27,7 +27,7 @@ describe('LiveEvents', () => {
   const auth = { isLoggedIn: loggedIn, mustChangePassword: signal(false), currentSessionId: sessionId, expireSession: vi.fn() };
   const post = vi.fn();
   const navigate = vi.fn();
-  const handlers = { topics: { orders: vi.fn(), quotes: vi.fn(), lookups: vi.fn() }, activity: vi.fn(), reset: vi.fn() } satisfies LiveHandlers;
+  const handlers = { topics: { orders: vi.fn(), quotes: vi.fn(), lookups: vi.fn() }, activity: vi.fn(), notification: vi.fn(), reset: vi.fn() } satisfies LiveHandlers;
   let live: LiveEvents;
   let tickets = 0;
 
@@ -42,7 +42,7 @@ describe('LiveEvents', () => {
     tickets = 0;
     loggedIn.set(true); sessionId.set('s-me');
     auth.expireSession.mockReset(); navigate.mockReset(); post.mockReset();
-    Object.values(handlers.topics).forEach((f) => f.mockReset()); handlers.activity.mockReset(); handlers.reset.mockReset();
+    Object.values(handlers.topics).forEach((f) => f.mockReset()); handlers.activity.mockReset(); handlers.notification.mockReset(); handlers.reset.mockReset();
     post.mockImplementation(async () => ({ ticket: 't' + ++tickets }));
     TestBed.configureTestingModule({
       providers: [
@@ -221,5 +221,18 @@ describe('LiveEvents', () => {
     live.stop();
     await vi.advanceTimersByTimeAsync(1000);
     expect(handlers.topics.orders).not.toHaveBeenCalled();
+  });
+
+  it('notification frames are batched into one handler call (id kept as a string, eventId and data passed through)', async () => {
+    live.start();
+    await settle();
+    last().emit('notification', { eventId: 'e1', topic: 'notifications', id: 'n1', action: 'created', data: { id: 'n1', severity: 'warn' } });
+    last().emit('notification', { eventId: 'e2', topic: 'notifications', id: 'n2', action: 'created', data: { id: 'n2', severity: 'info' } });
+    await vi.advanceTimersByTimeAsync(300);
+    expect(handlers.notification).toHaveBeenCalledTimes(1);
+    const events = handlers.notification.mock.calls[0][0] as Array<{ id: string; eventId: string; data: { severity: string } }>;
+    expect(events.map((e) => e.id)).toEqual(['n1', 'n2']);
+    expect(events[0].eventId).toBe('e1');
+    expect(events[0].data.severity).toBe('warn');
   });
 });

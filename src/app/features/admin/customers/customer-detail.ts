@@ -5,6 +5,9 @@ import { Customer } from '../../../domain/customers/customer';
 import { Order, customerStats, orderDue, orderNo, orderTotal, paymentState, statusKey } from '../../../domain/orders/order';
 import { OrdersFacade } from '../orders/orders.facade';
 import { PAY_KIND, STATUS_KIND } from '../orders/order-ui';
+import { DATA_MODE } from '../../../data/data.config';
+import { I18n } from '../../../core/i18n/i18n.service';
+import { SendMessageService } from '../messages/send-message';
 import { permChecker } from '../../../core/auth/can';
 
 @Component({
@@ -53,6 +56,7 @@ import { permChecker } from '../../../core/auth/can';
       <ng-container foot>
         @if (can('customers.delete')) { <button matButton="outlined" class="danger" type="button" (click)="remove.emit()">{{ 'common.delete' | t }}</button> }
         <span class="grow"></span>
+        @if (http && can('customers.edit') && customer().phone) { <button matButton="outlined" type="button" (click)="whatsapp()"><mat-icon svgIcon="message" />{{ 'send.action' | t }}</button> }
         @if (can('customers.edit')) { <button matButton="outlined" type="button" (click)="edit.emit()">{{ 'common.edit' | t }}</button> }
         <button matButton="filled" type="button" (click)="closed.emit()">{{ 'common.close' | t }}</button>
       </ng-container>
@@ -79,11 +83,22 @@ export class CustomerDetail {
       untracked(() => { void this.orders.forCustomer(id).then((r) => { if (this.customer().id === id) this.mine.set(r); }, () => this.mine.set([])); });
     });
   }
+  private readonly sendMessage = inject(SendMessageService);
+  private readonly i18n = inject(I18n);
+  /** the messages API exists only over http */
+  protected readonly http = DATA_MODE === 'http';
   protected no = orderNo;
   protected total = orderTotal;
   protected due = orderDue;
   protected pay = paymentState;
   protected key = (o: Parameters<typeof statusKey>[0]) => statusKey(o);
 
+  /** a free-text WhatsApp message through the `general` template (the server fills the company name) */
+  protected async whatsapp(): Promise<void> {
+    const c = this.customer();
+    await this.sendMessage.open({
+      templateCode: 'general', customerId: c.id, recipientLabel: c.name, textVar: 'text', vars: { customerName: c.name }, subjectType: 'customer', subjectId: c.id,
+    });
+  }
   protected open(id: string): void { this.router.navigate(['/admin/orders'], { queryParams: { open: id } }); }
 }

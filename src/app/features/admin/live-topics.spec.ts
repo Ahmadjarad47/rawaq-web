@@ -15,6 +15,8 @@ import { OrdersFacade } from './orders/orders.facade';
 import { ProductionFacade } from './production/production.facade';
 import { QualityFacade } from './quality/quality.facade';
 import { StockFacade } from './stock/stock.facade';
+import { MessagesFacade, TemplatesFacade } from './messages/messages.facade';
+import { NotificationsFacade } from './shell/notifications.facade';
 
 /** every facade is a stub: the test only checks which one a topic re-reads, and that nothing unloaded is fetched */
 const setup = (loaded: Record<string, boolean>) => {
@@ -26,17 +28,20 @@ const setup = (loaded: Record<string, boolean>) => {
   const delivery = mk('delivery', { refreshLoaded: vi.fn(async () => undefined), refreshKpis: vi.fn(async () => undefined) });
   const dash = { trigger: vi.fn(async () => undefined) };
   const quotes = mk('quotes', { load: vi.fn(async () => undefined), byId: () => undefined });
+  const messages = mk('messages');
+  const templates = mk('templates');
+  const notifications = { receive: vi.fn((frames: Array<{ id: string }>) => frames.map((f) => ({ id: f.id, title: { ar: 'ع' + f.id, en: 'E' + f.id } }))), loadList: vi.fn(async () => undefined) };
   const activity = { prependLive: vi.fn(), loaded: () => true, refresh: vi.fn() };
   const toast = { show: vi.fn() };
   const quotesApi = { detail: vi.fn(async (id: string) => ({ no: 'Q-' + id })) };
   const crm = { activity: vi.fn(async (id: string) => ({ id, at: 0, kind: 'k', text: 't' })) };
   const map = new Map<unknown, unknown>([
     [OrdersFacade, orders], [StockFacade, stock], [ProductionFacade, production], [QualityFacade, quality], [DeliveryFacade, delivery],
-    [DashboardRefresh, dash], [CostFacade, mk('cost')], [CustomersFacade, mk('customers')], [QuotesFacade, quotes], [ActivityFacade, activity], [Toast, toast], [QuotesApi, quotesApi], [CrmApi, crm],
-    [I18n, { t: (k: string, p?: Record<string, string>) => k + ':' + p?.['no'] }],
+    [DashboardRefresh, dash], [CostFacade, mk('cost')], [CustomersFacade, mk('customers')], [QuotesFacade, quotes], [ActivityFacade, activity], [MessagesFacade, messages], [TemplatesFacade, templates], [NotificationsFacade, notifications], [Toast, toast], [QuotesApi, quotesApi], [CrmApi, crm],
+    [I18n, { t: (k: string, p?: Record<string, string>) => k + ':' + p?.['no'], pick: (ar: string) => ar }],
   ]);
   const injector = { get: (t: unknown) => { if (!map.has(t)) throw new Error('unmapped ' + String((t as { name: string }).name)); return map.get(t); } } as unknown as Injector;
-  return { h: buildLiveHandlers(injector), orders, stock, production, quality, delivery, dash, quotes, activity, toast, quotesApi, crm };
+  return { messages, templates, notifications, h: buildLiveHandlers(injector), orders, stock, production, quality, delivery, dash, quotes, activity, toast, quotesApi, crm };
 };
 const ev = (topic: string, id: string, action: 'created' | 'updated' | 'deleted' = 'updated') => ({ topic, id, action });
 
@@ -129,5 +134,25 @@ describe('live topic -> facade mapping', () => {
     const topics = ['users', 'roles', 'sessions', 'lookups', 'settings', 'site-projects', 'products', 'cost-profiles', 'boms', 'customers', 'contacts', 'quotes', 'orders',
       'stock', 'stock-moves', 'vouchers', 'purchase-orders', 'stations', 'inspections', 'teams', 'jobs'];
     expect(topics.filter((t) => !h.topics[t])).toEqual([]);
+  });
+
+  it('messages and message-templates re-read their facade only when a screen loaded it', async () => {
+    const s = setup({});
+    await s.h.topics['messages']([ev('messages', 'm1')]);
+    await s.h.topics['message-templates']([ev('message-templates', 'general')]);
+    expect(s.messages.refresh).toHaveBeenCalledTimes(1);
+    expect(s.templates.refresh).toHaveBeenCalledTimes(1);
+    const idle = setup({ messages: false, templates: false });
+    await idle.h.topics['messages']([ev('messages', 'm1')]);
+    await idle.h.topics['message-templates']([ev('message-templates', 'general')]);
+    expect(idle.messages.refresh).not.toHaveBeenCalled();
+    expect(idle.templates.refresh).not.toHaveBeenCalled();
+  });
+
+  it('notification frames go to the bell and toast the new ones (at most 3, in the current language)', async () => {
+    const s = setup({});
+    await s.h.notification?.([1, 2, 3, 4, 5].map((n) => ({ id: 'n' + n })));
+    expect(s.notifications.receive).toHaveBeenCalledTimes(1);
+    expect(s.toast.show).toHaveBeenCalledTimes(3);
   });
 });
