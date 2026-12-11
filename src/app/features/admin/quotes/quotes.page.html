@@ -54,7 +54,7 @@
 
 @if (selected(); as q) {
   <app-modal [heading]="('quotes.detail' | t) + ' ' + q.no" [wide]="true" (closed)="closeDetail()">
-    <div sub><app-pill [kind]="kind(q.status)">{{ 'quotes.status.' + q.status | t }}</app-pill></div>
+    <div sub><app-pill [kind]="kind(q.status)">{{ 'quotes.status.' + q.status | t }}</app-pill> <app-margin-badge [docId]="q.id" /></div>
     <dl class="kv">
       <dt>{{ 'quotes.col.customer' | t }}</dt><dd>{{ q.customerName }}</dd>
       @if (q.survey) { <dt>{{ 'quotes.survey' | t }}</dt><dd><a class="mono" [routerLink]="['/admin/surveys', q.survey.id]">{{ q.survey.no }}</a></dd> }

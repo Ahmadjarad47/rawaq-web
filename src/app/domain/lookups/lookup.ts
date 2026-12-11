@@ -10,6 +10,7 @@ import { ALL_ITEMS, ChecklistItem, DEFECT_CATEGORIES, applyChecklist } from '../
 import { Accessory, AccessoryKind, DEFAULT_ACCESSORIES, DEFAULT_SIZE_LIMITS, DEFAULT_SIZE_PRESETS, SizeLimits, SizePreset, applyAccessories, applySizeSettings } from '../quotes/pricing';
 import { ContactInfo, DEFAULT_CONTACT, DEFAULT_PROJECTS, SiteProject, SiteSector, applySiteContent } from '../site/site-content';
 import { CompanyInfo, DEFAULT_COMPANY } from '../company/company';
+import { MarginSettings } from '../accounting/margin-watch';
 import type { MessagingSettings } from '../messaging/messaging';
 import { PlanningSettings } from '../planning/planning-settings';
 
@@ -60,6 +61,8 @@ export interface AppSettings {
   company?: CompanyInfo;
   /** part 18: daily-tasks hour, digest, customer message language + channel status (read-only flags); absent = defaults */
   messaging?: MessagingSettings;
+  /** part 23: the margin limit, the look-back days and cost-from-receipt; absent = defaults */
+  margin?: MarginSettings;
   /** HTTP only: server version (ETag) of the settings document */
   version?: string;
 }

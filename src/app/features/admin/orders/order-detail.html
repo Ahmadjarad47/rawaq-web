@@ -2,6 +2,7 @@
   <div sub class="row">
     <app-pill [kind]="statusKind[key()]">{{ 'status.' + key() | t }}</app-pill>
     <app-pill [kind]="payKind[pay()]">{{ 'pay.' + pay() | t }}</app-pill>
+    <app-margin-badge [docId]="order().id" />
   </div>
 
   <section class="stack rq-od">

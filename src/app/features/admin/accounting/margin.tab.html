@@ -1,0 +1,74 @@
+<div class="stack">
+  <p class="muted">{{ 'margin.sub' | t }}</p>
+
+  @if (summary(); as s) {
+    <section class="kpis" [attr.aria-label]="'margin.title' | t">
+      <mat-card appearance="outlined" class="kpi" [class.accent]="s.below > 0">
+        <small>{{ 'margin.kpi.below' | t }}</small>
+        <strong>{{ s.below }}</strong>
+        <span>{{ 'margin.kpi.belowSub' | t: { q: s.quotes, o: s.orders } }}</span>
+      </mat-card>
+      <mat-card appearance="outlined" class="kpi">
+        <small>{{ 'margin.kpi.loss' | t }}</small>
+        <strong>{{ s.lossKwd | kwd }}</strong>
+        <span>{{ 'margin.limit' | t: { p: i18n.number(s.minMargin, 2) } }}</span>
+      </mat-card>
+      <mat-card appearance="outlined" class="kpi">
+        <small>{{ 'margin.kpi.worst' | t }}</small>
+        @if (s.worst; as w) { <strong>{{ pct(w.margin) }}</strong><span class="mono">{{ w.docNo }}</span> } @else { <strong>—</strong><span>{{ 'margin.kpi.worstNone' | t }}</span> }
+      </mat-card>
+      <mat-card appearance="outlined" class="kpi">
+        <small>{{ 'margin.kpi.uncosted' | t }}</small>
+        <strong>{{ s.uncosted }}</strong>
+        <span>{{ 'margin.kpi.uncostedSub' | t }}</span>
+      </mat-card>
+    </section>
+  }
+
+  <div class="toolbar">
+    <mat-button-toggle-group [value]="kind()" (change)="setKind($event.value)" [attr.aria-label]="'margin.title' | t">
+      @for (k of kinds; track k) { <mat-button-toggle [value]="k">{{ 'margin.kind.' + (k || 'all') | t }}</mat-button-toggle> }
+    </mat-button-toggle-group>
+    <mat-form-field class="sort">
+      <mat-label>{{ 'margin.sort' | t }}</mat-label>
+      <mat-select [value]="sort()" (selectionChange)="setSort($event.value)">
+        @for (s of sorts; track s) { <mat-option [value]="s">{{ 'margin.sort.' + s | t }}</mat-option> }
+      </mat-select>
+    </mat-form-field>
+    <span class="grow"></span>
+    @if (can('accounting.edit')) { <button matButton="outlined" type="button" (click)="settingsOpen.set(true)"><mat-icon svgIcon="styles" />{{ 'margin.settings' | t }}</button> }
+    <app-export-menu [busy]="exporting()" [disabled]="!http || !total()" (picked)="exportAs($event)" />
+  </div>
+
+  @if (failed()) {
+    <app-alert kind="bad">{{ 'margin.failed' | t }}</app-alert>
+  } @else if (loading()) {
+    <p class="muted" role="status">{{ 'margin.loading' | t }}</p>
+  } @else if (!rows().length) {
+    <app-empty icon="accounting" [title]="'margin.empty' | t" [text]="'margin.emptyText' | t" />
+  } @else {
+    <div class="tbl">
+      <table mat-table [dataSource]="rows()">
+        <ng-container matColumnDef="doc"><th mat-header-cell *matHeaderCellDef>{{ 'margin.col.doc' | t }}</th>
+          <td mat-cell *matCellDef="let r"><b class="mono">{{ r.docNo }}</b><br /><app-pill [kind]="r.kind === 'quote' ? 'info' : 'neutral'">{{ 'margin.docKind.' + r.kind | t }}</app-pill></td></ng-container>
+        <ng-container matColumnDef="customer"><th mat-header-cell *matHeaderCellDef>{{ 'margin.col.customer' | t }}</th><td mat-cell *matCellDef="let r" class="wrap">{{ r.customerName }}</td></ng-container>
+        <ng-container matColumnDef="product"><th mat-header-cell *matHeaderCellDef>{{ 'margin.col.product' | t }}</th>
+          <td mat-cell *matCellDef="let r" class="wrap"><b>{{ r.productName }}</b><br /><small class="muted">@if (r.color) { {{ 'color.' + r.color | t }} · }<span dir="ltr">{{ size(r) }}</span> · ×{{ r.qty }}</small></td></ng-container>
+        <ng-container matColumnDef="price"><th mat-header-cell *matHeaderCellDef class="num">{{ 'margin.col.price' | t }}</th><td mat-cell *matCellDef="let r" class="num mono">{{ r.price | kwd }}</td></ng-container>
+        <ng-container matColumnDef="cost"><th mat-header-cell *matHeaderCellDef class="num">{{ 'margin.col.cost' | t }}</th><td mat-cell *matCellDef="let r" class="num mono">{{ r.unitCost | kwd }}</td></ng-container>
+        <ng-container matColumnDef="margin"><th mat-header-cell *matHeaderCellDef class="num">{{ 'margin.col.margin' | t }}</th><td mat-cell *matCellDef="let r" class="num"><app-pill [kind]="tone(r)">{{ pct(r.margin) }}</app-pill></td></ng-container>
+        <ng-container matColumnDef="change"><th mat-header-cell *matHeaderCellDef class="num">{{ 'margin.col.change' | t }}</th>
+          <td mat-cell *matCellDef="let r" class="num mono">@if (drop(r) > 0) { {{ pct(r.marginBefore) }}<span class="arrow" aria-hidden="true">→</span>{{ pct(r.margin) }} } @else { <span class="muted">—</span> }</td></ng-container>
+        <ng-container matColumnDef="loss"><th mat-header-cell *matHeaderCellDef class="num">{{ 'margin.col.loss' | t }}</th><td mat-cell *matCellDef="let r" class="num mono">{{ r.lossKwd | kwd }}</td></ng-container>
+        <ng-container matColumnDef="reason"><th mat-header-cell *matHeaderCellDef>{{ 'margin.col.reason' | t }}</th>
+          <td mat-cell *matCellDef="let r" class="wrap"><app-pill [kind]="r.reason === 'materials' ? 'warn' : 'neutral'">{{ 'margin.reason.' + r.reason | t }}</app-pill>@if (firstDriver(r)) { <br /><small class="muted">{{ firstDriver(r) }}</small> }</td></ng-container>
+        <tr mat-header-row *matHeaderRowDef="cols"></tr>
+        <tr mat-row class="clickable" tabindex="0" *matRowDef="let r; columns: cols" (click)="open.set(r)" (keydown.enter)="open.set(r)"></tr>
+      </table>
+      <mat-paginator [length]="total()" [pageSize]="pageSize" [pageIndex]="page()" [hidePageSize]="true" (page)="paged($event)" showFirstLastButtons />
+    </div>
+  }
+</div>
+
+@if (open(); as r) { <app-margin-detail-modal [row]="r" [lookbackDays]="lookback()" (closed)="open.set(null)" /> }
+@if (settingsOpen()) { <app-margin-settings-modal (closed)="settingsOpen.set(false)" (saved)="onSettingsSaved()" /> }

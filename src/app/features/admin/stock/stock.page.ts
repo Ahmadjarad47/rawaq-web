@@ -10,9 +10,11 @@ import { documentErrorText } from '../../../data/http/document.service';
 import { Alert, Empty, ExportFormat, ExportMenu, KwdPipe, MATERIAL_UI, PageHead, Pill, PillKind, TPipe, tableSource } from '../../../shared/ui';
 import { ActivityFacade } from '../../../core/activity.facade';
 import { StockHistoryModal } from './history-modal';
+import { StockCostHistoryModal } from './cost-history-modal';
 import { StockItemForm } from './item-form';
 import { StockMoveModal } from './move-modal';
 import { MESSAGES } from './stock.i18n';
+import { MESSAGES as MARGIN_MESSAGES } from '../accounting/margin.i18n';
 import { StockFacade } from './stock.facade';
 import { permChecker } from '../../../core/auth/can';
 
@@ -20,7 +22,7 @@ type Tab = 'all' | 'low' | 'out';
 
 @Component({
   selector: 'app-stock-page',
-  imports: [...MATERIAL_UI, Alert, PageHead, Empty, ExportMenu, Pill, TPipe, KwdPipe, StockItemForm, StockMoveModal, StockHistoryModal],
+  imports: [...MATERIAL_UI, Alert, PageHead, Empty, ExportMenu, Pill, TPipe, KwdPipe, StockItemForm, StockMoveModal, StockHistoryModal, StockCostHistoryModal],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './stock.page.html',
   styleUrl: './stock.page.scss',
@@ -44,6 +46,8 @@ export default class Page {
   protected readonly formOpen = signal(false);
   protected readonly moving = signal<StockItem | null>(null);
   protected readonly history = signal<StockItem | null>(null);
+  /** part 23: the price history of an item (accounting.view, over the API) */
+  protected readonly priceHistory = signal<StockItem | null>(null);
 
   protected readonly all = this.facade.items;
   private readonly counts = computed(() => {
@@ -70,7 +74,7 @@ export default class Page {
     },
   });
 
-  constructor() { inject(I18n).add(MESSAGES); void this.facade.load(); }
+  constructor() { inject(I18n).add(MESSAGES); inject(I18n).add(MARGIN_MESSAGES); void this.facade.load(); }
 
   protected level(k: StockItem): StockLevel { return stockLevel(k); }
   protected kind(k: StockItem): PillKind { const l = stockLevel(k); return l === 'out' ? 'bad' : l === 'low' ? 'warn' : 'ok'; }
