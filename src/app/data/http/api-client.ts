@@ -1,6 +1,7 @@
-import { HttpClient, HttpErrorResponse, HttpHeaders, HttpParams, HttpResponse } from '@angular/common/http';
+import { HttpClient, HttpContext, HttpErrorResponse, HttpHeaders, HttpParams, HttpResponse } from '@angular/common/http';
 import { Injectable, InjectionToken, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
+import { FILE_TIMEOUT_MS, REQUEST_TIMEOUT } from './timeout.interceptor';
 
 /** `/api/v1` in the browser (same-origin, proxied); the server build overrides it with an absolute URL (app.config.server.ts) */
 export const API_BASE_URL = new InjectionToken<string>('API_BASE_URL', { providedIn: 'root', factory: () => '/api/v1' });
@@ -83,7 +84,7 @@ export class ApiClient {
     let q = new HttpParams();
     for (const [k, v] of Object.entries(params ?? {})) if (v !== undefined && v !== null && v !== '') q = q.set(k, String(v));
     try {
-      return await firstValueFrom(this.http.get(this.url(path), { params: q, responseType: 'text' }));
+      return await firstValueFrom(this.http.get(this.url(path), { params: q, responseType: 'text', context: new HttpContext().set(REQUEST_TIMEOUT, FILE_TIMEOUT_MS) }));
     } catch (e) {
       throw ApiError.from(e);
     }

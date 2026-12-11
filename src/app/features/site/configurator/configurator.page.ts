@@ -2,6 +2,9 @@ import { isPlatformBrowser } from '@angular/common';
 import { ChangeDetectionStrategy, Component, ElementRef, PLATFORM_ID, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { I18n } from '../../../core/i18n/i18n.service';
+import { Seo } from '../../../core/seo/seo.service';
+import { SITE_URL } from '../../../core/seo/site-url';
+import { breadcrumbs } from '../seo/site-schema';
 import { DOOR_COLORS, DOOR_TYPES, DoorType, FAMILY_IDS, FamilyId as DoorFamily, Product } from '../../../domain/catalog/product';
 import { Alternative } from '../../../domain/planning/eta-engine';
 import {
@@ -42,6 +45,8 @@ interface Draft {
 })
 export default class ConfiguratorPage {
   protected readonly i18n = inject(I18n);
+  private readonly seo = inject(Seo);
+  private readonly site = inject(SITE_URL);
   private readonly products = inject(ProductsFacade);
   private readonly quotes = inject(QuotesFacade);
   private readonly eta = inject(EtaService);
@@ -169,6 +174,13 @@ export default class ConfiguratorPage {
   private paramsApplied = false;
 
   constructor() {
+    effect(() => {
+      const t = (k: string) => this.i18n.t(k);
+      this.seo.set({
+        title: t('seo.cfg.title'), description: t('seo.cfg.desc'), path: '/configurator',
+        jsonLd: [breadcrumbs(this.site, [{ name: t('site.nav.home'), path: '' }, { name: t('site.nav.configurator'), path: 'configurator' }])],
+      });
+    });
     inject(I18n).add(THREE_MESSAGES);
     void this.products.load();
     if (isPlatformBrowser(inject(PLATFORM_ID))) void this.eta.load(); // live stock/orders: client only

@@ -4,12 +4,16 @@ WORKDIR /app
 # optional: reachable API at build time so the prerender uses the real catalogue (app.routes.server.ts reads RAWAQ_API_URL); falls back to the seed
 ARG RAWAQ_API_URL
 ENV RAWAQ_API_URL=$RAWAQ_API_URL
+# public origin baked into canonical / Open Graph / sitemap (default https://rawaqkw.com)
+ARG RAWAQ_SITE_URL
+ENV RAWAQ_SITE_URL=$RAWAQ_SITE_URL
 COPY package.json package-lock.json ./
 RUN npm ci --fetch-retries=6 --fetch-retry-mintimeout=15000 --fetch-retry-maxtimeout=120000
 COPY . .
 RUN npx ng build --configuration production \
+ && node scripts/seo-files.mjs dist/rawaq-web/browser \
  && node scripts/csp-hashes.mjs dist/rawaq-web/browser nginx /app/csp.conf \
- && find dist/rawaq-web/browser -type f \( -name '*.js' -o -name '*.css' -o -name '*.html' -o -name '*.svg' -o -name '*.json' -o -name '*.glb' \) -size +1k -exec gzip -k -9 {} \;
+ && find dist/rawaq-web/browser -type f \( -name '*.js' -o -name '*.css' -o -name '*.html' -o -name '*.svg' -o -name '*.json' -o -name '*.glb' -o -name '*.xml' \) -size +1k -exec gzip -k -9 {} \;
 
 # ---- serve ----
 FROM nginx:1.27-alpine

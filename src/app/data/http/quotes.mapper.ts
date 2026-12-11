@@ -9,7 +9,7 @@ export interface QuoteLineDto {
   qty: number; unitPrice: number; accessories: QuoteAccessoryDto[]; lineTotal: number;
 }
 export interface QuoteListDto {
-  id: string; no: string; customerName: string; phone: string; city?: string | null; source: 'configurator' | 'contact'; doorCount: number; total: number;
+  id: string; no: string; customerName: string; phone: string; city?: string | null; source: 'configurator' | 'contact' | 'survey'; survey?: { id: string; no: string } | null; doorCount: number; total: number;
   eta?: string | null; status: QuoteStatus; createdAt: string; orderId?: string | null; version: number | string;
 }
 export interface QuoteDto extends Omit<QuoteListDto, 'doorCount'> {
@@ -42,6 +42,7 @@ export function quoteFromDto(d: QuoteListDto | QuoteDto): Quote {
   if (full.notes) q.notes = full.notes;
   if (d.eta) q.eta = d.eta;
   if (d.orderId) q.orderId = d.orderId;
+  if (d.survey) q.survey = d.survey;
   if (full.order) { q.orderId = full.order.id; q.orderNo = full.order.no; }
   return q;
 }

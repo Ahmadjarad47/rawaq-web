@@ -15,6 +15,7 @@ import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/rou
 import { AuthService } from '../../../core/auth/auth.service';
 import { UsersStore, RolesStore } from '../../../core/auth/users.stores';
 import { I18n } from '../../../core/i18n/i18n.service';
+import { Seo } from '../../../core/seo/seo.service';
 import { LiveEvents } from '../../../core/live-events.service';
 import { Theme } from '../../../core/theme/theme.service';
 import { DATA_MODE } from '../../../data/data.config';
@@ -44,6 +45,7 @@ export class AdminShell {
   /** real-time updates: the service follows the session and opens/closes the SSE stream (http builds) */
   private readonly live = inject(LiveEvents);
   protected readonly open = signal(false);
+  private readonly seoNoindex = inject(Seo).noindex();
   protected readonly mobile = toSignal(inject(BreakpointObserver).observe('(max-width: 900px)').pipe(map((r) => r.matches)), { initialValue: false });
   protected readonly initials = initialsOf;
   protected readonly groups = computed(() =>

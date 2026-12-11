@@ -6,6 +6,7 @@ const setup = (slug: string, icon: string, group: NavGroup = 'setup'): NavItem =
 export const NAV: NavItem[] = [
   { path: 'dashboard', key: 'nav.dashboard', icon: 'dashboard', group: 'main' },
   { path: 'quotes', key: 'nav.quotes', icon: 'catalog', group: 'sales' },
+  { path: 'surveys', key: 'nav.surveys', icon: 'ruler', group: 'sales', perm: 'quotes' },
   { path: 'orders', key: 'nav.orders', icon: 'orders', group: 'sales' },
   { path: 'customers', key: 'nav.customers', icon: 'customers', group: 'sales' },
   { path: 'catalog', key: 'nav.catalog', icon: 'catalog', group: 'sales' },

@@ -6,6 +6,7 @@ import { Theme } from '../../../core/theme/theme.service';
 import { Reveal, ScrollProgress, SmoothScroll } from '../../../shared/motion';
 import { TPipe } from '../../../shared/pipes/t.pipe';
 import { AI_MESSAGES } from '../../ai/ai.i18n';
+import { SEO_MESSAGES } from '../seo/seo.i18n';
 import { SITE_MESSAGES } from '../site.i18n';
 import { CONTACT } from '../site.data';
 import { SiteIcon } from '../ui/site-icon';
@@ -35,6 +36,7 @@ export class SiteShell {
   constructor() {
     const i = inject(I18n);
     i.add(SITE_MESSAGES);
+    i.add(SEO_MESSAGES);
     i.add(AI_MESSAGES);
   }
 }

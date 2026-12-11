@@ -20,6 +20,7 @@ import { PurchasingFacade } from './purchasing/purchasing.facade';
 import { QualityFacade } from './quality/quality.facade';
 import { LookupsFacade, SettingsFacade, SiteProjectsFacade, refreshMasterData } from './setup/setup.facade';
 import { StockFacade } from './stock/stock.facade';
+import { SurveysFacade } from './surveys/surveys.facade';
 import { UsersFacade } from './users/users.facade';
 import { VouchersFacade } from './vouchers/vouchers.facade';
 
@@ -74,8 +75,9 @@ export function buildLiveHandlers(injector: Injector): LiveHandlers {
     if (!created.length) return;
     const api = get(QuotesApi), toast = get(Toast), i18n = get(I18n);
     for (const e of created) {
-      const no = f.byId(e.id)?.no ?? (await api.detail(e.id).then((q) => q.no, () => ''));
-      if (no) toast.show(i18n.t('live.quote.new', { no }), 6000);
+      // a quote made from a site survey starts contacted (the customer is already in touch): no "new quote" toast (spec 21 R14)
+      const q = f.byId(e.id) ?? (await api.detail(e.id).catch(() => undefined));
+      if (q?.no && q.source !== 'survey') toast.show(i18n.t('live.quote.new', { no: q.no }), 6000);
     }
   };
 
@@ -105,6 +107,7 @@ export function buildLiveHandlers(injector: Injector): LiveHandlers {
       },
       teams: () => get(DeliveryFacade).refreshLoaded(),
       jobs: async () => { await get(DeliveryFacade).refreshLoaded(); await dashboard(); }, // refreshLoaded re-reads the KPIs too
+      surveys: of(SurveysFacade),
     },
     activity: async (events) => {
       const crm = get(CrmApi), facade = get(ActivityFacade);

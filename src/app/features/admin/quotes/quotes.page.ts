@@ -6,7 +6,7 @@ import { I18n } from '../../../core/i18n/i18n.service';
 import { Toast } from '../../../core/toast.service';
 import { ActivityFacade } from '../../../core/activity.facade';
 import { Order, nextOrderId } from '../../../domain/orders/order';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Customer } from '../../../domain/customers/customer';
 import { Quote, QUOTE_STATUSES, QuoteStatus } from '../../../domain/quotes/quote';
 import { addDays, newId, today } from '../../../domain/shared/dates';
@@ -31,7 +31,7 @@ const KIND: Record<QuoteStatus, PillKind> = { new: 'info', contacted: 'warn', co
   imports: [Alert, Empty, FDatePipe, KwdPipe, Modal, PageHead, Pill, RouterLink, TPipe, Door3dModal, ...MATERIAL_UI],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './quotes.page.html',
-  styles: `.filters { max-inline-size: 100%; overflow-x: auto; } .filters b { margin-inline-start: .4rem; }`,
+  styles: `.source-field { min-inline-size: 11rem; } .filters { max-inline-size: 100%; overflow-x: auto; } .filters b { margin-inline-start: .4rem; }`,
 })
 export default class QuotesPage {
   protected readonly can = permChecker();
@@ -45,6 +45,8 @@ export default class QuotesPage {
   protected readonly http = DATA_MODE === 'http';
 
   protected readonly statuses = QUOTE_STATUSES;
+  protected readonly sources: Quote['source'][] = ['configurator', 'contact', 'survey'];
+  protected readonly source = computed(() => this.pager.query().source);
   /** SERVER paged: the status tab, the search text and the sort live in the pager's query; every change refetches one page (page 1) */
   protected readonly pager = this.facade.pager;
   protected readonly tab = computed(() => this.pager.query().status);
@@ -74,14 +76,17 @@ export default class QuotesPage {
     registerDoor3dI18n();
     inject(DestroyRef).onDestroy(() => this.search.cancel());
     void this.facade.openList();
+    const open = inject(ActivatedRoute).snapshot.queryParamMap.get('open');
+    if (open) void this.open(open);
     // mock converts quotes in the browser (needs the stored orders/customers); http converts on the server
     if (!this.http) { void this.orders.load(); void this.customers.load(); }
   }
+  protected setSource(v: Quote['source'] | ''): void { void this.pager.setQuery({ source: v }); }
   protected setTab(v: QuoteStatus | 'all'): void { void this.pager.setQuery({ status: v }); }
   protected setQ(e: Event): void { const v = (e.target as HTMLInputElement).value; this.q.set(v); this.search(v); }
   protected onSort(e: Sort): void { void this.pager.setQuery({ sort: e.direction ? (QuotesPage.SORT_OF[e.active] ?? 'newest') : 'newest' }); }
   protected onPage(e: PageEvent): void { void this.pager.setPage(e.pageIndex, e.pageSize); }
-  protected readonly filtered = computed(() => this.pager.query().status !== 'all' || !!this.pager.query().q.trim());
+  protected readonly filtered = computed(() => this.pager.query().status !== 'all' || !!this.pager.query().source || !!this.pager.query().q.trim());
   protected kind = (s: QuoteStatus): PillKind => KIND[s];
   protected count = (t: QuoteStatus | 'all'): number => this.facade.summary()[t];
   protected doors = (q: Quote): number => q.doorCount ?? q.lines.reduce((s, l) => s + l.qty, 0);

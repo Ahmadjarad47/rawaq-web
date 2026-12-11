@@ -6,6 +6,7 @@ import { AuthService } from '../../../core/auth/auth.service';
 import { DATA_MODE } from '../../../data/data.config';
 import { UsersStore, RolesStore } from '../../../core/auth/users.stores';
 import { I18n } from '../../../core/i18n/i18n.service';
+import { Seo } from '../../../core/seo/seo.service';
 import { Toast } from '../../../core/toast.service';
 import { DEMO_PASSWORD, PERM_MODULES, initialsOf } from '../../../domain/users/user';
 import { TPipe } from '../../../shared/ui';
@@ -58,6 +59,7 @@ import { MATERIAL_UI } from '../../../shared/ui/material';
     </main>`,
 })
 export default class LoginPage {
+  private readonly seoNoindex = inject(Seo).noindex();
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
