@@ -18,6 +18,7 @@ import { MessagesFacade, TemplatesFacade } from './messages/messages.facade';
 import { NotificationsFacade } from './shell/notifications.facade';
 import { OrdersFacade } from './orders/orders.facade';
 import { ProductionFacade } from './production/production.facade';
+import { ProjectsFacade } from './projects/projects.facade';
 import { PurchasingFacade } from './purchasing/purchasing.facade';
 import { QualityFacade } from './quality/quality.facade';
 import { LookupsFacade, SettingsFacade, SiteProjectsFacade, refreshMasterData } from './setup/setup.facade';
@@ -96,6 +97,7 @@ export function buildLiveHandlers(injector: Injector): LiveHandlers {
       'cost-profiles': withDashboard(of(CostFacade)),
       boms: of(BomFacade),
       customers: of(CustomersFacade),
+      projects: of(ProjectsFacade),
       contacts: of(ContactsFacade),
       quotes: async (events) => { await quotes(events); await dashboard(); },
       orders: ordersAndDerived,

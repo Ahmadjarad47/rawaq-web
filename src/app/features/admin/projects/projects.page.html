@@ -1,0 +1,71 @@
+<div class="stack no-print">
+  <app-page-head [title]="'projects.title' | t" [sub]="'projects.sub' | t">
+    @if (can('orders.create') && facade.available) { <button matButton="filled" type="button" (click)="creating.set(true)"><mat-icon svgIcon="plus" />{{ 'projects.new' | t }}</button> }
+  </app-page-head>
+
+  @if (!facade.available) {
+    <div class="page"><app-empty icon="site" [title]="'projects.title' | t" [text]="'projects.serverOnly' | t" /></div>
+  } @else {
+    <div class="kpis four">
+      <mat-card appearance="outlined" class="kpi"><small>{{ 'projects.kpi.active' | t }}</small><strong>{{ kpis().active }}</strong></mat-card>
+      <mat-card appearance="outlined" class="kpi"><small>{{ 'projects.kpi.invoiced' | t }}</small><strong>{{ kpis().invoiced | kwd }}</strong></mat-card>
+      <mat-card appearance="outlined" class="kpi"><small>{{ 'projects.kpi.retention' | t }}</small><strong>{{ kpis().retentionHeld | kwd }}</strong></mat-card>
+      <mat-card appearance="outlined" class="kpi accent"><small>{{ 'projects.kpi.due' | t }}</small><strong [class.neg]="kpis().due > 0.0005">{{ kpis().due | kwd }}</strong></mat-card>
+    </div>
+
+    <mat-button-toggle-group class="filters" [value]="status()" (change)="facade.setQuery({ status: $event.value })" [hideSingleSelectionIndicator]="true" aria-label="status">
+      @for (s of statuses; track s) { <mat-button-toggle [value]="s">{{ 'projects.status.' + s | t }}</mat-button-toggle> }
+    </mat-button-toggle-group>
+
+    <div class="toolbar">
+      <mat-form-field class="grow-field" subscriptSizing="dynamic">
+        <mat-icon matIconPrefix svgIcon="search" />
+        <input matInput type="search" [value]="qText()" (input)="setQ($event)" [placeholder]="'projects.search' | t" [attr.aria-label]="'common.search' | t" />
+      </mat-form-field>
+      <mat-form-field subscriptSizing="dynamic">
+        <mat-select [value]="facade.query().sort" (selectionChange)="facade.setQuery({ sort: $event.value })" [aria-label]="'orders.sortBy' | t">
+          <mat-option value="newest">{{ 'projects.sort.newest' | t }}</mat-option>
+          <mat-option value="name">{{ 'projects.sort.name' | t }}</mat-option>
+          <mat-option value="due">{{ 'projects.sort.due' | t }}</mat-option>
+        </mat-select>
+      </mat-form-field>
+      <span class="grow"></span>
+      <span class="muted">{{ 'projects.count' | t: { n: facade.total() } }}</span>
+    </div>
+
+    @if (facade.loading()) { <mat-progress-bar mode="indeterminate" [attr.aria-label]="'projects.loading' | t" /> }
+    @if (!facade.loaded()) {
+      <div class="page"><p class="muted" role="status">{{ 'projects.loading' | t }}</p></div>
+    } @else if (!facade.items().length && !filtered()) {
+      <div class="page">
+        <app-empty icon="site" [title]="'projects.empty.title' | t" [text]="'projects.empty.text' | t">
+          @if (can('orders.create')) { <button matButton="filled" type="button" (click)="creating.set(true)">{{ 'projects.new' | t }}</button> }
+        </app-empty>
+      </div>
+    } @else if (!facade.items().length) {
+      <div class="page"><app-empty icon="search" [title]="'projects.noMatch' | t" [text]="'orders.noMatch.text' | t" /></div>
+    } @else {
+      <div class="page flush">
+        <div class="tbl">
+          <table mat-table [dataSource]="facade.items()">
+            <ng-container matColumnDef="no"><th mat-header-cell *matHeaderCellDef>{{ 'projects.col.no' | t }}</th><td mat-cell *matCellDef="let p" class="mono"><b>{{ p.no }}</b></td></ng-container>
+            <ng-container matColumnDef="name"><th mat-header-cell *matHeaderCellDef>{{ 'projects.col.name' | t }}</th><td mat-cell *matCellDef="let p">{{ p.name }}<small class="muted blk">{{ p.site }}</small></td></ng-container>
+            <ng-container matColumnDef="customer"><th mat-header-cell *matHeaderCellDef>{{ 'projects.col.customer' | t }}</th><td mat-cell *matCellDef="let p">{{ p.customerName }}</td></ng-container>
+            <ng-container matColumnDef="orders"><th mat-header-cell *matHeaderCellDef class="num">{{ 'projects.col.orders' | t }}</th><td mat-cell *matCellDef="let p" class="num">{{ p.ordersCount }}</td></ng-container>
+            <ng-container matColumnDef="invoiced"><th mat-header-cell *matHeaderCellDef class="num">{{ 'projects.col.invoiced' | t }}</th><td mat-cell *matCellDef="let p" class="num">{{ p.invoiced | kwd }}</td></ng-container>
+            <ng-container matColumnDef="paid"><th mat-header-cell *matHeaderCellDef class="num">{{ 'projects.col.paid' | t }}</th><td mat-cell *matCellDef="let p" class="num">{{ p.paid | kwd }}</td></ng-container>
+            <ng-container matColumnDef="due"><th mat-header-cell *matHeaderCellDef class="num">{{ 'projects.col.due' | t }}</th><td mat-cell *matCellDef="let p" class="num">{{ p.due | kwd }}</td></ng-container>
+            <ng-container matColumnDef="retention"><th mat-header-cell *matHeaderCellDef class="num">{{ 'projects.col.retention' | t }}</th><td mat-cell *matCellDef="let p" class="num">{{ p.retentionHeld | kwd }}</td></ng-container>
+            <ng-container matColumnDef="status"><th mat-header-cell *matHeaderCellDef>{{ 'projects.col.status' | t }}</th><td mat-cell *matCellDef="let p"><app-pill [kind]="kindOf(p.status)">{{ 'projects.status.' + p.status | t }}</app-pill></td></ng-container>
+            <tr mat-header-row *matHeaderRowDef="cols"></tr>
+            <tr mat-row *matRowDef="let p; columns: cols" class="click" tabindex="0" (click)="open(p.id)" (keydown.enter)="open(p.id)"></tr>
+          </table>
+        </div>
+      </div>
+    }
+  }
+</div>
+
+@if (creating()) {
+  <app-project-form (closed)="creating.set(false)" (saved)="creating.set(false); open($event.id)" />
+}

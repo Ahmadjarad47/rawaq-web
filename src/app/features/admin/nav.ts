@@ -8,6 +8,7 @@ export const NAV: NavItem[] = [
   { path: 'quotes', key: 'nav.quotes', icon: 'catalog', group: 'sales' },
   { path: 'surveys', key: 'nav.surveys', icon: 'ruler', group: 'sales', perm: 'quotes' },
   { path: 'orders', key: 'nav.orders', icon: 'orders', group: 'sales' },
+  { path: 'projects', key: 'nav.projects', icon: 'site', group: 'sales', perm: 'orders' },
   { path: 'customers', key: 'nav.customers', icon: 'customers', group: 'sales' },
   { path: 'catalog', key: 'nav.catalog', icon: 'catalog', group: 'sales' },
   { path: 'contacts', key: 'nav.contacts', icon: 'contacts', group: 'sales' },

@@ -28,6 +28,10 @@ export interface Order {
   customerPhone?: string;
   /** http: the quote this order was converted from */
   quote?: { id: string; no: string };
+  /** the contract project this order is a phase of (docs/modules/20-projects.md) and the phase / floor it delivers; http only */
+  projectId?: string;
+  project?: { id: string; no: string; name: string };
+  phase?: string;
   server?: OrderServerTotals;
   customerId: string;
   site: string;
@@ -129,7 +133,7 @@ export const removePayment = (o: Order, index: number): Order => ({ ...o, paymen
 export const removePaymentOf = (o: Order, p: Payment): Order => ({ ...o, payments: o.payments.filter((x) => (p.id ? x.id !== p.id : x !== p)) });
 
 /* ---------- drafts (new / edit order) ---------- */
-export interface OrderDraft { customerId: string; site: string; dueDate: IsoDate; items: OrderItem[]; notes?: string; }
+export interface OrderDraft { customerId: string; site: string; dueDate: IsoDate; items: OrderItem[]; notes?: string; /** the contract project (same customer) and the phase of it; no phase without a project */ projectId?: string; phase?: string; }
 export type DraftError = 'customer' | 'site' | 'due' | 'items' | 'qty';
 export const draftTotal = (items: OrderItem[]): number => items.reduce((s, i) => s + (i.qty || 0) * (i.unitPrice || 0), 0);
 export const validateDraft = (d: OrderDraft): DraftError[] => {

@@ -17,6 +17,7 @@ const pages: Record<string, () => Promise<unknown>> = {
   quotes: () => import('./quotes/quotes.page'),
   surveys: () => import('./surveys/surveys.page'),
   orders: () => import('./orders/orders.page'),
+  projects: () => import('./projects/projects.page'),
   customers: () => import('./customers/customers.page'),
   catalog: () => import('./catalog/catalog.page'),
   contacts: () => import('./contacts/contacts.page'),
@@ -55,6 +56,7 @@ const ADMIN_ROOT: Routes = [
     canActivateChild: [authGuard],
     children: [
       { path: '', pathMatch: 'full', redirectTo: 'dashboard' },
+      { path: 'projects/:id', canActivate: [permGuard('orders')], loadComponent: () => import('./projects/project-detail.page') as never },
       ...NAV.filter((n) => !n.path.startsWith('setup/')).map((n) => ({ path: n.path, canActivate: [permGuard(permOf(n))], loadComponent: pages[n.path] as never, data: { preload: true } })),
       { path: 'surveys/:id', canActivate: [permGuard('quotes')], loadComponent: () => import('./surveys/survey-editor.page') as never, data: { preload: true } },
       // master data & site content: setup/<slug> (see setup/setup.config.ts)

@@ -84,3 +84,12 @@ describe('orders mapper', () => {
     expect(paymentBody({ amount: 5, date: '2026-12-07' })).toEqual({ amount: 5, paidOn: '2026-12-07', method: 'cash', note: null });
   });
 });
+
+describe('orders mapper: contract projects (part 20)', () => {
+  it('sends the project and the phase only when the order has a project', () => {
+    const base = { customerId: 'c', site: 's', dueDate: '2026-12-31', items: [{ productId: 'p', qty: 1, unitPrice: 5 }] };
+    expect(orderToBody(base)).not.toHaveProperty('projectId');
+    expect(orderToBody({ ...base, projectId: 'pr', phase: ' الطابق 3 ' })).toMatchObject({ projectId: 'pr', phase: 'الطابق 3' });
+    expect(orderToBody({ ...base, phase: 'orphan' })).not.toHaveProperty('phase');
+  });
+});
