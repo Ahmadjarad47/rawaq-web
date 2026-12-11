@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <rect width="64" height="64" rx="12" fill="#1C1C1A"/>
+  <g fill="#F2EDE4" transform="translate(21.12 7) scale(0.14706)">
+    <path d="M0 42.7L84 98.7V42.7L148 0V220H126V41.1L106 54.4V139.1L22 83.1V109.5L0 94.8Z"/>
+    <path d="M0 118.8L22 133.5V220H0Z"/>
+    <path fill-rule="evenodd" d="M42 120.4L64 135.1V156H84V144.4L106 159.1V178H64V340H0V262H42ZM22 284V318H42V284Z"/>
+    <path d="M84 198H106V220H84Z"/>
+    <path d="M16 240H34V258H16Z"/>
+    <path d="M84 240H148V340H84V318H126V262H106V276H116V298H84Z"/>
+  </g>
+</svg>
