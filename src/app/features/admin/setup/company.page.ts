@@ -3,7 +3,7 @@ import { permChecker } from '../../../core/auth/can';
 import { I18n } from '../../../core/i18n/i18n.service';
 import { Toast } from '../../../core/toast.service';
 import { COMPANY_LIMITS, CompanyInfo, DEFAULT_COMPANY, normalizeCompany, validateCompany } from '../../../domain/company/company';
-import { Alert, MATERIAL_UI, PageHead, TPipe } from '../../../shared/ui';
+import { Alert, Logo, MATERIAL_UI, PageHead, TPipe } from '../../../shared/ui';
 import { failedRulesOf, setupErrorText } from './setup.errors';
 import { SettingsFacade } from './setup.facade';
 import { MESSAGES } from './setup.i18n';
@@ -13,7 +13,7 @@ type DocLang = 'ar' | 'en';
 /** The document header as it prints on the invoice / receipt (logo, name, address, CR number, document title): a small live preview of the form beside it. */
 @Component({
   selector: 'app-company-preview',
-  imports: [TPipe],
+  imports: [TPipe, Logo],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     :host { display: block; container-type: inline-size; }
@@ -21,7 +21,7 @@ type DocLang = 'ar' | 'en';
     .head { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; padding-block-end: .9rem; border-block-end: 3px solid #1c1c1a; }
     .brand { display: flex; align-items: center; gap: .75rem; min-inline-size: 0; flex: 1; }
     .brand > div { min-inline-size: 0; }
-    .logo { inline-size: 3rem; block-size: 3rem; flex: none; border-radius: 12px; background: #1c1c1a; object-fit: contain; padding: .2rem; }
+    .logo { flex: none; color: #1c1c1a; }
     .brand h3 { margin: 0; font-family: var(--fh); font-size: 1.05rem; line-height: 1.35; overflow-wrap: break-word; }
     .brand p { margin: .15rem 0 0; font-size: .78rem; line-height: 1.6; color: #6b6a64; overflow-wrap: break-word; white-space: pre-line; }
     .ph { opacity: .45; }
@@ -41,7 +41,7 @@ type DocLang = 'ar' | 'en';
     <div class="paper" [attr.dir]="lang() === 'ar' ? 'rtl' : 'ltr'" [attr.lang]="lang()" role="img" [attr.aria-label]="'setup.company.preview' | t">
       <div class="head">
         <div class="brand">
-          <img class="logo" src="logo-88.webp" width="48" height="48" alt="" />
+          <app-logo class="logo" [size]="52" [wordmark]="false" />
           <div>
             <h3 [class.ph]="!name()">{{ name() || fallback().name }}</h3>
             <p [class.ph]="!address()">{{ address() || fallback().address }}@if (company().crNo.trim()) {<br />{{ cr() }}: <span dir="ltr">{{ company().crNo.trim() }}</span>}</p>
