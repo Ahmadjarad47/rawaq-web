@@ -21,6 +21,8 @@ export interface SendMessageData {
   subjectType?: string;
   subjectId?: string;
   textVar?: string;
+  /** a message that already exists (part 22: the reminder of a quote is queued by the quotes API): the dialog opens on its second step and does not create another one */
+  messageId?: string;
 }
 /** what the dialog answers when it closes: the message that was created (and whether it was marked sent) */
 export interface SendMessageResult { id: string; status: string }
@@ -40,7 +42,7 @@ export interface SendMessageResult { id: string; status: string }
     <mat-dialog-content>
       <div class="stack">
         @if (error()) { <app-alert kind="bad">{{ error() }}</app-alert> }
-        @if (!message()) {
+        @if (!message() && !data.messageId) {
           @if (data.textVar) {
             <mat-form-field>
               <mat-label>{{ 'send.text' | t }}</mat-label>
@@ -56,6 +58,8 @@ export interface SendMessageResult { id: string; status: string }
               <mat-option value="en">{{ 'msg.lang.en' | t }}</mat-option>
             </mat-select>
           </mat-form-field>
+        } @else if (!message()) {
+          <p class="muted" role="status">{{ 'common.loading' | t }}</p>
         } @else if (message(); as m) {
           <div class="row"><app-pill>{{ 'msg.channel.' + m.channel | t }}</app-pill><b>{{ m.toName }}</b>@if (m.toPhone) { <span class="mono muted" dir="ltr">{{ m.toPhone }}</span> }</div>
           <div>
@@ -69,9 +73,11 @@ export interface SendMessageResult { id: string; status: string }
       </div>
     </mat-dialog-content>
     <mat-dialog-actions align="end">
-      @if (!message()) {
+      @if (!message() && !data.messageId) {
         <button matButton="text" type="button" [mat-dialog-close]="undefined">{{ 'common.cancel' | t }}</button>
         <button matButton="filled" type="button" [disabled]="busy()" (click)="create()">{{ 'send.create' | t }}</button>
+      } @else if (!message()) {
+        <button matButton="text" type="button" (click)="close()">{{ 'common.close' | t }}</button>
       } @else if (message(); as m) {
         <button matButton="text" type="button" (click)="close()">{{ (m.status === 'queued' ? 'send.later' : 'common.close') | t }}</button>
         @if (m.status === 'queued') {
@@ -97,9 +103,16 @@ export class SendMessage {
   constructor() {
     this.i18n.add(MESSAGES);
     // nothing to type: create the message straight away
-    if (!this.data.textVar) void this.create();
+    if (this.data.messageId) void this.openExisting(this.data.messageId);
+    else if (!this.data.textVar) void this.create();
   }
   protected val(e: Event): string { return (e.target as HTMLTextAreaElement).value; }
+
+  /** the message was queued elsewhere (the quote reminder): read it and go straight to the "open WhatsApp / mark sent" step */
+  private async openExisting(id: string): Promise<void> {
+    this.busy.set(true); this.error.set('');
+    try { this.message.set(await this.api.message(id)); } catch (e) { this.error.set(messagingErrorText(e, this.i18n)); } finally { this.busy.set(false); }
+  }
 
   /** POST /messages answers {id, channel, status, waLink}; the rendered text and the version (If-Match for "sent") come from GET /messages/{id} */
   protected async create(): Promise<void> {

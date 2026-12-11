@@ -2,6 +2,7 @@ import { isPlatformServer } from '@angular/common';
 import { Injectable, PLATFORM_ID, PendingTasks, TransferState, inject, makeStateKey } from '@angular/core';
 import { AppSettings, LookupItem, LookupKind, seedLookups, seedProjects, seedSettings } from '../../domain/lookups/lookup';
 import { MessagingSettings } from '../../domain/messaging/messaging';
+import { QuoteSettings } from '../../domain/quotes/followup';
 import { CompanyInfo } from '../../domain/company/company';
 import { PlanningSettings } from '../../domain/planning/planning-settings';
 import { SizeLimits, SizePreset } from '../../domain/quotes/pricing';
@@ -95,6 +96,10 @@ export class MasterDataApi {
   /** part 18: `PUT /settings/messaging` + If-Match; answers the settings document (400 `Settings.MessagingInvalid` with failedRules) */
   saveMessaging(cur: AppSettings, m: Pick<MessagingSettings, 'dailyTasksHour' | 'digestEnabled' | 'digestEmail' | 'customerMessageLang'>): Promise<AppSettings> { return this.section('messaging', m, cur); }
   saveProduction(cur: AppSettings, p: { workingDays: number[]; hoursPerDay: number }): Promise<AppSettings> { return this.section('production', p, cur); }
+  /** part 22: `PUT /settings/quotes` + If-Match (400 `Settings.QuotesInvalid` with failedRules `quoteValidDays`, `quoteFollowupDays`, `quoteExpiringDays`, `quoteReminderMax`); the body names are the API's, the document keeps the short ones */
+  saveQuotes(cur: AppSettings, q: QuoteSettings): Promise<AppSettings> {
+    return this.section('quotes', { quoteValidDays: q.validDays, quoteFollowupDays: q.followupDays, quoteExpiringDays: q.expiringDays, quoteReminderMax: q.reminderMax }, cur);
+  }
 
   /* ---- site projects ---- */
   async projects(): Promise<SiteProject[]> { return (await this.api.get<SiteProjectDto[]>('/site-projects')).map(siteProjectFromDto); }

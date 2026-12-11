@@ -5,17 +5,18 @@ import { QUOTES } from '../../data/ports/quotes.tokens';
 import { EntityStore } from '../../data/entity-store';
 import { ApiError } from '../../data/http/api-client';
 import { CRM_ERR_MESSAGES, isStaleError } from '../../data/http/crm.errors';
-import { Converted, QuoteCounts, QuotesApi } from '../../data/http/quotes.api';
+import { Converted, QuoteCounts, QuotesApi, Reminded } from '../../data/http/quotes.api';
 import { Paged, ServerPager } from '../../data/server-pager';
 import { accessoriesFor } from '../../domain/quotes/pricing';
 import { Quote, QuoteStatus, nextQuoteId } from '../../domain/quotes/quote';
+import { QuoteFollowUpFilter } from '../../domain/quotes/followup';
 import { today } from '../../domain/shared/dates';
 import { SiteTracker } from '../../data/analytics/site-tracker';
 import { refreshMasterData } from '../admin/setup/setup.facade';
 
 export type NewQuote = Omit<Quote, 'id' | 'no' | 'status' | 'createdAt' | 'source' | 'survey'> & { source: 'configurator' | 'contact' };
 /** what the admin list sends: the status tab, the search text and the API sort (`newest|total|eta`) */
-export interface QuotePageQuery { status: QuoteStatus | 'all'; q: string; sort: 'newest' | 'total' | 'eta'; source: Quote['source'] | '' }
+export interface QuotePageQuery { status: QuoteStatus | 'all'; q: string; sort: 'newest' | 'total' | 'eta'; source: Quote['source'] | ''; /** spec 22 R13: open quotes by follow-up (http only) */ followUp: QuoteFollowUpFilter | '' }
 
 const HTTP = DATA_MODE === 'http';
 
@@ -35,14 +36,14 @@ export class QuotesFacade extends EntityStore<Quote> {
 
   readonly pager = new ServerPager<Quote, QuotePageQuery>(
     (q, page, size) => this.fetchPage(q, page, size),
-    { status: 'all', q: '', sort: 'newest', source: '' },
+    { status: 'all', q: '', sort: 'newest', source: '', followUp: '' },
     { pageSize: 10, onRows: (rows) => { if (this.api) this.mergeLocal(rows); } },
   );
 
   constructor() { super(inject(QUOTES)); inject(I18n).add(CRM_ERR_MESSAGES); }
 
   private async fetchPage(q: QuotePageQuery, page: number, size: number): Promise<Paged<Quote>> {
-    if (this.api) return this.api.list({ status: q.status, q: q.q, sort: q.sort, source: q.source || undefined }, page, size);
+    if (this.api) return this.api.list({ status: q.status, q: q.q, sort: q.sort, source: q.source || undefined, followUp: q.followUp || undefined }, page, size);
     await super.load();
     const s = q.q.trim().toLowerCase();
     const list = this.items().filter((x) => (q.status === 'all' || x.status === q.status) && (!q.source || x.source === q.source) && (!s || [x.no, x.customerName, x.phone].some((v) => v.toLowerCase().includes(s))));
@@ -71,7 +72,7 @@ export class QuotesFacade extends EntityStore<Quote> {
     if (c) return c;
     const l = this.items();
     const n = (s: QuoteStatus): number => l.filter((q) => q.status === s).length;
-    return { all: l.length, new: n('new'), contacted: n('contacted'), converted: n('converted'), lost: n('lost'), openValue: this.open().reduce((s, q) => s + q.total, 0) };
+    return { all: l.length, new: n('new'), contacted: n('contacted'), converted: n('converted'), lost: n('lost'), openValue: this.open().reduce((s, q) => s + q.total, 0), followUpDue: 0, expiring: 0, expired: 0 };
   });
 
   /** http: re-reads what is on screen (the CURRENT page when the screen is open) and the counters, never the whole table; mock: the stored quotes */
@@ -121,13 +122,42 @@ export class QuotesFacade extends EntityStore<Quote> {
     if (this.api) this.upsertLocal(await this.api.detail(id));
   }
 
-  async setStatus(id: string, status: QuoteStatus): Promise<void> {
+  /** `lost` needs the reason (http): an active `lost-reason` code and an optional note */
+  async setStatus(id: string, status: QuoteStatus, lost?: { reason: string; note?: string }): Promise<void> {
     const q = this.byId(id);
     if (!q) return;
-    if (!this.api) { await this.save({ ...q, status }); this.pageChanged(); return; }
-    try { this.upsertLocal(await this.api.setStatus(q, status)); } catch (e) { await this.recover(e); throw e; }
+    if (!this.api) { await this.save({ ...q, status, ...(lost ? { lostReason: lost.reason, lostNote: lost.note } : {}) }); this.pageChanged(); return; }
+    try { this.upsertLocal({ ...q, ...(await this.api.setStatus(q, status, lost)) }); } catch (e) { await this.recover(e); throw e; }
     await this.refreshCounts().catch(() => undefined);
     this.pageChanged();
+  }
+
+  /** http: the shared tail of a quote command: keep the answer, refresh the counters and the visible page, and recover a stale row */
+  private async command(id: string, run: (q: Quote, api: QuotesApi) => Promise<Quote>): Promise<Quote> {
+    const q = this.byId(id);
+    if (!this.api || !q) throw new Error('this is an http command');
+    let out: Quote;
+    try { out = await run(q, this.api); } catch (e) { await this.recover(e); throw e; }
+    // the answer has no lines and no messages when it comes from a command: keep the ones the detail already read
+    this.upsertLocal({ ...out, lines: out.lines.length ? out.lines : q.lines, messages: out.messages ?? q.messages });
+    await this.refreshCounts().catch(() => undefined);
+    this.pageChanged();
+    return out;
+  }
+  /** spec 22 R2: a contact with the customer (note + next follow-up day; both optional) */
+  logContact(id: string, note: string, nextFollowUp: string): Promise<Quote> { return this.command(id, (q, api) => api.logContact(q, note, nextFollowUp)); }
+  /** spec 22 R4: moves the follow-up day (null clears it) and/or the validity of an open quote */
+  updateFollowUp(id: string, change: { followUpAt?: string | null; validUntil?: string }): Promise<Quote> { return this.command(id, (q, api) => api.updateFollowUp(q, change)); }
+  /** spec 22 R9: queues the WhatsApp reminder; answers the message to open (the quote is re-read for its counter and message list) */
+  async remind(id: string, lang?: 'ar' | 'en'): Promise<Reminded> {
+    const q = this.byId(id);
+    if (!this.api || !q) throw new Error('this is an http command');
+    let r: Reminded;
+    try { r = await this.api.remind(q, lang); } catch (e) { await this.recover(e); throw e; }
+    try { this.upsertLocal(await this.api.detail(id)); } catch { this.upsertLocal({ ...q, remindersSent: r.remindersSent, version: r.version }); }
+    await this.refreshCounts().catch(() => undefined);
+    this.pageChanged();
+    return r;
   }
 
   /** http: DELETE (409 `Quote.CannotDelete` unless new/lost and not converted) */

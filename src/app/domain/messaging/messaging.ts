@@ -17,10 +17,12 @@ export const MESSAGE_STATUSES: MessageStatus[] = ['queued', 'sent', 'failed', 'c
 export const MESSAGE_CHANNELS: MessageChannel[] = ['manual', 'whatsapp', 'email'];
 
 export interface MessageRow {
-  id: string; templateCode: string; customerId: string | null; toName: string; toPhone: string | null; channel: MessageChannel; status: MessageStatus;
-  lang: MessageLang; preview: string; subjectType: string | null; subjectId: string | null; queuedAt: string; queuedByName: string | null; sentAt: string | null; version: string;
+  id: string; templateCode: string | null; customerId: string | null; toName: string; toPhone: string | null; channel: MessageChannel; status: MessageStatus;
+  lang: MessageLang; preview: string; subjectType: string | null; subjectId: string | null; queuedAt: string; queuedByName: string | null; sentAt: string | null;
+  /** `https://wa.me/...` for a manual or WhatsApp message (the list answers it too), null for e-mail */
+  waLink: string | null; version: string;
 }
-export interface MessageDetail extends Omit<MessageRow, 'preview'> {
+export interface MessageDetail extends Omit<MessageRow, 'preview' | 'waLink'> {
   toEmail: string | null; body: string; emailSubject: string | null; waLink: string | null; attempts: number; lastError: string | null; sentByName: string | null;
 }
 export interface MessageQuery {
@@ -33,7 +35,8 @@ export interface SendMessageRequest {
   templateCode: string; customerId?: string; to?: { name: string; phone?: string; email?: string };
   lang?: MessageLang; vars: Record<string, string>; channel?: 'email'; subjectType?: string; subjectId?: string;
 }
-export interface SendMessageResult { id: string; channel: MessageChannel; status: MessageStatus; waLink: string | null }
+/** `POST /messages` (201): the message, its channel and status, the wa.me link, the rendered text and the version (the ETag, If-Match for "sent") */
+export interface SendMessageResult { id: string; channel: MessageChannel; status: MessageStatus; waLink: string | null; body: string; version: string }
 
 export interface MessageTemplate {
   code: string; ownerPart: number; name: Localized; bodyAr: string; bodyEn: string; emailSubjectAr: string | null; emailSubjectEn: string | null;
@@ -84,3 +87,18 @@ export const mergeNotification = (list: AppNotification[], n: AppNotification, c
 
 /** a notification `link` that is an in-app path (`/admin/...`) vs an absolute URL */
 export const isInternalLink = (link: string): boolean => link.startsWith('/') && !link.startsWith('//');
+
+/**
+ * An in-app link split into the path and its query parameters, for `[routerLink]` + `[queryParams]` (a `routerLink` string with a `?` is encoded as part of the path and never matches a route).
+ * `/admin/quotes?followUp=due` becomes `{ path: '/admin/quotes', query: { followUp: 'due' } }`. Part 22 digest and notification links carry a query.
+ */
+export const splitLink = (link: string): { path: string; query: Record<string, string> } => {
+  const [path, rest = ''] = link.split('#')[0].split('?');
+  const query: Record<string, string> = {};
+  for (const pair of rest.split('&')) {
+    if (!pair) continue;
+    const [k, v = ''] = pair.split('=');
+    try { query[decodeURIComponent(k)] = decodeURIComponent(v); } catch { query[k] = v; }
+  }
+  return { path, query };
+};

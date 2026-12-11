@@ -1,6 +1,7 @@
 import { NotificationBell } from './notification-bell';
 import { NotificationsFacade } from './notifications.facade';
 import { MESSAGES as MESSAGING_MESSAGES } from '../messages/messages.i18n';
+import { FOLLOWUP_MESSAGES } from '../quotes/quotes.followup.i18n';
 import { Logo } from '../../../shared/ui/logo';
 import { BreakpointObserver } from '@angular/cdk/layout';
 import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, afterNextRender, computed, inject, signal } from '@angular/core';
@@ -65,6 +66,7 @@ export class AdminShell {
   constructor() {
     this.i18n.add(SETUP_MESSAGES);
     this.i18n.add(MESSAGING_MESSAGES);
+    this.i18n.add(FOLLOWUP_MESSAGES);
     void inject(NotificationsFacade).init();
     // phones: label table cells from their headers so the stacked-card layout can show "column: value"
     const host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;

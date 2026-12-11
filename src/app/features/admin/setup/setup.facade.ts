@@ -11,6 +11,7 @@ import { DEFAULT_MESSAGING, MessagingSettings } from '../../../domain/messaging/
 import { CompanyInfo } from '../../../domain/company/company';
 import { PlanningSettings } from '../../../domain/planning/planning-settings';
 import { SizeLimits, SizePreset } from '../../../domain/quotes/pricing';
+import { QuoteSettings } from '../../../domain/quotes/followup';
 import { ContactInfo, SiteProject, applySiteContent } from '../../../domain/site/site-content';
 
 const HTTP = DATA_MODE === 'http';
@@ -135,6 +136,14 @@ export class SettingsFacade extends EntityStore<AppSettings> {
     const api = this.api;
     if (!api) { await this.save({ ...cur, messaging: { ...DEFAULT_MESSAGING, ...cur.messaging, ...messaging } }); return; }
     this.upsertLocal(await reloadOnStale(() => api.saveMessaging(cur, messaging), () => this.refreshAdmin()));
+  }
+  /** part 22: the quote follow-up settings (validity, follow-up days, expiring window, reminder limit) */
+  async saveQuotes(quotes: QuoteSettings): Promise<void> {
+    const cur = this.main();
+    if (!cur) return;
+    const api = this.api;
+    if (!api) { await this.save({ ...cur, quotes }); return; }
+    this.upsertLocal(await reloadOnStale(() => api.saveQuotes(cur, quotes), () => this.refreshAdmin()));
   }
   async savePlanning(planning: PlanningSettings): Promise<void> {
     const cur = this.main();

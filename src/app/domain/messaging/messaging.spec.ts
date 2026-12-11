@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { AppNotification, badgeText, isInternalLink, mergeNotification, placeholdersOf, relativeTime, unknownVariables } from './messaging';
+import { AppNotification, badgeText, isInternalLink, mergeNotification, placeholdersOf, relativeTime, splitLink, unknownVariables } from './messaging';
 
 const note = (id: string, over: Partial<AppNotification> = {}): AppNotification => ({
   id, kind: 'k', severity: 'info', title: { ar: 'ع', en: 'e' }, body: { ar: '', en: '' }, link: null, subjectType: null, subjectId: null, createdAt: '2026-12-01T10:00:00Z', read: false, ...over,
@@ -38,5 +38,13 @@ describe('messaging domain', () => {
     expect(isInternalLink('/admin/orders?open=1')).toBe(true);
     expect(isInternalLink('https://example.com')).toBe(false);
     expect(isInternalLink('//evil.example')).toBe(false);
+  });
+});
+
+describe('splitLink', () => {
+  it('splits an in-app link into the path and its query (a routerLink string with a ? would be encoded)', () => {
+    expect(splitLink('/admin/quotes?followUp=due')).toEqual({ path: '/admin/quotes', query: { followUp: 'due' } });
+    expect(splitLink('/admin/orders')).toEqual({ path: '/admin/orders', query: {} });
+    expect(splitLink('/admin/messages?status=queued&q=a%20b#x')).toEqual({ path: '/admin/messages', query: { status: 'queued', q: 'a b' } });
   });
 });

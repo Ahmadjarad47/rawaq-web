@@ -4,7 +4,7 @@ import { I18n } from '../../../core/i18n/i18n.service';
 import { permChecker } from '../../../core/auth/can';
 import { DATA_MODE } from '../../../data/data.config';
 import { MessagingApi } from '../../../data/http/messaging.api';
-import { Digest, DigestBlock, Severity, isInternalLink } from '../../../domain/messaging/messaging';
+import { Digest, DigestBlock, Severity, isInternalLink, splitLink } from '../../../domain/messaging/messaging';
 import { MATERIAL_UI, Pill, PillKind, TPipe } from '../../../shared/ui';
 import { MESSAGES } from '../messages/messages.i18n';
 
@@ -47,7 +47,7 @@ const ICON: Record<Severity, string> = { info: 'info', warn: 'warn', bad: 'alert
                 <article [class]="'blk ' + b.severity">
                   <div class="bh"><mat-icon [svgIcon]="icon[b.severity]" [class]="'sev ' + b.severity" /><b>{{ i18n.pick(b.title.ar, b.title.en) }}</b></div>
                   @if (b.lines.length) { <ul>@for (l of b.lines; track $index) { <li>{{ i18n.pick(l.ar, l.en) }}</li> }</ul> }
-                  @if (b.link && internal(b.link)) { <a matButton="text" [routerLink]="b.link">{{ 'digest.open' | t }}</a> }
+                  @if (b.link && internal(b.link)) { <a matButton="text" [routerLink]="split(b.link).path" [queryParams]="split(b.link).query">{{ 'digest.open' | t }}</a> }
                   @else if (b.link) { <a matButton="text" [href]="b.link" target="_blank" rel="noopener">{{ 'digest.open' | t }}</a> }
                 </article>
               }
@@ -70,6 +70,7 @@ export class DigestCard {
   protected readonly kind = KIND;
   protected readonly icon = ICON;
   protected readonly internal = isInternalLink;
+  protected readonly split = splitLink;
 
   constructor() {
     this.i18n.add(MESSAGES);

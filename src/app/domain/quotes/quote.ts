@@ -44,6 +44,17 @@ export interface Quote {
   /** http: the order this quote became (once converted) */
   orderId?: string;
   orderNo?: string;
+  /** http (spec 22): the last day the offer holds, the day to get back to the customer (open quotes only), the last contact, whether it is open and past its validity */
+  validUntil?: IsoDate;
+  followUpAt?: IsoDate;
+  lastContactAt?: string;
+  expired?: boolean;
+  /** http: the `lost-reason` code and note of a lost quote (absent for one lost before part 22) */
+  lostReason?: string;
+  lostNote?: string;
+  remindersSent?: number;
+  /** http (detail only): the messages sent to the customer about this quote */
+  messages?: QuoteMessage[];
   /** http: server version (If-Match) */
   version?: string;
 }
@@ -55,3 +66,6 @@ export const nextQuoteId = (existing: { id: string }[]): string => {
   const max = Math.max(0, ...existing.map((q) => (/^Q-(\d+)$/.test(q.id) ? +q.id.slice(2) : 0)));
   return 'Q-' + String(max + 1).padStart(4, '0');
 };
+
+/** a message to the customer about a quote (part 18 outbound messages by their subject), as the quote detail lists them */
+export interface QuoteMessage { id: string; status: 'queued' | 'sent' | 'failed' | 'cancelled'; channel: 'manual' | 'whatsapp' | 'email'; queuedAt: string; sentAt: string | null }

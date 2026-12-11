@@ -7,6 +7,7 @@ import { QuotesFacade, NewQuote } from '../../features/site/quotes.facade';
 import { Quote } from '../../domain/quotes/quote';
 import { ApiError } from './api-client';
 import { CRM_ERR_MESSAGES, crmErrorText } from './crm.errors';
+import { MasterDataApi } from './masterdata.api';
 import { provideMasterDataHttp } from './masterdata.providers';
 import { QuotesApi } from './quotes.api';
 import { provideQuotesHttp } from './quotes.providers';
@@ -116,7 +117,7 @@ describe('QuotesApi + public quote flow', () => {
       await p;
       expect(facade.items().map((q) => q.no)).toEqual(['Q-0001', 'Q-0002']);
       expect(facade.pager.total()).toBe(60000);
-      expect(facade.summary()).toEqual({ all: 60000, new: 1, contacted: 1, converted: 0, lost: 0, openValue: 856 });
+      expect(facade.summary()).toEqual({ all: 60000, new: 1, contacted: 1, converted: 0, lost: 0, openValue: 856, followUpDue: 0, expiring: 0, expired: 0 });
       await new Promise((r) => setTimeout(r));
       ctrl.verify();
     });
@@ -210,7 +211,7 @@ describe('QuotesApi + public quote flow', () => {
       (await nextRequest(ctrl, (r) => r.method === 'GET' && r.urlWithParams === '/api/v1/quotes/q1')).flush({ ...listRow({ status: 'converted', orderId: 'o1', version: 4 }), order: { id: 'o1', no: 'ORD-2026-00029' }, lines: [pubLine] });
       (await nextRequest(ctrl, (r) => r.url === '/api/v1/quotes/counts')).flush({ all: 1, new: 0, contacted: 0, converted: 1, lost: 0, openValue: 0 });
       const r = await p;
-      expect(r).toEqual({ quoteId: 'q1', quoteNo: 'Q-0001', orderId: 'o1', orderNo: 'ORD-2026-00029', customerId: 'c1', customerCreated: true, quoteVersion: '4' });
+      expect(r).toEqual({ quoteId: 'q1', quoteNo: 'Q-0001', orderId: 'o1', orderNo: 'ORD-2026-00029', customerId: 'c1', customerCreated: true, wasExpired: false, quoteVersion: '4' });
       expect(facade.byId('q1')).toMatchObject({ status: 'converted', orderNo: 'ORD-2026-00029' });
     });
 
@@ -254,5 +255,170 @@ describe('crmErrorText', () => {
     expect(crmErrorText(err(400, 'Validation', { errors: { 'lines[0].width': ['العرض بين 60 و120 سم'], phone: ['الهاتف قصير'] } }), t)).toBe('العرض بين 60 و120 سم · الهاتف قصير');
     expect(crmErrorText(err(500, 'Boom'), t)).toBe('تفصيل');
     expect(crmErrorText(err(0, 'Network.Unreachable'), t)).toBe(t.t('crm.err.network'));
+  });
+});
+
+describe('quote follow-up (part 22)', () => {
+  let ctrl: HttpTestingController;
+  let facade: QuotesFacade;
+  let api: QuotesApi;
+  const open = (over: object = {}) => ({
+    ...listRow({ version: 3, validUntil: '2026-12-20', followUpAt: '2026-12-12', lastContactAt: null, expired: false, lostReason: null, remindersSent: 0, ...over }), lines: [], email: null, lostNote: null, messages: [],
+  });
+  beforeEach(() => {
+    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting(), provideQuotesHttp(), provideMasterDataHttp()] });
+    ctrl = TestBed.inject(HttpTestingController);
+    facade = TestBed.inject(QuotesFacade);
+    api = TestBed.inject(QuotesApi);
+    facade.setLocal([{ ...(listRow() as unknown as Quote), version: '3', lines: [], createdAt: '2026-12-01', status: 'new' }]);
+  });
+  const counts = async (body: object = {}) => (await nextRequest(ctrl, (r) => r.url === '/api/v1/quotes/counts')).flush({ all: 1, new: 1, contacted: 0, converted: 0, lost: 0, openValue: 0, ...body });
+
+  it('the list sends the follow-up filter and the counters come back with the follow-up numbers (a server without them reads as 0)', async () => {
+    const p = api.list({ status: 'all', followUp: 'due' }, 1, 10);
+    const r = await nextRequest(ctrl, (x) => x.url === '/api/v1/quotes');
+    expect(r.request.params.get('followUp')).toBe('due');
+    r.flush({ items: [open()], page: 1, pageSize: 10, total: 1 });
+    expect((await p).items[0]).toMatchObject({ validUntil: '2026-12-20', followUpAt: '2026-12-12', expired: false, remindersSent: 0 });
+    const none = api.list({ status: 'all' }, 1, 10);
+    const r2 = await nextRequest(ctrl, (x) => x.url === '/api/v1/quotes');
+    expect(r2.request.params.has('followUp')).toBe(false);
+    r2.flush({ items: [], page: 1, pageSize: 10, total: 0 });
+    await none;
+    const c = api.counts();
+    (await nextRequest(ctrl, (x) => x.url === '/api/v1/quotes/counts')).flush({ all: 11, new: 6, contacted: 0, converted: 1, lost: 4, openValue: 5, followUpDue: 3, expiring: 2, expired: 1 });
+    expect(await c).toMatchObject({ followUpDue: 3, expiring: 2, expired: 1 });
+    const old = api.counts();
+    (await nextRequest(ctrl, (x) => x.url === '/api/v1/quotes/counts')).flush({ all: 1, new: 1, contacted: 0, converted: 0, lost: 0, openValue: 0 });
+    expect(await old).toMatchObject({ followUpDue: 0, expiring: 0, expired: 0 });
+  });
+
+  it('logContact POSTs the note and the next day with If-Match, keeps the lines already read and refreshes the counters', async () => {
+    facade.setLocal([{ ...(listRow() as unknown as Quote), version: '3', lines: [{ productId: 'p1' } as never], createdAt: '2026-12-01', status: 'new' }]);
+    const p = facade.logContact('q1', ' اتصلت ', '2026-12-15');
+    const req = await nextRequest(ctrl, (r) => r.method === 'POST' && r.urlWithParams === '/api/v1/quotes/q1/contact-log');
+    expect(req.request.headers.get('If-Match')).toBe('"3"');
+    expect(req.request.body).toEqual({ note: 'اتصلت', nextFollowUp: '2026-12-15' });
+    req.flush(open({ status: 'contacted', version: 4, lastContactAt: '2026-12-11T09:00:00Z', followUpAt: '2026-12-15' }), { headers: { ETag: '"4"' } });
+    await counts({ new: 0, contacted: 1 });
+    await p;
+    expect(facade.byId('q1')).toMatchObject({ status: 'contacted', version: '4', followUpAt: '2026-12-15', lastContactAt: '2026-12-11T09:00:00Z' });
+    expect(facade.byId('q1')?.lines.length).toBe(1);
+  });
+
+  it('an empty note and no next day go as null (the server then uses the default days)', async () => {
+    const p = facade.logContact('q1', '  ', '');
+    const req = await nextRequest(ctrl, (r) => r.method === 'POST');
+    expect(req.request.body).toEqual({ note: null, nextFollowUp: null });
+    req.flush(open({ version: 4 }), { headers: { ETag: '"4"' } });
+    await counts();
+    await p;
+  });
+
+  it('updateFollowUp PATCHes only the fields given; null clears the follow-up', async () => {
+    const a = facade.updateFollowUp('q1', { validUntil: '2026-12-31' });
+    const r1 = await nextRequest(ctrl, (r) => r.method === 'PATCH' && r.urlWithParams === '/api/v1/quotes/q1/follow-up');
+    expect(r1.request.body).toEqual({ validUntil: '2026-12-31' });
+    r1.flush(open({ version: 4, validUntil: '2026-12-31' }), { headers: { ETag: '"4"' } });
+    await counts();
+    await a;
+    const b = facade.updateFollowUp('q1', { followUpAt: null });
+    const r2 = await nextRequest(ctrl, (r) => r.method === 'PATCH');
+    expect(r2.request.headers.get('If-Match')).toBe('"4"');
+    expect(r2.request.body).toEqual({ followUpAt: null });
+    r2.flush({ ...open({ version: 5, validUntil: '2026-12-31' }), followUpAt: null }, { headers: { ETag: '"5"' } });
+    await counts();
+    await b;
+    expect(facade.byId('q1')?.followUpAt).toBeUndefined();
+    expect(facade.byId('q1')?.validUntil).toBe('2026-12-31');
+  });
+
+  it('setStatus lost sends the reason and the note; reopening sends none', async () => {
+    const p = facade.setStatus('q1', 'lost', { reason: 'price', note: ' غالي ' });
+    const req = await nextRequest(ctrl, (r) => r.method === 'PATCH' && r.urlWithParams === '/api/v1/quotes/q1/status');
+    expect(req.request.body).toEqual({ status: 'lost', lostReason: 'price', lostNote: 'غالي' });
+    req.flush({ ...open({ status: 'lost', version: 4, lostReason: 'price' }), followUpAt: null, lostNote: 'غالي' }, { headers: { ETag: '"4"' } });
+    await counts({ new: 0, lost: 1 });
+    await p;
+    expect(facade.byId('q1')).toMatchObject({ status: 'lost', lostReason: 'price', lostNote: 'غالي' });
+    const re = facade.setStatus('q1', 'contacted');
+    const r2 = await nextRequest(ctrl, (r) => r.method === 'PATCH');
+    expect(r2.request.body).toEqual({ status: 'contacted' });
+    r2.flush(open({ status: 'contacted', version: 5 }), { headers: { ETag: '"5"' } });
+    await counts();
+    await re;
+  });
+
+  it('a lost-reason refusal surfaces its code for the dialog', async () => {
+    const p = facade.setStatus('q1', 'lost', { reason: 'ghost' }).catch((e) => e);
+    (await nextRequest(ctrl, (r) => r.method === 'PATCH')).flush({ code: 'Quote.LostReasonUnknown', status: 422 }, { status: 422, statusText: 'x' });
+    expect(((await p) as ApiError).code).toBe('Quote.LostReasonUnknown');
+  });
+
+  it('remind POSTs with If-Match and answers the message; the quote is re-read for its counter and its message list', async () => {
+    const p = facade.remind('q1', 'en');
+    const req = await nextRequest(ctrl, (r) => r.method === 'POST' && r.urlWithParams === '/api/v1/quotes/q1/remind');
+    expect(req.request.headers.get('If-Match')).toBe('"3"');
+    expect(req.request.body).toEqual({ lang: 'en' });
+    req.flush({ messageId: 'm1', channel: 'manual', status: 'queued', waLink: 'https://wa.me/1?text=x', remindersSent: 1 }, { headers: { ETag: '"4"' } });
+    const detail = await nextRequest(ctrl, (r) => r.method === 'GET' && r.urlWithParams === '/api/v1/quotes/q1');
+    detail.flush({ ...open({ version: 4, remindersSent: 1 }), messages: [{ id: 'm1', status: 'queued', channel: 'manual', queuedAt: '2026-12-11T09:00:00Z', sentAt: null }] }, { headers: { ETag: '"4"' } });
+    await counts();
+    const r = await p;
+    expect(r).toEqual({ messageId: 'm1', channel: 'manual', status: 'queued', waLink: 'https://wa.me/1?text=x', remindersSent: 1, version: '4' });
+    expect(facade.byId('q1')).toMatchObject({ remindersSent: 1, version: '4' });
+    expect(facade.byId('q1')?.messages).toEqual([{ id: 'm1', status: 'queued', channel: 'manual', queuedAt: '2026-12-11T09:00:00Z', sentAt: null }]);
+  });
+
+  it('remind without a language sends an empty body; the limit and a closed quote surface their codes', async () => {
+    const p = facade.remind('q1').catch((e) => e);
+    const req = await nextRequest(ctrl, (r) => r.method === 'POST');
+    expect(req.request.body).toEqual({});
+    req.flush({ code: 'Quote.ReminderLimit', status: 409 }, { status: 409, statusText: 'Conflict' });
+    // a 409 re-reads the counters (the quote may have changed), then the error reaches the caller
+    await counts();
+    expect(((await p) as ApiError).code).toBe('Quote.ReminderLimit');
+  });
+
+  it('convert reports wasExpired (spec 22 R8)', async () => {
+    const p = facade.convert('q1');
+    (await nextRequest(ctrl, (r) => r.method === 'POST' && r.urlWithParams === '/api/v1/quotes/q1/convert')).flush(
+      { quoteId: 'q1', quoteNo: 'Q-0001', orderId: 'o1', orderNo: 'ORD-1', customerId: 'c1', customerCreated: false, wasExpired: true, quoteVersion: 4 }, { headers: { ETag: '"4"' } });
+    (await nextRequest(ctrl, (r) => r.method === 'GET' && r.urlWithParams === '/api/v1/quotes/q1')).flush({ ...open({ status: 'converted', version: 4 }), followUpAt: null, orderId: 'o1' });
+    await counts({ new: 0, converted: 1 });
+    expect((await p).wasExpired).toBe(true);
+  });
+
+  it('winLoss reads the report for a range (default: no params) and fills a missing rate from the counts', async () => {
+    const p = api.winLoss({ from: '2026-06-10', to: '2026-12-10' });
+    const req = await nextRequest(ctrl, (r) => r.url === '/api/v1/insights/quotes/win-loss');
+    expect(req.request.params.get('from')).toBe('2026-06-10');
+    expect(req.request.params.get('to')).toBe('2026-12-10');
+    req.flush({
+      from: '2026-06-10', to: '2026-12-10',
+      totals: { created: 11, converted: 1, lost: 4, open: 6, expired: 1, winRatePct: 20, convertedValue: 856, lostValue: 0, avgDaysToConvert: 3 },
+      byReason: [{ code: 'price', ar: 'السعر غالي', en: 'Price too high', count: 2, value: 0, pct: 50 }, { code: 'unknown', ar: 'غير معروف', en: 'Unknown', count: 2, value: 0, pct: 50 }],
+      bySource: [{ source: 'contact', created: 10, converted: 0, lost: 4, winRatePct: 0 }, { source: 'configurator', created: 1, converted: 1, lost: 0 }],
+      byMonth: [{ month: '2026-12', created: 11, converted: 1, lost: 4, winRatePct: 20 }],
+    });
+    const r = await p;
+    expect(r.totals).toMatchObject({ created: 11, winRatePct: 20, convertedValue: 856, avgDaysToConvert: 3 });
+    expect(r.byReason.map((x) => x.code)).toEqual(['price', 'unknown']);
+    expect(r.bySource[1].winRatePct).toBe(100);
+    const bare = api.winLoss();
+    const r2 = await nextRequest(ctrl, (x) => x.url === '/api/v1/insights/quotes/win-loss');
+    expect(r2.request.params.keys()).toEqual([]);
+    r2.flush({ from: 'a', to: 'b' });
+    expect((await bare).byMonth).toEqual([]);
+  });
+
+  it('the settings section: PUT /settings/quotes with the API field names and If-Match, the document keeps the short names', async () => {
+    const md = TestBed.inject(MasterDataApi);
+    const p = md.saveQuotes({ id: 'main', sizes: { minW: 60, maxW: 120, minH: 180, maxH: 260 }, presets: [], contact: { phone: '1', whatsapp: '2', email: 'a@b.co' }, version: '5' }, { validDays: 30, followupDays: 3, expiringDays: 4, reminderMax: 1 });
+    const req = await nextRequest(ctrl, (r) => r.method === 'PUT' && r.urlWithParams === '/api/v1/settings/quotes');
+    expect(req.request.headers.get('If-Match')).toBe('"5"');
+    expect(req.request.body).toEqual({ quoteValidDays: 30, quoteFollowupDays: 3, quoteExpiringDays: 4, quoteReminderMax: 1 });
+    req.flush({ sizes: { minW: 60, maxW: 120, minH: 180, maxH: 260 }, presets: [], contact: { phone: '1', whatsapp: '2', email: 'a@b.co' }, production: { workingDays: [0], hoursPerDay: 8 }, quotes: { validDays: 30, followupDays: 3, expiringDays: 4, reminderMax: 1 }, version: 6 });
+    expect((await p).quotes).toEqual({ validDays: 30, followupDays: 3, expiringDays: 4, reminderMax: 1 });
   });
 });
