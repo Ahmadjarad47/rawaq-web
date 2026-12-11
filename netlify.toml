@@ -1,7 +1,7 @@
 # Netlify: static (prerendered) Angular build — no server functions needed
 [build]
   # the CSP (with the hashes of the build's inline scripts) is generated into dist/.../_headers, merged with the headers below
-  command = "npm run build:demo && node scripts/csp-hashes.mjs dist/rawaq-web/browser netlify"
+  command = "npm run build:demo && node scripts/csp-hashes.mjs dist/rawaq-web/browser netlify && node scripts/seo-files.mjs dist/rawaq-web/browser --noindex"
   publish = "dist/rawaq-web/browser"
 
 [build.environment]

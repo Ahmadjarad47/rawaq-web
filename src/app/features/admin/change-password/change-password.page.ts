@@ -3,6 +3,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { Router } from '@angular/router';
 import { AuthService } from '../../../core/auth/auth.service';
 import { I18n } from '../../../core/i18n/i18n.service';
+import { Seo } from '../../../core/seo/seo.service';
 import { Toast } from '../../../core/toast.service';
 import { PERM_MODULES, PasswordRule, validatePassword } from '../../../domain/users/user';
 import { TPipe } from '../../../shared/ui';
@@ -55,6 +56,7 @@ import { MATERIAL_UI } from '../../../shared/ui/material';
   styles: [`.rules ul { margin: .25rem 0 0; padding: 0; list-style: none; display: grid; gap: .15rem; font-size: .85rem; color: var(--mut); } .rules li.ok { color: var(--ok); }`],
 })
 export default class ChangePasswordPage {
+  private readonly seoNoindex = inject(Seo).noindex();
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
   private readonly toast = inject(Toast);

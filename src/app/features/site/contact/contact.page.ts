@@ -1,5 +1,8 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
 import { I18n } from '../../../core/i18n/i18n.service';
+import { Seo } from '../../../core/seo/seo.service';
+import { SITE_URL } from '../../../core/seo/site-url';
+import { breadcrumbs } from '../seo/site-schema';
 import { Reveal, RevealGroup } from '../../../shared/motion';
 import { TPipe } from '../../../shared/pipes/t.pipe';
 import { CONTACT } from '../site.data';
@@ -19,6 +22,8 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 })
 export default class ContactPage {
   protected readonly i18n = inject(I18n);
+  private readonly seo = inject(Seo);
+  private readonly site = inject(SITE_URL);
   private readonly quotes = inject(QuotesFacade);
   protected readonly info = CONTACT;
   protected readonly tel = 'tel:' + CONTACT.phone.replaceAll(' ', '');
@@ -33,6 +38,16 @@ export default class ContactPage {
   protected readonly sending = signal(false);
   protected readonly doneId = signal('');
   protected readonly failMsg = signal('');
+
+  constructor() {
+    effect(() => {
+      const t = (k: string) => this.i18n.t(k);
+      this.seo.set({
+        title: t('seo.contact.title'), description: t('seo.contact.desc'), path: '/contact',
+        jsonLd: [breadcrumbs(this.site, [{ name: t('site.nav.home'), path: '' }, { name: t('site.nav.contact'), path: 'contact' }])],
+      });
+    });
+  }
 
   protected readonly errors = computed(() => ({
     name: this.name().trim() ? '' : 'site.cfg.err.name',

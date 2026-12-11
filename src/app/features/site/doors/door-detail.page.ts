@@ -2,7 +2,10 @@ import { isPlatformBrowser } from '@angular/common';
 import { ChangeDetectionStrategy, Component, PLATFORM_ID, computed, effect, inject, input, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { I18n } from '../../../core/i18n/i18n.service';
-import { DOOR_COLORS } from '../../../domain/catalog/product';
+import { Seo } from '../../../core/seo/seo.service';
+import { SITE_URL } from '../../../core/seo/site-url';
+import { breadcrumbs, product } from '../seo/site-schema';
+import { DOOR_COLORS, DOOR_FAMILIES } from '../../../domain/catalog/product';
 import { Alternative } from '../../../domain/planning/eta-engine';
 import { EtaPanel } from '../../ai/eta-panel';
 import { EtaService } from '../../ai/eta.service';
@@ -25,6 +28,8 @@ export default class DoorDetailPage {
   protected readonly i18n = inject(I18n);
   private readonly products = inject(ProductsFacade);
   private readonly eta = inject(EtaService);
+  private readonly seo = inject(Seo);
+  private readonly site = inject(SITE_URL);
   private readonly router = inject(Router);
 
   /** route param :id and optional ?color= */
@@ -59,6 +64,35 @@ export default class DoorDetailPage {
     // the delivery estimate depends on live stock/orders: client only (never baked into the prerendered HTML)
     if (isPlatformBrowser(inject(PLATFORM_ID))) void this.eta.load();
     effect(() => { this.id(); this.picked.set(null); });
+    effect(() => {
+      if (!this.products.loaded()) return;
+      const p = this.product();
+      const t = (k: string, v?: Record<string, string | number>) => this.i18n.t(k, v);
+      if (!p) { this.seo.noindex(t('seo.door.notfound')); return; }
+      const name = this.i18n.pick(p.name, p.nameEn);
+      const path = '/doors/' + (p.slug ?? p.id);
+      const hasArt = (DOOR_FAMILIES as readonly string[]).includes(p.family);
+      const image = hasArt ? `renders/family/${p.family}.webp` : undefined;
+      const facts = t('seo.door.desc', {
+        name, family: t('family.' + p.family), material: t('type.' + p.type), w: p.width, h: p.height, price: this.i18n.number(p.price, 3), n: p.colors.length,
+      });
+      // the product's own text leads; a short one (a tagline) is completed with the generated facts (size, price, colours)
+      // (the description is Arabic data: the English page uses the generated text only)
+      const own = this.i18n.lang() === 'ar' ? p.description?.trim() : undefined;
+      const description = !own ? facts : own.length >= 100 ? own : `${own.replace(/[.،]$/, '')} — ${facts}`;
+      this.seo.set({
+        // a name that already says the family ("باب PVC سادة") would repeat it: then the short title
+        title: name.includes(t('family.' + p.family))
+          ? t('seo.door.titleShort', { name })
+          : t('seo.door.title', { name, family: t('family.' + p.family), type: t('type.' + p.type) }),
+        description, path, type: 'product',
+        ...(image ? { image, imageAlt: name, imageW: 900, imageH: 1500 } : {}),
+        jsonLd: [
+          breadcrumbs(this.site, [{ name: t('site.nav.home'), path: '' }, { name: t('site.nav.doors'), path: 'doors' }, { name, path }]),
+          product(this.site, p, this.i18n, this.seo.abs(image ?? 'og/og-default.jpg'), description),
+        ],
+      });
+    });
   }
   protected hex(id: string): string { return DOOR_COLORS.find((c) => c.id === id)?.hex ?? id; }
   protected apply(a: Alternative): void {

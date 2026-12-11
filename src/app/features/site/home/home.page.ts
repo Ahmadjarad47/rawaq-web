@@ -1,6 +1,9 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, effect, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { I18n } from '../../../core/i18n/i18n.service';
+import { Seo } from '../../../core/seo/seo.service';
+import { SITE_URL } from '../../../core/seo/site-url';
+import { faqPage, organization, website } from '../seo/site-schema';
 import { DOOR_FAMILIES } from '../../../domain/catalog/product';
 import { CountUp, Reveal, RevealGroup } from '../../../shared/motion';
 import { TPipe } from '../../../shared/pipes/t.pipe';
@@ -19,6 +22,8 @@ import { SiteIcon } from '../ui/site-icon';
 })
 export default class HomePage {
   protected readonly i18n = inject(I18n);
+  private readonly seo = inject(Seo);
+  private readonly site = inject(SITE_URL);
   protected readonly families = DOOR_FAMILIES;
   protected readonly sectors = SECTORS;
   protected readonly projects = PROJECTS.slice(0, 3);
@@ -34,4 +39,14 @@ export default class HomePage {
     { key: 'site.stat.families', n: DOOR_FAMILIES.length },
     { key: 'site.stat.sectors', n: SECTORS.length },
   ];
+
+  constructor() {
+    effect(() => {
+      const t = (k: string) => this.i18n.t(k);
+      this.seo.set({
+        title: t('seo.home.title'), description: t('seo.home.desc'), path: '',
+        jsonLd: [organization(this.site, this.i18n), website(this.site), faqPage(this.faqs.map((n) => ({ q: t('home.faq.q' + n), a: t('home.faq.a' + n) })))],
+      });
+    });
+  }
 }
