@@ -1,6 +1,9 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { I18n } from '../../../core/i18n/i18n.service';
+import { Seo } from '../../../core/seo/seo.service';
+import { SITE_URL } from '../../../core/seo/site-url';
+import { breadcrumbs } from '../seo/site-schema';
 import { Reveal, RevealGroup } from '../../../shared/motion';
 import { TPipe } from '../../../shared/pipes/t.pipe';
 import { PROJECTS, SECTORS, SectorId } from '../site.data';
@@ -16,6 +19,8 @@ import { SiteIcon } from '../ui/site-icon';
 })
 export default class ProjectsPage {
   protected readonly i18n = inject(I18n);
+  private readonly seo = inject(Seo);
+  private readonly site = inject(SITE_URL);
   /** bound from ?sector= */
   readonly sector = input<string>();
   protected readonly sel = signal<'all' | SectorId>('all');
@@ -24,6 +29,13 @@ export default class ProjectsPage {
   protected readonly totalDoors = computed(() => this.list().reduce((s, p) => s + p.doors, 0));
   protected icon(id: SectorId): string { return SECTORS.find((s) => s.id === id)?.icon ?? 'door'; }
   constructor() {
+    effect(() => {
+      const t = (k: string) => this.i18n.t(k);
+      this.seo.set({
+        title: t('seo.proj.title'), description: t('seo.proj.desc'), path: '/projects',
+        jsonLd: [breadcrumbs(this.site, [{ name: t('site.nav.home'), path: '' }, { name: t('site.nav.projects'), path: 'projects' }])],
+      });
+    });
     effect(() => {
       const s = this.sector();
       if (s && SECTORS.some((x) => x.id === s)) this.sel.set(s as SectorId);

@@ -9,6 +9,7 @@
     "test": "ng test",
     "build:demo": "ng build --configuration demo",
     "build:share": "ng build --configuration share",
+    "seo:files": "node scripts/seo-files.mjs dist/rawaq-web/browser",
     "analytics:sse": "node tools/analytics-sse-server.mjs",
     "factory:template": "tsx tools/factory-data/template.ts",
     "factory:import": "tsx tools/factory-data/import.ts",
