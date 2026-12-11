@@ -108,6 +108,9 @@ export class ApexChart {
 
   constructor() {
     afterNextRender(async () => {
+      // charts below the fold neither download apexcharts nor render (~70-120 ms of main thread each) until they are about to be seen
+      await this.nearViewport();
+      if (this.destroyed) return;
       const { default: Apex } = await import('apexcharts');
       if (this.destroyed) return;
       this.lastSeries = this.series();
@@ -132,7 +135,21 @@ export class ApexChart {
       untracked(() => void this.chart?.updateSeries(s, true));
     });
 
-    inject(DestroyRef).onDestroy(() => { this.destroyed = true; this.chart?.destroy(); this.chart = null; });
+    inject(DestroyRef).onDestroy(() => { this.destroyed = true; this.io?.disconnect(); this.chart?.destroy(); this.chart = null; });
+  }
+
+  private io: IntersectionObserver | null = null;
+  /** resolves once the host is within a screen of the viewport (at once where IntersectionObserver is missing) */
+  private nearViewport(): Promise<void> {
+    if (typeof IntersectionObserver === 'undefined') return Promise.resolve();
+    return new Promise((resolve) => {
+      this.io = new IntersectionObserver((entries) => {
+        if (!entries.some((e) => e.isIntersecting)) return;
+        this.io?.disconnect(); this.io = null;
+        resolve();
+      }, { rootMargin: '100% 0px' });
+      this.io.observe(this.el().nativeElement);
+    });
   }
 
   private build(): ApexOptions {

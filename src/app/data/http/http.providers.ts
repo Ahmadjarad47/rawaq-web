@@ -19,6 +19,7 @@ import { provideMasterDataHttp } from './masterdata.providers';
 import { provideOperationsHttp } from './operations.providers';
 import { provideOrdersHttp } from './orders.providers';
 import { provideQuotesHttp } from './quotes.providers';
+import { timeoutInterceptor } from './timeout.interceptor';
 
 /** which module groups already live on the API and so must not get their mock repositories (http mode) */
 export interface MockSkip { users?: boolean; masterData?: boolean; catalog?: boolean; crm?: boolean; quotes?: boolean; orders?: boolean; inventory?: boolean; operations?: boolean }
@@ -42,7 +43,7 @@ export function provideAllMockData(skip: MockSkip = {}): EnvironmentProviders {
  */
 export function provideHttpData(): EnvironmentProviders {
   return makeEnvironmentProviders([
-    provideHttpClient(withFetch(), withInterceptors([authInterceptor])),
+    provideHttpClient(withFetch(), withInterceptors([authInterceptor, timeoutInterceptor])),
     // TODO(per module): swap a mock group for HttpRepository providers; keep the rest on mocks until its backend part lands
     provideIdentityHttp(),
     provideMasterDataHttp(),
