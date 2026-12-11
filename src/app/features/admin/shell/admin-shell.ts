@@ -1,3 +1,4 @@
+import { Logo } from '../../../shared/ui/logo';
 import { BreakpointObserver } from '@angular/cdk/layout';
 import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, afterNextRender, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
@@ -27,7 +28,7 @@ import { autoLabelTables } from '../../../shared/ui/table-labels';
 
 @Component({
   selector: 'app-admin-shell',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, TPipe, SmoothScroll, MatSidenavModule, MatToolbarModule, MatListModule, MatIconModule, MatButtonModule, MatMenuModule, MatChipsModule, MatDividerModule],
+  imports: [Logo, RouterOutlet, RouterLink, RouterLinkActive, TPipe, SmoothScroll, MatSidenavModule, MatToolbarModule, MatListModule, MatIconModule, MatButtonModule, MatMenuModule, MatChipsModule, MatDividerModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './admin-shell.html',
   styleUrl: './admin-shell.scss',

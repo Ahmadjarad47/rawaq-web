@@ -10,3 +10,4 @@ export * from './alert';
 export * from './material';
 export * from './data-table';
 export * from './export-menu';
+export * from './logo';

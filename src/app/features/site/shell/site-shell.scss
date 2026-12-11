@@ -26,11 +26,7 @@
   }
   .bar { display: flex; align-items: center; gap: 1.5rem; min-block-size: var(--head-h); position: relative; }
   .brand, .tools { position: relative; z-index: 1; }
-  .brand { display: flex; align-items: center; gap: .65rem; text-decoration: none; color: var(--ink); }
-  .brand img { inline-size: 40px; block-size: 40px; border-radius: 50%; object-fit: cover; }
-  .brand span { display: grid; line-height: 1.2; }
-  .brand b { font-family: var(--fd); font-size: 1.25rem; font-weight: 600; }
-  .brand small { color: var(--mut); font-size: .78rem; }
+  .brand { display: flex; align-items: center; text-decoration: none; color: var(--ink); }
 
   .site-nav { display: flex; gap: clamp(1rem, 2.2vw, 2.4rem); margin-inline: auto; }
   .site-nav > a {

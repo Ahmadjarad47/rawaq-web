@@ -3,8 +3,7 @@
   <header class="site-head">
     <div class="container bar">
       <a class="brand" routerLink="/">
-        <img src="logo-88.webp" width="40" height="40" [alt]="'brand.name' | t" />
-        <span><b>{{ 'brand.name' | t }}</b><small>{{ 'brand.sub' | t }}</small></span>
+        <app-logo [size]="42" />
       </a>
       <!-- desktop: plain text links with a hairline under the active one (phones use the bottom tab bar below) -->
       <nav class="site-nav" [attr.aria-label]="'site.nav.main' | t">

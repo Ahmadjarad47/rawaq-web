@@ -1,3 +1,4 @@
+import { Logo } from '../../../shared/ui/logo';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { AuthService } from '../../../core/auth/auth.service';
@@ -11,13 +12,13 @@ import { MATERIAL_UI } from '../../../shared/ui/material';
 /** Shown right after sign-in while the API flags the account `mustChangePassword` (everything else answers 403 until it is done). */
 @Component({
   selector: 'app-change-password-page',
-  imports: [TPipe, Alert, ...MATERIAL_UI],
+  imports: [Logo, TPipe, Alert, ...MATERIAL_UI],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: '../login/login.page.scss',
   template: `
     <main class="wrap">
       <mat-card appearance="outlined" class="card" aria-labelledby="cp-title">
-        <img src="logo-240.webp" class="logo" width="120" height="106" alt="" />
+        <app-logo class="logo" [size]="56" />
         <h1 id="cp-title">{{ 'auth.cp.title' | t }}</h1>
         <p class="muted">{{ 'auth.cp.sub' | t }}</p>
         <form (submit)="$event.preventDefault(); submit()" novalidate>
