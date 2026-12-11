@@ -1,10 +1,11 @@
-import { HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http';
+import { HttpClient, HttpContext, HttpErrorResponse, HttpParams } from '@angular/common/http';
 import { DOCUMENT } from '@angular/common';
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { I18n } from '../../core/i18n/i18n.service';
 import { DATA_MODE } from '../data.config';
 import { ApiClient, ApiError, QueryParams } from './api-client';
+import { FILE_TIMEOUT_MS, REQUEST_TIMEOUT } from './timeout.interceptor';
 
 /** a file the API answered (PDF / Excel): the bytes and the name the server chose (`Content-Disposition`), null when it sent none */
 export interface DocumentFile { blob: Blob; filename: string | null }
@@ -50,7 +51,7 @@ export class DocumentService {
     let q = new HttpParams();
     for (const [k, v] of Object.entries(params ?? {})) if (v !== undefined && v !== null && v !== '') q = q.set(k, String(v));
     try {
-      const r = await firstValueFrom(this.http.get(this.api.url(path), { params: q, responseType: 'blob', observe: 'response' }));
+      const r = await firstValueFrom(this.http.get(this.api.url(path), { params: q, responseType: 'blob', observe: 'response', context: new HttpContext().set(REQUEST_TIMEOUT, FILE_TIMEOUT_MS) }));
       return { blob: r.body ?? new Blob(), filename: filenameFromDisposition(r.headers.get('Content-Disposition')) };
     } catch (e) {
       throw await this.problem(e);
