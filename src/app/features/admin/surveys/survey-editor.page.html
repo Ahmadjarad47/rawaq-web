@@ -123,7 +123,7 @@
         @if (editable() && presets.length) {
           <div class="presets" role="group" [attr.aria-label]="'surveys.o.presets' | t">
             @for (p of presets; track p.w + 'x' + p.h) {
-              <button type="button" class="chip" [class.on]="o.width === p.w && o.height === p.h" (click)="setPreset(i, p)">{{ p.w }}×{{ p.h }}</button>
+              <button type="button" class="chip" [class.on]="o.width === p.w && o.height === p.h" (click)="setPreset(i, p)"><span dir="ltr">{{ p.w }}×{{ p.h }}</span></button>
             }
           </div>
         }

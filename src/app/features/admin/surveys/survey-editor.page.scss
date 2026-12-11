@@ -28,7 +28,8 @@
 .dir.on { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); background: var(--line-soft); }
 .dir:disabled { cursor: default; opacity: .75; }
 .qty { display: flex; align-items: center; gap: .25rem; flex-wrap: wrap; align-self: center; }
-.qty .lbl { font-size: .85rem; color: var(--ink2); margin-inline-end: .35rem; }
+.qty .lbl { flex: 0 0 100%; font-size: .85rem; color: var(--ink2); }
+.qty .bad { flex: 0 0 100%; }
 .qty-in { inline-size: 3.5rem; text-align: center; border: 1px solid var(--line); border-radius: 8px; padding: .5rem .25rem; font: inherit; background: var(--card); color: var(--ink); min-block-size: 40px; }
 .sign { font-size: 1.4rem; line-height: 1; }
 .add-bottom { align-self: flex-start; }
