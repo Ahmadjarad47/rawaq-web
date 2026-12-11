@@ -1,7 +1,7 @@
 import type { PermModule } from '../../domain/users/user';
 
 export type NavGroup = 'main' | 'sales' | 'factory' | 'finance' | 'setup' | 'site' | 'admin';
-export interface NavItem { path: string; key: string; icon: string; group: NavGroup; /** permission module when it differs from the path */ perm?: PermModule; }
+export interface NavItem { path: string; key: string; icon: string; group: NavGroup; /** permission module when it differs from the path */ perm?: PermModule; /** the screen needs the API (part 18): hidden from the menu in the offline demo builds */ httpOnly?: boolean; }
 const setup = (slug: string, icon: string, group: NavGroup = 'setup'): NavItem => ({ path: `setup/${slug}`, key: `setup.nav.${slug}`, icon, group, perm: 'setup' });
 export const NAV: NavItem[] = [
   { path: 'dashboard', key: 'nav.dashboard', icon: 'dashboard', group: 'main' },
@@ -10,6 +10,7 @@ export const NAV: NavItem[] = [
   { path: 'customers', key: 'nav.customers', icon: 'customers', group: 'sales' },
   { path: 'catalog', key: 'nav.catalog', icon: 'catalog', group: 'sales' },
   { path: 'contacts', key: 'nav.contacts', icon: 'contacts', group: 'sales' },
+  { path: 'messages', key: 'nav.messages', icon: 'message', group: 'sales', perm: 'customers', httpOnly: true },
   { path: 'stock', key: 'nav.stock', icon: 'stock', group: 'factory' },
   { path: 'bom', key: 'nav.bom', icon: 'bom', group: 'factory' },
   { path: 'purchasing', key: 'nav.purchasing', icon: 'purchase', group: 'factory' },
@@ -22,7 +23,7 @@ export const NAV: NavItem[] = [
   // Master data — "البيانات الأساسية"
   setup('door-types', 'catalog'), setup('door-families', 'catalog'), setup('colors', 'catalog'), setup('accessories', 'bom'),
   setup('sizes', 'catalog'), setup('stock-categories', 'stock'), setup('customer-types', 'customers'),
-  setup('defect-categories', 'quality'), setup('check-items', 'quality'), setup('planning', 'production'), setup('company', 'voucher'),
+  setup('defect-categories', 'quality'), setup('check-items', 'quality'), setup('planning', 'production'), setup('company', 'voucher'), ...[setup('messaging', 'message'), setup('templates', 'file')].map((n) => ({ ...n, httpOnly: true })),
   // Public website content — "محتوى الموقع"
   setup('sectors', 'site', 'site'), setup('projects', 'site', 'site'), setup('contact', 'contacts', 'site'),
   { path: 'users', key: 'nav.users', icon: 'users', group: 'admin' },

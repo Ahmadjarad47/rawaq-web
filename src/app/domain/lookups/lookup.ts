@@ -10,6 +10,7 @@ import { ALL_ITEMS, ChecklistItem, DEFECT_CATEGORIES, applyChecklist } from '../
 import { Accessory, AccessoryKind, DEFAULT_ACCESSORIES, DEFAULT_SIZE_LIMITS, DEFAULT_SIZE_PRESETS, SizeLimits, SizePreset, applyAccessories, applySizeSettings } from '../quotes/pricing';
 import { ContactInfo, DEFAULT_CONTACT, DEFAULT_PROJECTS, SiteProject, SiteSector, applySiteContent } from '../site/site-content';
 import { CompanyInfo, DEFAULT_COMPANY } from '../company/company';
+import type { MessagingSettings } from '../messaging/messaging';
 import { PlanningSettings } from '../planning/planning-settings';
 
 export const LOOKUP_KINDS = [
@@ -57,6 +58,8 @@ export interface AppSettings {
   planning?: PlanningSettings;
   /** company details on the invoice / receipt / Excel header (part 13); absent = the defaults */
   company?: CompanyInfo;
+  /** part 18: daily-tasks hour, digest, customer message language + channel status (read-only flags); absent = defaults */
+  messaging?: MessagingSettings;
   /** HTTP only: server version (ETag) of the settings document */
   version?: string;
 }

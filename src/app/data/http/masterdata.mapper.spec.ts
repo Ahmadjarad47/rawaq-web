@@ -147,3 +147,13 @@ describe('masterdata.mapper company settings (part 13)', () => {
     });
   });
 });
+
+describe('masterdata.mapper messaging settings (part 18)', () => {
+  const base = { sizes: { minW: 60, maxW: 120, minH: 180, maxH: 260 }, presets: [], contact: { phone: '1', whatsapp: '2', email: 'a@b.co' }, production: { workingDays: [0], hoursPerDay: 8 } };
+  it('reads the messaging section (flags included); a partial one fills the defaults; an older API without it leaves it out', () => {
+    const s = settingsFromDto({ ...base, messaging: { dailyTasksHour: 9, digestEnabled: false, digestEmail: true, customerMessageLang: 'en', whatsappEnabled: true, emailEnabled: false } });
+    expect(s.messaging).toEqual({ dailyTasksHour: 9, digestEnabled: false, digestEmail: true, customerMessageLang: 'en', whatsappEnabled: true, emailEnabled: false });
+    expect(settingsFromDto({ ...base, messaging: { dailyTasksHour: 3 } }).messaging).toMatchObject({ dailyTasksHour: 3, customerMessageLang: 'ar', whatsappEnabled: false });
+    expect('messaging' in settingsFromDto(base)).toBe(false);
+  });
+});

@@ -14,6 +14,8 @@ import { ProductsFacade } from './catalog/products.facade';
 import { ContactsFacade } from './contacts/contacts.facade';
 import { CustomersFacade } from './customers/customers.facade';
 import { DeliveryFacade } from './delivery/delivery.facade';
+import { MessagesFacade, TemplatesFacade } from './messages/messages.facade';
+import { NotificationsFacade } from './shell/notifications.facade';
 import { OrdersFacade } from './orders/orders.facade';
 import { ProductionFacade } from './production/production.facade';
 import { PurchasingFacade } from './purchasing/purchasing.facade';
@@ -25,6 +27,7 @@ import { VouchersFacade } from './vouchers/vouchers.facade';
 
 type Loadable = { loaded(): boolean; refresh(): Promise<void> };
 const MAX_QUOTE_TOASTS = 3;
+const MAX_NOTIFICATION_TOASTS = 3;
 
 /**
  * topic (docs/modules/README.md section 2.3) -> what to re-read. Only facades that a screen already loaded are refreshed (nothing is fetched for a
@@ -104,6 +107,8 @@ export function buildLiveHandlers(injector: Injector): LiveHandlers {
         await dashboard();
       },
       teams: () => get(DeliveryFacade).refreshLoaded(),
+      messages: of(MessagesFacade),
+      'message-templates': of(TemplatesFacade),
       jobs: async () => { await get(DeliveryFacade).refreshLoaded(); await dashboard(); }, // refreshLoaded re-reads the KPIs too
     },
     activity: async (events) => {
@@ -111,6 +116,11 @@ export function buildLiveHandlers(injector: Injector): LiveHandlers {
       for (const e of [...events].reverse()) { // oldest first, so the newest ends on top
         try { facade.prependLive(await crm.activity(e.id)); } catch { /* gone or not visible: the next load picks it up */ }
       }
+    },
+    notification: (events) => {
+      const fresh = get(NotificationsFacade).receive(events);
+      const toast = get(Toast), i18n = get(I18n);
+      for (const n of fresh.slice(0, MAX_NOTIFICATION_TOASTS)) toast.show(i18n.pick(n.title.ar, n.title.en), 5000);
     },
     reset: async () => {
       const f: Loadable[] = [get(CustomersFacade), get(ContactsFacade), get(ProductsFacade), get(CostFacade), get(BomFacade), get(StockFacade),
@@ -121,6 +131,8 @@ export function buildLiveHandlers(injector: Injector): LiveHandlers {
         get(UsersFacade).reload().catch(() => undefined),
         quotes([]).catch(() => undefined),
         get(DeliveryFacade).refreshLoaded().catch(() => undefined),
+        get(NotificationsFacade).loadList().catch(() => undefined),
+        loaded(get(MessagesFacade)).catch(() => undefined),
         ordersAndDerived().catch(() => undefined),
         get(QualityFacade).refreshReport().catch(() => undefined),
       ]);

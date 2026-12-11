@@ -43,6 +43,7 @@
       <span class="muted date">{{ today() }}</span>
       <span class="grow"></span>
       <mat-chip-set class="demo" aria-label="demo"><mat-chip disableRipple>{{ 'common.demo' | t }}</mat-chip></mat-chip-set>
+      <app-notification-bell />
       @if (auth.currentUser(); as me) {
         <button type="button" class="ubtn" [matMenuTriggerFor]="umenu" [attr.aria-label]="'menu.account' | t">
           <span class="uav" [style.background]="me.avatarColor" aria-hidden="true">{{ initials(me.name) }}</span>

@@ -110,6 +110,22 @@ describe('MasterDataApi', () => {
     expect((await c).version).toBe('4');
   });
 
+  it('part 18: PUT /settings/messaging with If-Match, the answer carries the messaging section (channel flags included); failedRules surface', async () => {
+    const body = { dailyTasksHour: 6, digestEnabled: true, digestEmail: false, customerMessageLang: 'en' as const };
+    const p = api.saveMessaging(settings, body);
+    const req = await nextRequest(ctrl, (r) => r.method === 'PUT' && r.urlWithParams === '/api/v1/settings/messaging');
+    expect(req.request.headers.get('If-Match')).toBe('"2"');
+    expect(req.request.body).toEqual(body);
+    req.flush({ ...bundle.settings, messaging: { ...body, whatsappEnabled: false, emailEnabled: true }, version: 5 });
+    const saved = await p;
+    expect(saved.version).toBe('5');
+    expect(saved.messaging).toEqual({ ...body, whatsappEnabled: false, emailEnabled: true });
+    const bad = api.saveMessaging(settings, { ...body, dailyTasksHour: 30 });
+    (await nextRequest(ctrl, (r) => r.urlWithParams === '/api/v1/settings/messaging')).flush(
+      { code: 'Settings.MessagingInvalid', title: 't', detail: 'd', failedRules: ['dailyTasksHour'] }, { status: 400, statusText: 'Bad Request' });
+    expect(((await bad.catch((x: unknown) => x)) as ApiError).body).toMatchObject({ failedRules: ['dailyTasksHour'] });
+  });
+
   it('surfaces failedRules of a rejected sizes save', async () => {
     const p = api.saveSizes(settings, { minW: 200, maxW: 100, minH: 1, maxH: 2 }, []);
     (await nextRequest(ctrl, (r) => r.urlWithParams === '/api/v1/settings/sizes')).flush(

@@ -1,0 +1,85 @@
+<div class="stack">
+  <app-page-head [title]="'msg.title' | t" [sub]="'msg.sub' | t" />
+
+  <div class="toolbar">
+    <mat-form-field class="grow-field" subscriptSizing="dynamic">
+      <mat-icon matIconPrefix svgIcon="search" />
+      <input matInput type="search" [value]="q()" (input)="setQ($event)" [placeholder]="'msg.search' | t" [attr.aria-label]="'common.search' | t" />
+    </mat-form-field>
+    <mat-form-field subscriptSizing="dynamic">
+      <mat-select [value]="query().status" (selectionChange)="setStatus($event.value)" [aria-label]="'common.status' | t">
+        <mat-option value="">{{ 'msg.allStatuses' | t }}</mat-option>
+        @for (s of statuses; track s) { <mat-option [value]="s">{{ 'msg.status.' + s | t }}</mat-option> }
+      </mat-select>
+    </mat-form-field>
+    <mat-form-field subscriptSizing="dynamic">
+      <mat-select [value]="query().channel" (selectionChange)="setChannel($event.value)" [aria-label]="'msg.col.channel' | t">
+        <mat-option value="">{{ 'msg.allChannels' | t }}</mat-option>
+        @for (c of channels; track c) { <mat-option [value]="c">{{ 'msg.channel.' + c | t }}</mat-option> }
+      </mat-select>
+    </mat-form-field>
+    <mat-form-field subscriptSizing="dynamic">
+      <mat-select [value]="query().templateCode" (selectionChange)="setTemplate($event.value)" [aria-label]="'msg.col.template' | t">
+        <mat-option value="">{{ 'msg.allTemplates' | t }}</mat-option>
+        @for (t of templates.items(); track t.code) { <mat-option [value]="t.code">{{ i18n.pick(t.name.ar, t.name.en) }}</mat-option> }
+      </mat-select>
+    </mat-form-field>
+    <mat-form-field subscriptSizing="dynamic">
+      <mat-label>{{ 'msg.from' | t }}</mat-label>
+      <input matInput [matDatepicker]="dpFrom" [value]="fromDate()" (dateChange)="setFrom($event.value)" />
+      <mat-datepicker-toggle matIconSuffix [for]="dpFrom" />
+      <mat-datepicker #dpFrom />
+    </mat-form-field>
+    <mat-form-field subscriptSizing="dynamic">
+      <mat-label>{{ 'msg.to' | t }}</mat-label>
+      <input matInput [matDatepicker]="dpTo" [value]="toDateValue()" (dateChange)="setTo($event.value)" />
+      <mat-datepicker-toggle matIconSuffix [for]="dpTo" />
+      <mat-datepicker #dpTo />
+    </mat-form-field>
+    @if (filtered()) { <button matButton="text" type="button" (click)="clear()">{{ 'msg.clear' | t }}</button> }
+    <span class="grow"></span>
+    <span class="muted">{{ 'msg.count' | t: { n: pager.total() } }}</span>
+  </div>
+
+  @if (error()) { <app-alert kind="bad">{{ error() }}</app-alert> }
+
+  @if (pager.loading()) { <mat-progress-bar mode="indeterminate" [attr.aria-label]="'msg.loading' | t" /> }
+  @if (!pager.loadedOnce()) {
+    <div class="page"><p class="muted" role="status">{{ 'msg.loading' | t }}</p></div>
+  } @else if (!pager.total() && !filtered()) {
+    <div class="page"><app-empty icon="message" [title]="'msg.empty.title' | t" [text]="'msg.empty.text' | t" /></div>
+  } @else if (!pager.total()) {
+    <div class="page"><app-empty icon="search" [title]="'msg.noMatch.title' | t" [text]="'msg.noMatch.text' | t" /></div>
+  } @else {
+    <div class="page flush">
+      <div class="tbl">
+        <table mat-table [dataSource]="pager.rows()">
+          <ng-container matColumnDef="to"><th mat-header-cell *matHeaderCellDef>{{ 'msg.col.to' | t }}</th><td mat-cell *matCellDef="let r"><b>{{ r.toName }}</b>@if (r.toPhone) { <div class="mono muted" dir="ltr">{{ r.toPhone }}</div> }</td></ng-container>
+          <ng-container matColumnDef="template"><th mat-header-cell *matHeaderCellDef>{{ 'msg.col.template' | t }}</th><td mat-cell *matCellDef="let r" class="mono">{{ r.templateCode }}</td></ng-container>
+          <ng-container matColumnDef="channel"><th mat-header-cell *matHeaderCellDef>{{ 'msg.col.channel' | t }}</th><td mat-cell *matCellDef="let r">{{ 'msg.channel.' + r.channel | t }}</td></ng-container>
+          <ng-container matColumnDef="status"><th mat-header-cell *matHeaderCellDef>{{ 'msg.col.status' | t }}</th><td mat-cell *matCellDef="let r"><app-pill [kind]="statusKind(r)">{{ 'msg.status.' + r.status | t }}</app-pill></td></ng-container>
+          <ng-container matColumnDef="preview"><th mat-header-cell *matHeaderCellDef>{{ 'msg.col.preview' | t }}</th><td mat-cell *matCellDef="let r"><span class="prev">{{ r.preview }}</span></td></ng-container>
+          <ng-container matColumnDef="queued"><th mat-header-cell *matHeaderCellDef>{{ 'msg.col.queued' | t }}</th><td mat-cell *matCellDef="let r">{{ when(r) }}@if (r.queuedByName) { <div class="muted">{{ r.queuedByName }}</div> }</td></ng-container>
+          <ng-container matColumnDef="act"><th mat-header-cell *matHeaderCellDef><span class="sr-only">{{ 'common.actions' | t }}</span></th>
+            <td mat-cell *matCellDef="let r" (click)="$event.stopPropagation()" (keydown.enter)="$event.stopPropagation()"><div class="row">
+              @if (canOpenWa(r)) { <button matButton="outlined" type="button" (click)="openWa(r)"><mat-icon svgIcon="external" />{{ 'msg.openWa' | t }}</button> }
+              @if (can('customers.edit') && r.status === 'queued') {
+                <button matButton="filled" type="button" [disabled]="busy() === r.id" (click)="run(r, 'markSent')">{{ 'msg.markSent' | t }}</button>
+                <button matButton="outlined" class="danger" type="button" [disabled]="busy() === r.id" (click)="run(r, 'cancel')">{{ 'msg.cancel' | t }}</button>
+              }
+              @if (can('customers.edit') && r.status === 'failed') {
+                <button matButton="filled" type="button" [disabled]="busy() === r.id" (click)="run(r, 'retry')"><mat-icon svgIcon="refresh" />{{ 'msg.retry' | t }}</button>
+              }
+            </div></td></ng-container>
+          <tr mat-header-row *matHeaderRowDef="cols"></tr>
+          <tr mat-row *matRowDef="let r; columns: cols" class="click" tabindex="0" (click)="detailId.set(r.id)" (keydown.enter)="detailId.set(r.id)"></tr>
+        </table>
+      </div>
+      <mat-paginator [length]="pager.total()" [pageIndex]="pager.pageIndex()" [pageSize]="pager.pageSize()" [pageSizeOptions]="[10, 25, 50]" (page)="onPage($event)" showFirstLastButtons />
+    </div>
+  }
+</div>
+
+@if (detailId(); as id) {
+  <app-message-detail [messageId]="id" (closed)="detailId.set(null)" />
+}

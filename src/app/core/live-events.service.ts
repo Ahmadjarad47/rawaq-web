@@ -3,6 +3,7 @@ import { DestroyRef, Injectable, InjectionToken, PLATFORM_ID, effect, inject, un
 import { Router } from '@angular/router';
 import { DATA_MODE } from '../data/data.config';
 import { API_BASE_URL, ApiClient } from '../data/http/api-client';
+import type { LiveNotificationFrame } from '../domain/messaging/messaging';
 import { AuthService } from './auth/auth.service';
 
 /** one `change` frame of GET /events/stream (spec 00 section 4.5) */
@@ -14,6 +15,8 @@ export interface LiveActivity { eventId?: string; id: string; data?: unknown }
 export interface LiveHandlers {
   topics: Record<string, (events: LiveChange[]) => Promise<void> | void>;
   activity: (events: LiveActivity[]) => Promise<void> | void;
+  /** part 18: `notification` frames (already filtered by the server per user / permission) */
+  notification?: (events: LiveNotificationFrame[]) => Promise<void> | void;
   /** the server lost our place in the stream (too old / malformed id): re-read everything that is loaded */
   reset: () => Promise<void> | void;
 }
@@ -36,7 +39,7 @@ export const LIVE_TIMING = new InjectionToken<LiveTiming>('LIVE_TIMING', {
   factory: () => ({ debounceMs: 300, minBackoffMs: 1000, maxBackoffMs: 30000 }),
 });
 
-const TYPES = ['change', 'activity', 'session-revoked', 'reset', 'ping'] as const;
+const TYPES = ['change', 'activity', 'notification', 'session-revoked', 'reset', 'ping'] as const;
 type FrameType = (typeof TYPES)[number];
 const HTTP = DATA_MODE === 'http';
 
@@ -140,6 +143,9 @@ export class LiveEvents {
       }
       case 'activity':
         this.enqueue('activity', { ...data, id: String(data['id']) } as LiveActivity, (ev) => this.handlers?.activity(ev as LiveActivity[]));
+        break;
+      case 'notification':
+        this.enqueue('notification', { ...data, id: String(data['id']) } as LiveNotificationFrame, (ev) => this.handlers?.notification?.(ev as LiveNotificationFrame[]));
         break;
       case 'session-revoked': void this.onRevoked((data['sessionId'] as string | null | undefined) ?? null); break;
       case 'reset': this.enqueue('reset', data, () => this.handlers?.reset()); break;
