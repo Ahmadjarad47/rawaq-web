@@ -36,7 +36,9 @@ export interface Quote {
   eta?: IsoDate;
   status: QuoteStatus;
   createdAt: IsoDate;
-  source: 'configurator' | 'contact';
+  source: 'configurator' | 'contact' | 'survey';
+  /** http: the site survey a `survey` quote was made from (spec 21) */
+  survey?: { id: string; no: string };
   /** http: total door count of a list row (lines are only loaded with the detail) */
   doorCount?: number;
   /** http: the order this quote became (once converted) */

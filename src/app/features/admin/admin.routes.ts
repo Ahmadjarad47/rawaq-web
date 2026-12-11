@@ -14,6 +14,7 @@ import { provideLiveHandlers } from './live-topics';
 const pages: Record<string, () => Promise<unknown>> = {
   dashboard: () => import('./dashboard/dashboard.page'),
   quotes: () => import('./quotes/quotes.page'),
+  surveys: () => import('./surveys/surveys.page'),
   orders: () => import('./orders/orders.page'),
   customers: () => import('./customers/customers.page'),
   catalog: () => import('./catalog/catalog.page'),
@@ -50,6 +51,7 @@ const ADMIN_ROOT: Routes = [
     children: [
       { path: '', pathMatch: 'full', redirectTo: 'dashboard' },
       ...NAV.filter((n) => !n.path.startsWith('setup/')).map((n) => ({ path: n.path, canActivate: [permGuard(permOf(n))], loadComponent: pages[n.path] as never, data: { preload: true } })),
+      { path: 'surveys/:id', canActivate: [permGuard('quotes')], loadComponent: () => import('./surveys/survey-editor.page') as never, data: { preload: true } },
       // master data & site content: setup/<slug> (see setup/setup.config.ts)
       { path: 'setup', pathMatch: 'full', redirectTo: 'setup/door-types' },
       ...SETUP_ROUTES.map((r) => ({ path: 'setup/' + r.slug, canActivate: [permGuard('setup')], loadComponent: setupPages[r.page] as never, data: { slug: r.slug, preload: true } })),

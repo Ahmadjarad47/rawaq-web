@@ -13,9 +13,9 @@ import { today } from '../../domain/shared/dates';
 import { SiteTracker } from '../../data/analytics/site-tracker';
 import { refreshMasterData } from '../admin/setup/setup.facade';
 
-export type NewQuote = Omit<Quote, 'id' | 'no' | 'status' | 'createdAt'>;
+export type NewQuote = Omit<Quote, 'id' | 'no' | 'status' | 'createdAt' | 'source' | 'survey'> & { source: 'configurator' | 'contact' };
 /** what the admin list sends: the status tab, the search text and the API sort (`newest|total|eta`) */
-export interface QuotePageQuery { status: QuoteStatus | 'all'; q: string; sort: 'newest' | 'total' | 'eta' }
+export interface QuotePageQuery { status: QuoteStatus | 'all'; q: string; sort: 'newest' | 'total' | 'eta'; source: Quote['source'] | '' }
 
 const HTTP = DATA_MODE === 'http';
 
@@ -35,17 +35,17 @@ export class QuotesFacade extends EntityStore<Quote> {
 
   readonly pager = new ServerPager<Quote, QuotePageQuery>(
     (q, page, size) => this.fetchPage(q, page, size),
-    { status: 'all', q: '', sort: 'newest' },
+    { status: 'all', q: '', sort: 'newest', source: '' },
     { pageSize: 10, onRows: (rows) => { if (this.api) this.mergeLocal(rows); } },
   );
 
   constructor() { super(inject(QUOTES)); inject(I18n).add(CRM_ERR_MESSAGES); }
 
   private async fetchPage(q: QuotePageQuery, page: number, size: number): Promise<Paged<Quote>> {
-    if (this.api) return this.api.list({ status: q.status, q: q.q, sort: q.sort }, page, size);
+    if (this.api) return this.api.list({ status: q.status, q: q.q, sort: q.sort, source: q.source || undefined }, page, size);
     await super.load();
     const s = q.q.trim().toLowerCase();
-    const list = this.items().filter((x) => (q.status === 'all' || x.status === q.status) && (!s || [x.no, x.customerName, x.phone].some((v) => v.toLowerCase().includes(s))));
+    const list = this.items().filter((x) => (q.status === 'all' || x.status === q.status) && (!q.source || x.source === q.source) && (!s || [x.no, x.customerName, x.phone].some((v) => v.toLowerCase().includes(s))));
     list.sort(q.sort === 'total' ? (a, b) => b.total - a.total : q.sort === 'eta' ? (a, b) => (a.eta ? 0 : 1) - (b.eta ? 0 : 1) || (a.eta ?? '').localeCompare(b.eta ?? '') : (a, b) => b.createdAt.localeCompare(a.createdAt) || b.id.localeCompare(a.id));
     return { items: list.slice((page - 1) * size, page * size), total: list.length };
   }

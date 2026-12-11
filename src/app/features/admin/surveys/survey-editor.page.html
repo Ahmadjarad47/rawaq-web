@@ -1,0 +1,234 @@
+<div class="stack editor">
+  <app-page-head [title]="survey() ? survey()!.no : ('surveys.title.new' | t)" [sub]="'surveys.sub' | t">
+    <a matButton="outlined" routerLink="/admin/surveys"><mat-icon svgIcon="back" />{{ 'surveys.back' | t }}</a>
+  </app-page-head>
+
+  @if (!facade.available) {
+    <app-alert kind="info">{{ 'surveys.serverOnly' | t }}</app-alert>
+  } @else if (loading()) {
+    <mat-progress-bar mode="indeterminate" [attr.aria-label]="'surveys.loadingOne' | t" />
+  } @else if (notFound()) {
+    <app-alert kind="bad">{{ 'surveys.notFound' | t }}</app-alert>
+  } @else {
+    <div class="bar">
+      <app-pill [kind]="kind()">{{ 'surveys.status.' + status() | t }}</app-pill>
+      <span class="muted summary">{{ 'surveys.summary' | t: { openings: openings().length, doors: doors() } }}</span>
+      @if (dirty() && editable()) { <span class="dirty">{{ 'surveys.dirty' | t }}</span> }
+      <span class="grow"></span>
+      @if (survey(); as s) {
+        @if (can2.pdf(s)) { <button matButton="outlined" type="button" [disabled]="busy()" (click)="pdf()"><mat-icon svgIcon="file" />{{ 'surveys.a.pdf' | t }}</button> }
+      }
+    </div>
+
+    @if (survey()?.quotes?.length) {
+      <app-alert kind="ok">
+        {{ 'surveys.quotesMade' | t }}:
+        @for (q of survey()!.quotes; track q.id) { <a class="mono" routerLink="/admin/quotes" [queryParams]="{ open: q.id }">{{ q.no }}</a>@if (!$last) {<span>، </span>} }
+      </app-alert>
+    }
+
+    <mat-card appearance="outlined" class="card">
+      <h2>{{ 'surveys.card.client' | t }}</h2>
+      <div class="grid">
+        @if (editable()) {
+          <mat-form-field class="wide">
+            <mat-label>{{ 'surveys.f.customer' | t }}</mat-label>
+            <input matInput [value]="customerText()" (input)="searchCustomers($event)" [matAutocomplete]="customers" [placeholder]="'surveys.f.customerHint' | t" autocomplete="off" />
+            @if (draft().customerId) { <button matIconSuffix matIconButton type="button" (click)="clearCustomer()" [attr.aria-label]="'surveys.f.clearCustomer' | t"><mat-icon svgIcon="close" /></button> }
+            <mat-autocomplete #customers="matAutocomplete" (optionSelected)="pickCustomer($event.option.value)">
+              @for (c of customerOptions(); track c.id) { <mat-option [value]="c">{{ c.name }} · <span dir="ltr">{{ c.phone }}</span></mat-option> }
+            </mat-autocomplete>
+          </mat-form-field>
+        }
+        @if (survey()?.quoteNo) { <p class="muted wide">{{ 'surveys.f.fromQuote' | t: { no: survey()!.quoteNo ?? '' } }}</p> }
+        <mat-form-field>
+          <mat-label>{{ 'surveys.f.name' | t }}</mat-label>
+          <input matInput [value]="draft().contactName" (input)="patch({ contactName: text($event) })" [readonly]="!editable()" autocomplete="off" />
+          @if (showErrors() && errors().includes('name')) { <mat-hint class="bad">{{ 'surveys.err.name' | t }}</mat-hint> }
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label>{{ 'surveys.f.phone' | t }}</mat-label>
+          <input matInput type="tel" inputmode="tel" dir="ltr" [value]="draft().phone" (input)="patch({ phone: text($event) })" [readonly]="!editable()" autocomplete="off" />
+          @if (showErrors() && errors().includes('phone')) { <mat-hint class="bad">{{ 'surveys.err.phone' | t }}</mat-hint> }
+        </mat-form-field>
+        <mat-form-field class="wide">
+          <mat-label>{{ 'surveys.f.address' | t }}</mat-label>
+          <input matInput [value]="draft().address" (input)="patch({ address: text($event) })" [readonly]="!editable()" autocomplete="off" />
+          @if (showErrors() && errors().includes('address')) { <mat-hint class="bad">{{ 'surveys.err.address' | t }}</mat-hint> }
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label>{{ 'surveys.f.city' | t }}</mat-label>
+          <input matInput [value]="draft().city" (input)="patch({ city: text($event) })" [readonly]="!editable()" autocomplete="off" />
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label>{{ 'surveys.f.visit' | t }}</mat-label>
+          <input matInput [matDatepicker]="visitPicker" [value]="visitDate()" (dateChange)="setVisit($event.value)" [readonly]="!editable()" />
+          @if (editable()) { <mat-datepicker-toggle matIconSuffix [for]="visitPicker" /> }
+          <mat-datepicker #visitPicker />
+          @if (showErrors() && errors().includes('visitDate')) { <mat-hint class="bad">{{ 'surveys.err.visit' | t }}</mat-hint> }
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label>{{ 'surveys.f.team' | t }}</mat-label>
+          <mat-select [value]="draft().teamId ?? ''" (selectionChange)="patch({ teamId: $event.value || null })" [disabled]="!editable()">
+            <mat-option value="">{{ 'surveys.f.noTeam' | t }}</mat-option>
+            @for (t of facade.teams(); track t.id) { <mat-option [value]="t.id">{{ i18n.pick(t.name, t.nameEn ?? t.name) }}</mat-option> }
+          </mat-select>
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label>{{ 'surveys.f.surveyor' | t }}</mat-label>
+          <input matInput [value]="draft().surveyor" (input)="patch({ surveyor: text($event) })" [readonly]="!editable()" autocomplete="off" />
+        </mat-form-field>
+        <mat-form-field class="wide">
+          <mat-label>{{ 'surveys.f.notes' | t }}</mat-label>
+          <textarea matInput rows="2" [value]="draft().notes" (input)="patch({ notes: text($event) })" [readonly]="!editable()"></textarea>
+        </mat-form-field>
+      </div>
+    </mat-card>
+
+    <div class="openings-head">
+      <h2>{{ 'surveys.card.openings' | t }}</h2>
+      @if (editable()) { <button matButton="filled" type="button" (click)="addOpening()"><mat-icon svgIcon="plus" />{{ 'surveys.o.add' | t }}</button> }
+    </div>
+    @if (showErrors() && errors().includes('openings')) { <app-alert kind="bad">{{ 'surveys.err.openings' | t }}</app-alert> }
+
+    @for (o of openings(); track o.clientId; let i = $index) {
+      <mat-card appearance="outlined" class="opening" [class.warn]="outOfRange(o) || o.outOfRange" [class.bad]="flagged(i)">
+        <header>
+          <b class="no">{{ 'surveys.o.title' | t: { n: i + 1 } }}</b>
+          @if (outOfRange(o) || o.outOfRange) { <span class="tag-warn">{{ 'surveys.o.outOfRange' | t }}</span> }
+          <span class="grow"></span>
+          @if (editable()) {
+            <button matIconButton type="button" (click)="duplicate(i)" [matTooltip]="'surveys.o.copy' | t" [attr.aria-label]="'surveys.o.copy' | t"><mat-icon svgIcon="copy" /></button>
+            <button matIconButton type="button" class="danger" (click)="removeOpening(i)" [matTooltip]="'surveys.o.remove' | t" [attr.aria-label]="'surveys.o.remove' | t"><mat-icon svgIcon="trash" /></button>
+          }
+        </header>
+
+        <div class="grid">
+          <mat-form-field class="wide">
+            <mat-label>{{ 'surveys.o.label' | t }}</mat-label>
+            <input matInput [value]="o.label" (input)="setOpening(i, { label: text($event) })" [readonly]="!editable()" autocomplete="off" />
+            @if (hasError(i, 'label')) { <mat-hint class="bad">{{ 'surveys.o.e.label' | t }}</mat-hint> }
+          </mat-form-field>
+          <mat-form-field>
+            <mat-label>{{ 'surveys.o.width' | t }}</mat-label>
+            <input matInput type="number" inputmode="numeric" dir="ltr" [value]="o.width || ''" (input)="setNumber(i, 'width', $event)" [readonly]="!editable()" />
+            @if (hasError(i, 'width')) { <mat-hint class="bad">{{ 'surveys.o.e.width' | t }}</mat-hint> }
+          </mat-form-field>
+          <mat-form-field>
+            <mat-label>{{ 'surveys.o.height' | t }}</mat-label>
+            <input matInput type="number" inputmode="numeric" dir="ltr" [value]="o.height || ''" (input)="setNumber(i, 'height', $event)" [readonly]="!editable()" />
+            @if (hasError(i, 'height')) { <mat-hint class="bad">{{ 'surveys.o.e.height' | t }}</mat-hint> }
+          </mat-form-field>
+        </div>
+        @if (editable() && presets.length) {
+          <div class="presets" role="group" [attr.aria-label]="'surveys.o.presets' | t">
+            @for (p of presets; track p.w + 'x' + p.h) {
+              <button type="button" class="chip" [class.on]="o.width === p.w && o.height === p.h" (click)="setPreset(i, p)">{{ p.w }}×{{ p.h }}</button>
+            }
+          </div>
+        }
+        @if (outOfRange(o) || o.outOfRange) {
+          <p class="range-hint">{{ 'surveys.o.outOfRangeHint' | t: { minW: sizeLimits.minW, maxW: sizeLimits.maxW, minH: sizeLimits.minH, maxH: sizeLimits.maxH } }}</p>
+        }
+
+        <div class="dirs" role="radiogroup" [attr.aria-label]="'surveys.o.direction' | t">
+          @for (d of directions; track d) {
+            <button type="button" class="dir" role="radio" [attr.aria-checked]="o.direction === d" [class.on]="o.direction === d" [disabled]="!editable()" (click)="setOpening(i, { direction: d })">
+              <app-direction-icon [direction]="d" [size]="30" />
+              <small>{{ dirLabel(d) }}</small>
+            </button>
+          }
+        </div>
+
+        <div class="grid">
+          <mat-form-field class="wide">
+            <mat-label>{{ 'surveys.o.product' | t }}</mat-label>
+            <mat-select [value]="o.productId ?? ''" (selectionChange)="setProduct(i, $event.value)" [disabled]="!editable()">
+              <mat-option value="">{{ 'surveys.o.noProduct' | t }}</mat-option>
+              @for (p of activeProducts(); track p.id) { <mat-option [value]="p.id">{{ i18n.pick(p.name, p.nameEn) }}</mat-option> }
+              @if (o.productId && !activeIds().has(o.productId)) { <mat-option [value]="o.productId" disabled>{{ productLabel(o.productId, o.productName) }}</mat-option> }
+            </mat-select>
+          </mat-form-field>
+          <mat-form-field>
+            <mat-label>{{ 'surveys.o.color' | t }}</mat-label>
+            <mat-select [value]="o.color ?? ''" (selectionChange)="setOpening(i, { color: $event.value || null })" [disabled]="!editable() || !o.productId">
+              <mat-option value="">{{ 'surveys.o.noColor' | t }}</mat-option>
+              @for (c of colorsOf(o); track c) { <mat-option [value]="c">{{ colorLabel(c) }}</mat-option> }
+            </mat-select>
+          </mat-form-field>
+          <mat-form-field>
+            <mat-label>{{ 'surveys.o.wall' | t }}</mat-label>
+            <input matInput type="number" inputmode="numeric" dir="ltr" [value]="o.wallDepth ?? ''" (input)="setNumber(i, 'wallDepth', $event)" [readonly]="!editable()" />
+            @if (hasError(i, 'wall')) { <mat-hint class="bad">{{ 'surveys.o.e.wall' | t }}</mat-hint> }
+          </mat-form-field>
+          <div class="qty">
+            <span class="lbl">{{ 'surveys.o.qty' | t }}</span>
+            <button matIconButton type="button" (click)="step(i, -1)" [disabled]="!editable() || o.qty <= limits.minQty" [attr.aria-label]="'−'"><span aria-hidden="true" class="sign">−</span></button>
+            <input class="qty-in" type="number" inputmode="numeric" dir="ltr" [value]="o.qty" (input)="setNumber(i, 'qty', $event)" [readonly]="!editable()" [attr.aria-label]="'surveys.o.qty' | t" />
+            <button matIconButton type="button" (click)="step(i, 1)" [disabled]="!editable() || o.qty >= limits.maxQty" [attr.aria-label]="'+'"><mat-icon svgIcon="plus" /></button>
+            @if (hasError(i, 'qty')) { <small class="bad">{{ 'surveys.o.e.qty' | t }}</small> }
+          </div>
+          <mat-form-field class="wide">
+            <mat-label>{{ 'surveys.o.notes' | t }}</mat-label>
+            <input matInput [value]="o.notes ?? ''" (input)="setOpening(i, { notes: text($event) })" [readonly]="!editable()" autocomplete="off" />
+            @if (hasError(i, 'notes')) { <mat-hint class="bad">{{ 'surveys.o.e.notes' | t }}</mat-hint> }
+          </mat-form-field>
+        </div>
+      </mat-card>
+    } @empty {
+      <mat-card appearance="outlined" class="card empty-card"><p class="muted">{{ 'surveys.o.empty' | t }}</p></mat-card>
+    }
+
+    @if (editable() && openings().length) {
+      <button matButton="outlined" type="button" class="add-bottom" (click)="addOpening()"><mat-icon svgIcon="plus" />{{ 'surveys.o.add' | t }}</button>
+    }
+
+    @if (can('quotes.edit')) {
+      <div class="actions">
+        @if (editable()) {
+          <button matButton="filled" type="button" [disabled]="busy()" (click)="save()">{{ 'surveys.a.save' | t }}</button>
+          <button matButton="outlined" type="button" [disabled]="busy() || !openings().length" (click)="submit()">{{ 'surveys.a.submit' | t }}</button>
+        }
+        @if (survey(); as s) {
+          @if (can2.reopen(s)) { <button matButton="outlined" type="button" [disabled]="busy()" (click)="reopen()">{{ 'surveys.a.reopen' | t }}</button> }
+          @if (can2.convert(s)) { <button matButton="filled" type="button" [disabled]="busy()" (click)="openConvert()">{{ 'surveys.a.convert' | t }}</button> }
+          <span class="grow"></span>
+          @if (can2.cancel(s)) { <button matButton="outlined" class="danger" type="button" [disabled]="busy()" (click)="cancelSurvey()">{{ 'surveys.a.cancel' | t }}</button> }
+          @if (can2.del(s)) { <button matButton="outlined" class="danger" type="button" [disabled]="busy()" (click)="remove()">{{ 'surveys.a.delete' | t }}</button> }
+        }
+      </div>
+    }
+  }
+</div>
+
+@if (convertOpen() && survey(); as s) {
+  <app-modal [heading]="'surveys.convert.title' | t: { no: s.no }" (closed)="closeConvert()">
+    @if (converted(); as r) {
+      <app-alert kind="ok">{{ 'surveys.convert.done' | t }}</app-alert>
+      <ul class="made">
+        @for (q of r.quotes; track q.id) {
+          <li><b class="mono">{{ q.no }}</b><span class="muted">{{ 'surveys.convert.lineCount' | t: { n: q.lines } }}</span><span class="grow"></span><button matButton="outlined" type="button" (click)="openQuote(q.id)">{{ 'surveys.convert.open' | t }}</button></li>
+        }
+      </ul>
+      <ng-container ngProjectAs="[foot]"><div foot><button matButton="filled" type="button" (click)="closeConvert()">{{ 'surveys.convert.close' | t }}</button></div></ng-container>
+    } @else {
+      <dl class="kv">
+        <dt>{{ 'surveys.convert.lines' | t }}</dt><dd>{{ preview().lines }}</dd>
+        <dt>{{ 'surveys.convert.quotes' | t }}</dt><dd>{{ preview().quotes }}</dd>
+        <dt>{{ 'surveys.convert.doors' | t }}</dt><dd>{{ preview().doors }}</dd>
+      </dl>
+      @if (preview().blocked.length) {
+        <app-alert kind="bad">{{ 'surveys.convert.blocked' | t: { n: preview().blocked.join('، ') } }}</app-alert>
+      } @else if (preview().quotes > 1) {
+        <app-alert kind="warn">{{ 'surveys.convert.split' | t: { n: preview().quotes } }}</app-alert>
+      } @else {
+        <app-alert kind="info">{{ 'surveys.convert.one' | t }}</app-alert>
+      }
+      <p class="muted">{{ 'surveys.convert.hint' | t }}</p>
+      <ng-container ngProjectAs="[foot]"><div foot>
+        <button matButton="outlined" type="button" (click)="closeConvert()">{{ 'common.cancel' | t }}</button>
+        <button matButton="filled" type="button" [disabled]="busy() || !canConvertNow()" (click)="convert()">{{ 'surveys.convert.confirm' | t }}</button>
+      </div></ng-container>
+    }
+  </app-modal>
+}
