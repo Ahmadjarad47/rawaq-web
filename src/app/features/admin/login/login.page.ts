@@ -1,3 +1,4 @@
+import { Logo } from '../../../shared/ui/logo';
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { CHANGE_PASSWORD_URL } from '../../../core/auth/auth.guard';
@@ -13,13 +14,13 @@ import { MATERIAL_UI } from '../../../shared/ui/material';
 
 @Component({
   selector: 'app-login-page',
-  imports: [TPipe, RouterLink, Alert, ...MATERIAL_UI],
+  imports: [Logo, TPipe, RouterLink, Alert, ...MATERIAL_UI],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './login.page.scss',
   template: `
     <main class="wrap">
       <mat-card appearance="outlined" class="card" aria-labelledby="login-title">
-        <img src="logo-240.webp" class="logo" width="120" height="106" alt="" />
+        <app-logo class="logo" [size]="56" />
         <h1 id="login-title">{{ 'auth.title' | t }}</h1>
         <p class="muted">{{ 'auth.sub' | t }}</p>
         <form (submit)="$event.preventDefault(); submit()" novalidate>

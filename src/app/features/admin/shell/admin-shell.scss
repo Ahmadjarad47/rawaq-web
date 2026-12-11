@@ -8,7 +8,7 @@
 }
 .side ::ng-deep .mat-drawer-inner-container { display: flex; flex-direction: column; }
 .brand { padding: 1.1rem 1.25rem .95rem; display: flex; align-items: center; justify-content: center; position: relative; flex: none; }
-.brand img { inline-size: 100%; max-inline-size: 120px; block-size: auto; border-radius: 8px; }
+.brand app-logo { color: var(--ink); }
 .close { position: absolute; inset-inline-end: .4rem; inset-block-start: .4rem; }
 .nav { padding: .25rem .6rem; flex: 1 1 auto; --mat-list-list-item-leading-icon-start-space: 14px; }
 .grp { font: 700 .72rem var(--fh); color: var(--mut); padding: .9rem .9rem .2rem; }

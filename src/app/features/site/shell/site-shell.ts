@@ -1,3 +1,4 @@
+import { Logo } from '../../../shared/ui/logo';
 import { ChangeDetectionStrategy, Component, ViewEncapsulation, inject } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { I18n } from '../../../core/i18n/i18n.service';
@@ -12,7 +13,7 @@ import { SiteIcon } from '../ui/site-icon';
 /** Public-site layout: header (nav, language, theme), routed page, footer; on phones the nav becomes a bottom tab bar. Styles are global under `.site`. */
 @Component({
   selector: 'app-site-shell',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, TPipe, SiteIcon, Reveal, ScrollProgress, SmoothScroll],
+  imports: [Logo, RouterOutlet, RouterLink, RouterLinkActive, TPipe, SiteIcon, Reveal, ScrollProgress, SmoothScroll],
   changeDetection: ChangeDetectionStrategy.OnPush,
   encapsulation: ViewEncapsulation.None,
   templateUrl: './site-shell.html',

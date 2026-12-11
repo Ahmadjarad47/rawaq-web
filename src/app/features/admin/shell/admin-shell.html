@@ -8,7 +8,7 @@
     [attr.aria-label]="'brand.name' | t"
   >
     <div class="brand">
-      <img src="logo-240.webp" width="120" height="106" [alt]="'brand.name' | t" />
+      <app-logo [size]="46" />
       @if (mobile()) {
         <button matIconButton type="button" class="close" (click)="open.set(false)" aria-label="close"><mat-icon svgIcon="close" /></button>
       }
