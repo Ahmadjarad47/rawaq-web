@@ -9,7 +9,6 @@ import { DATA_MODE } from '../../../data/data.config';
 import { I18n } from '../../../core/i18n/i18n.service';
 import { SendMessageService } from '../messages/send-message';
 import { permChecker } from '../../../core/auth/can';
-import { I18n } from '../../../core/i18n/i18n.service';
 import { ProjectsFacade } from '../projects/projects.facade';
 import { ContractorPanel } from '../projects/contractor-panel';
 import { StatementPanel } from '../projects/statement-panel';
