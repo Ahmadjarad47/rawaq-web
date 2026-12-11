@@ -13,6 +13,8 @@ export const SITE_ROUTES: Routes = [
       { path: 'configurator', loadComponent: () => import('./configurator/configurator.page') },
       { path: 'projects', loadComponent: () => import('./projects/projects.page') },
       { path: 'contact', loadComponent: () => import('./contact/contact.page') },
+      // the page a QR sticker on a door opens (part 19): no sign-in, never indexed
+      { path: 'd/:token', loadComponent: () => import('./door/door.page') },
       // dev only: renders the marketing stills (never registered in a production build)
       ...(isDevMode() ? [{ path: 'dev/renders', loadComponent: () => import('./dev/render-studio.page') }] : []),
     ],

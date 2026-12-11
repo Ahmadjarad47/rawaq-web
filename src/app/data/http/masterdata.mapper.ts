@@ -3,6 +3,7 @@ import { AppSettings, LOOKUP_KINDS, LookupItem, LookupKind, lookupId } from '../
 import { AccessoryKind, SizeLimits, SizePreset } from '../../domain/quotes/pricing';
 import { ContactInfo, SiteProject } from '../../domain/site/site-content';
 import { DEFAULT_MESSAGING, MessagingSettings } from '../../domain/messaging/messaging';
+import { AftersalesSettings, DEFAULT_AFTERSALES } from '../../domain/aftersales/aftersales';
 import { CompanyInfo, DEFAULT_COMPANY, normalizeCompany } from '../../domain/company/company';
 import { DEFAULT_PLANNING, PlanningSettings } from '../../domain/planning/planning-settings';
 import { lookupKindFromApi, lookupKindToApi } from './enum-map';
@@ -23,6 +24,7 @@ interface LookupAttrsDto {
   icon?: string | null;
   descAr?: string | null;
   descEn?: string | null;
+  warrantyMonths?: number | null;
 }
 /** admin: GET /lookups */
 export interface LookupDto extends LookupAttrsDto {
@@ -36,7 +38,7 @@ export type PlanningDto = { [K in keyof PlanningSettings]?: number | string | nu
 /** part 13: the company section (`PUT /settings/company`); optional/nullable text fields may arrive as null */
 export type CompanyDto = { [K in keyof CompanyInfo]?: string | null };
 export interface SettingsDto {
-  sizes: SizeLimits; presets: SizePreset[]; contact: ContactInfo; production: ProductionDto; planning?: PlanningDto | null; company?: CompanyDto | null; messaging?: Partial<MessagingSettings> | null; version?: number | string;
+  sizes: SizeLimits; presets: SizePreset[]; contact: ContactInfo; production: ProductionDto; planning?: PlanningDto | null; company?: CompanyDto | null; messaging?: Partial<MessagingSettings> | null; aftersales?: Partial<AftersalesSettings> | null; version?: number | string;
 }
 export interface PublicProjectDto {
   id: string; sector: string; ar: string; en: string; cityAr: string; cityEn: string; doors: number; year: number; family: string; color: string;
@@ -75,6 +77,7 @@ const attrs = (d: LookupAttrsDto): Partial<LookupItem> => {
   if (nn(d.icon)) o.icon = d.icon!;
   if (nn(d.descAr) !== undefined) o.descAr = d.descAr!;
   if (nn(d.descEn) !== undefined) o.descEn = d.descEn!;
+  if (nn(d.warrantyMonths) !== undefined) o.warrantyMonths = Number(d.warrantyMonths);
   return o;
 };
 
@@ -100,7 +103,7 @@ export const lookupToBody = (i: LookupItem, isNew: boolean): Record<string, unkn
   if (i.code || !isNew) b['code'] = i.code;
   switch (i.kind) {
     case 'doorType': b['material'] = i.material ?? 'PVC'; break;
-    case 'doorFamily': b['shape'] = i.shape ?? 'plain'; break;
+    case 'doorFamily': b['shape'] = i.shape ?? 'plain'; b['warrantyMonths'] = i.warrantyMonths ?? null; break;
     case 'doorColor': b['hex'] = i.hex; break;
     case 'accessory':
       b['price'] = Number(i.price ?? 0); b['accKind'] = i.accKind ?? 'other'; b['glassOnly'] = !!i.glassOnly; b['defaultOn'] = !!i.defaultOn; break;
@@ -145,6 +148,7 @@ export const settingsFromDto = (d: SettingsDto): AppSettings => ({
   ...(d.planning ? { planning: planningFromDto(d.planning) } : {}),
   ...(d.company ? { company: companyFromDto(d.company) } : {}),
   ...(d.messaging ? { messaging: { ...DEFAULT_MESSAGING, ...d.messaging } } : {}),
+  ...(d.aftersales ? { aftersales: { ...DEFAULT_AFTERSALES, ...d.aftersales } } : {}),
   ...(d.version !== undefined ? { version: String(d.version) } : {}),
 });
 

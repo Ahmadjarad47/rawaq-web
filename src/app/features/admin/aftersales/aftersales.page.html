@@ -1,0 +1,114 @@
+<div class="stack">
+  <app-page-head [title]="'nav.aftersales' | t" [sub]="'asf.sub' | t" />
+
+  @if (!facade.available) {
+    <app-alert kind="info">{{ 'asf.serverOnly' | t }}</app-alert>
+  } @else {
+    <div class="kpis">
+      <mat-card appearance="outlined" class="kpi main"><small>{{ 'asf.kpi.open' | t }}</small><strong>{{ count('open') }}</strong></mat-card>
+      <mat-card appearance="outlined" class="kpi"><small>{{ 'asf.kpi.scheduled' | t }}</small><strong>{{ count('scheduled') }}</strong></mat-card>
+      <mat-card appearance="outlined" class="kpi"><small>{{ 'asf.kpi.done' | t }}</small><strong>{{ count('done') }}</strong></mat-card>
+    </div>
+
+    <mat-tab-group [selectedIndex]="tab()" (selectedIndexChange)="setTab($event)" animationDuration="0ms" mat-stretch-tabs="false" mat-align-tabs="start">
+      <mat-tab [label]="'asf.tab.tickets' | t">
+        <div class="stack pane">
+          <mat-button-toggle-group class="filters" [value]="status()" (change)="setStatus($event.value)" [hideSingleSelectionIndicator]="true" aria-label="status">
+            <mat-button-toggle value="all">{{ 'asf.status.all' | t }} <b>{{ count('all') }}</b></mat-button-toggle>
+            @for (s of statuses; track s) { <mat-button-toggle [value]="s">{{ 'asf.status.' + s | t }} <b>{{ count(s) }}</b></mat-button-toggle> }
+          </mat-button-toggle-group>
+
+          <div class="toolbar">
+            <mat-form-field class="grow-field" subscriptSizing="dynamic">
+              <mat-icon matIconPrefix svgIcon="search" />
+              <input matInput type="search" [value]="tq()" (input)="setTicketQ($event)" [placeholder]="'asf.search.tickets' | t" [attr.aria-label]="'common.search' | t" />
+            </mat-form-field>
+            <mat-form-field class="narrow" subscriptSizing="dynamic">
+              <mat-select [value]="ticketTeam()" (selectionChange)="setTicketTeam($event.value)" [attr.aria-label]="'asf.f.team' | t">
+                <mat-option value="">{{ 'asf.filter.allTeams' | t }}</mat-option>
+                @for (t of facade.teams(); track t.id) { <mat-option [value]="t.id">{{ i18n.pick(t.name, t.nameEn ?? t.name) }}</mat-option> }
+              </mat-select>
+            </mat-form-field>
+            <mat-form-field class="narrow" subscriptSizing="dynamic">
+              <mat-select [value]="ticketWarranty()" (selectionChange)="setTicketWarranty($event.value)" [attr.aria-label]="'asf.filter.warranty' | t">
+                <mat-option value="">{{ 'asf.filter.warrantyAll' | t }}</mat-option>
+                <mat-option value="yes">{{ 'asf.filter.warrantyIn' | t }}</mat-option>
+                <mat-option value="no">{{ 'asf.filter.warrantyOut' | t }}</mat-option>
+              </mat-select>
+            </mat-form-field>
+            @if (ticketFiltered()) { <button matButton="text" type="button" (click)="clearTickets()">{{ 'common.all' | t }}</button> }
+          </div>
+
+          @if (tickets.loading()) { <mat-progress-bar mode="indeterminate" [attr.aria-label]="'common.loading' | t" /> }
+          <section class="page flush">
+            @if (tickets.loadedOnce() && tickets.total() === 0) {
+              <app-empty icon="wrench" [title]="'asf.empty.tickets' | t" />
+            } @else {
+              <div class="tbl">
+                <table mat-table [dataSource]="tickets.rows()">
+                  <ng-container matColumnDef="no"><th mat-header-cell *matHeaderCellDef>{{ 'asf.col.no' | t }}</th><td mat-cell *matCellDef="let t"><b class="mono">{{ t.no }}</b><br /><small class="muted">{{ t.createdAt | fdate }}</small></td></ng-container>
+                  <ng-container matColumnDef="door"><th mat-header-cell *matHeaderCellDef>{{ 'asf.col.door' | t }}</th><td mat-cell *matCellDef="let t"><span class="mono">{{ t.doorCode || t.orderNo }}</span></td></ng-container>
+                  <ng-container matColumnDef="customer"><th mat-header-cell *matHeaderCellDef>{{ 'asf.col.customer' | t }}</th><td mat-cell *matCellDef="let t">{{ t.customerName }}</td></ng-container>
+                  <ng-container matColumnDef="contact"><th mat-header-cell *matHeaderCellDef>{{ 'asf.col.contact' | t }}</th><td mat-cell *matCellDef="let t"><b>{{ t.contactName }}</b><br /><small class="muted" dir="ltr">{{ t.contactPhone }}</small></td></ng-container>
+                  <ng-container matColumnDef="visit"><th mat-header-cell *matHeaderCellDef>{{ 'asf.col.visit' | t }}</th><td mat-cell *matCellDef="let t">@if (t.visitDate) { {{ t.visitDate | fdate }}<br /><small class="muted">{{ 'asf.window.' + t.visitWindow | t }}</small> } @else { <span class="muted">{{ 'asf.noVisit' | t }}</span> }</td></ng-container>
+                  <ng-container matColumnDef="team"><th mat-header-cell *matHeaderCellDef>{{ 'asf.col.team' | t }}</th><td mat-cell *matCellDef="let t">{{ t.teamName || '—' }}</td></ng-container>
+                  <ng-container matColumnDef="warranty"><th mat-header-cell *matHeaderCellDef>{{ 'asf.col.warranty' | t }}</th><td mat-cell *matCellDef="let t"><app-pill [kind]="t.inWarranty ? 'ok' : 'warn'">{{ (t.inWarranty ? 'asf.warranty.in' : 'asf.warranty.out') | t }}</app-pill></td></ng-container>
+                  <ng-container matColumnDef="status"><th mat-header-cell *matHeaderCellDef>{{ 'asf.col.status' | t }}</th><td mat-cell *matCellDef="let t"><app-pill [kind]="kindOf(t.status)">{{ 'asf.status.' + t.status | t }}</app-pill></td></ng-container>
+                  <tr mat-header-row *matHeaderRowDef="ticketCols"></tr>
+                  <tr mat-row *matRowDef="let t; columns: ticketCols" class="click" tabindex="0" (click)="showTicket(t)" (keydown.enter)="showTicket(t)"></tr>
+                </table>
+              </div>
+              <mat-paginator [length]="tickets.total()" [pageIndex]="tickets.pageIndex()" [pageSize]="tickets.pageSize()" [pageSizeOptions]="[10, 25, 50]" (page)="onTicketPage($event)" showFirstLastButtons />
+            }
+          </section>
+        </div>
+      </mat-tab>
+
+      <mat-tab [label]="'asf.tab.doors' | t">
+        <div class="stack pane">
+          <div class="toolbar">
+            <mat-form-field class="grow-field" subscriptSizing="dynamic">
+              <mat-icon matIconPrefix svgIcon="search" />
+              <input matInput type="search" [value]="dq()" (input)="setDoorQ($event)" [placeholder]="'asf.search.doors' | t" [attr.aria-label]="'common.search' | t" />
+            </mat-form-field>
+            <mat-form-field class="narrow" subscriptSizing="dynamic">
+              <mat-select [value]="doorWarranty()" (selectionChange)="setDoorWarranty($event.value)" [attr.aria-label]="'asf.filter.doorWarranty' | t">
+                <mat-option value="">{{ 'asf.filter.warrantyAll' | t }}</mat-option>
+                <mat-option value="active">{{ 'asf.filter.doorActive' | t }}</mat-option>
+                <mat-option value="expired">{{ 'asf.filter.doorExpired' | t }}</mat-option>
+              </mat-select>
+            </mat-form-field>
+            @if (doorFiltered()) { <button matButton="text" type="button" (click)="clearDoors()">{{ 'common.all' | t }}</button> }
+          </div>
+
+          @if (doors.loading()) { <mat-progress-bar mode="indeterminate" [attr.aria-label]="'common.loading' | t" /> }
+          <section class="page flush">
+            @if (doors.loadedOnce() && doors.total() === 0) {
+              <app-empty icon="qr" [title]="'asf.empty.doors' | t" />
+            } @else {
+              <div class="tbl">
+                <table mat-table [dataSource]="doors.rows()">
+                  <ng-container matColumnDef="code"><th mat-header-cell *matHeaderCellDef>{{ 'asf.col.code' | t }}</th><td mat-cell *matCellDef="let d"><b class="mono">{{ d.code }}</b></td></ng-container>
+                  <ng-container matColumnDef="order"><th mat-header-cell *matHeaderCellDef>{{ 'asf.col.order' | t }}</th><td mat-cell *matCellDef="let d"><span class="mono">{{ d.orderNo }}</span></td></ng-container>
+                  <ng-container matColumnDef="customer"><th mat-header-cell *matHeaderCellDef>{{ 'asf.col.customer' | t }}</th><td mat-cell *matCellDef="let d">{{ d.customerName }}</td></ng-container>
+                  <ng-container matColumnDef="product"><th mat-header-cell *matHeaderCellDef>{{ 'asf.col.product' | t }}</th><td mat-cell *matCellDef="let d">{{ i18n.pick(d.productName, d.productNameEn) }}</td></ng-container>
+                  <ng-container matColumnDef="installed"><th mat-header-cell *matHeaderCellDef>{{ 'asf.col.installed' | t }}</th><td mat-cell *matCellDef="let d">{{ d.installedOn | fdate }}</td></ng-container>
+                  <ng-container matColumnDef="ends"><th mat-header-cell *matHeaderCellDef>{{ 'asf.col.ends' | t }}</th><td mat-cell *matCellDef="let d"><app-pill [kind]="d.warrantyActive ? 'ok' : 'neutral'">{{ d.warrantyEndsOn | fdate }}</app-pill></td></ng-container>
+                  <ng-container matColumnDef="maintenance"><th mat-header-cell *matHeaderCellDef>{{ 'asf.col.maintenance' | t }}</th><td mat-cell *matCellDef="let d">{{ d.nextMaintenanceOn ? (d.nextMaintenanceOn | fdate) : '—' }}</td></ng-container>
+                  <ng-container matColumnDef="tickets"><th mat-header-cell *matHeaderCellDef class="num">{{ 'asf.col.tickets' | t }}</th><td mat-cell *matCellDef="let d" class="num">{{ d.openTickets || '—' }}</td></ng-container>
+                  <tr mat-header-row *matHeaderRowDef="doorCols"></tr>
+                  <tr mat-row *matRowDef="let d; columns: doorCols" class="click" tabindex="0" (click)="showDoor(d)" (keydown.enter)="showDoor(d)"></tr>
+                </table>
+              </div>
+              <mat-paginator [length]="doors.total()" [pageIndex]="doors.pageIndex()" [pageSize]="doors.pageSize()" [pageSizeOptions]="[10, 25, 50]" (page)="onDoorPage($event)" showFirstLastButtons />
+            }
+          </section>
+        </div>
+      </mat-tab>
+    </mat-tab-group>
+
+    @if (openTicketId(); as id) { <app-ticket-modal [ticketId]="id" (closed)="closeTicket()" (changed)="refresh()" /> }
+    @if (newTicket(); as n) { <app-ticket-modal [orderId]="n.orderId" [presetDoorId]="n.doorId" [orderLabel]="n.orderLabel" (closed)="closeTicket()" (changed)="refresh()" /> }
+    @if (openDoorId(); as id) { <app-door-modal [doorId]="id" (closed)="openDoorId.set(null)" (openTicket)="ticketFromDoor($event)" (newTicket)="ticketForDoor($event)" (changed)="refresh()" /> }
+  }
+</div>

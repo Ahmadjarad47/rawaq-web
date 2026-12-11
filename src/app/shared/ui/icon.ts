@@ -54,6 +54,8 @@ export const ICON_PATHS: Record<string, string> = {
   play: 'M6 4l14 8-14 8z',
   external: 'M14 4h6v6M20 4l-9 9M18 14v6H4V6h6',
   send: 'M22 2L11 13M22 2l-7 20-4-9-9-4z',
+  wrench: 'M14.7 6.3a4 4 0 0 0 5 5L21 17l-4 4-5.7-1.3L4 12.4 3 9l3.4 1 4.5-4.5a4 4 0 0 1 3.8.8zM5 19l3-3',
+  qr: 'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h-3zM20 14v3M14 20h3M20 20h1M17 17v3',
 };
 
 @Component({

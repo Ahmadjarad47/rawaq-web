@@ -17,12 +17,13 @@ import { registerDoor3dI18n } from '../shared/door-3d.i18n';
 import { MESSAGES as PROJECT_MESSAGES } from '../projects/projects.i18n';
 import { OrderLookup, PAY_KIND, STATUS_KIND, dateOf, isoOfDate, msg } from './order-ui';
 import { permChecker } from '../../../core/auth/can';
+import { OrderDoors } from '../aftersales/order-doors';
 
 type Method = 'cash' | 'knet' | 'transfer' | 'cheque';
 
 @Component({
   selector: 'app-order-detail',
-  imports: [Alert, Modal, TPipe, KwdPipe, FDatePipe, Pill, Door3dModal, RouterLink, ...MATERIAL_UI],
+  imports: [Alert, Modal, TPipe, KwdPipe, FDatePipe, Pill, Door3dModal, OrderDoors, RouterLink, ...MATERIAL_UI],
   changeDetection: ChangeDetectionStrategy.OnPush,
   encapsulation: ViewEncapsulation.None,
   templateUrl: './order-detail.html',

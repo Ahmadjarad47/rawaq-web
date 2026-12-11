@@ -53,6 +53,8 @@
       </div>
     </div>
 
+
+    <app-order-doors [orderId]="order().id" [orderNo]="no()" [cancelled]="cancelled()" />
     <div>
       <h3 class="sec">{{ 'orders.detail.items' | t }}</h3>
       <div class="tbl">

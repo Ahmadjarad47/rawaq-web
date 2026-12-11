@@ -11,6 +11,7 @@ import { Accessory, AccessoryKind, DEFAULT_ACCESSORIES, DEFAULT_SIZE_LIMITS, DEF
 import { ContactInfo, DEFAULT_CONTACT, DEFAULT_PROJECTS, SiteProject, SiteSector, applySiteContent } from '../site/site-content';
 import { CompanyInfo, DEFAULT_COMPANY } from '../company/company';
 import type { MessagingSettings } from '../messaging/messaging';
+import type { AftersalesSettings } from '../aftersales/aftersales';
 import { PlanningSettings } from '../planning/planning-settings';
 
 export const LOOKUP_KINDS = [
@@ -42,6 +43,8 @@ export interface LookupItem {
   icon?: string;                  // sector
   descAr?: string;                // sector
   descEn?: string;                // sector
+  /** doorFamily (part 19): the warranty months of the family, absent = the default of the settings */
+  warrantyMonths?: number;
   /** HTTP only: server version (ETag) used for If-Match */
   version?: string;
 }
@@ -60,6 +63,8 @@ export interface AppSettings {
   company?: CompanyInfo;
   /** part 18: daily-tasks hour, digest, customer message language + channel status (read-only flags); absent = defaults */
   messaging?: MessagingSettings;
+  /** part 19: default warranty months and the maintenance reminder interval (setup.edit) */
+  aftersales?: AftersalesSettings;
   /** HTTP only: server version (ETag) of the settings document */
   version?: string;
 }

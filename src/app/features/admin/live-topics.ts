@@ -24,6 +24,7 @@ import { QualityFacade } from './quality/quality.facade';
 import { LookupsFacade, SettingsFacade, SiteProjectsFacade, refreshMasterData } from './setup/setup.facade';
 import { StockFacade } from './stock/stock.facade';
 import { SurveysFacade } from './surveys/surveys.facade';
+import { AftersalesFacade } from './aftersales/aftersales.facade';
 import { UsersFacade } from './users/users.facade';
 import { VouchersFacade } from './vouchers/vouchers.facade';
 
@@ -115,6 +116,8 @@ export function buildLiveHandlers(injector: Injector): LiveHandlers {
       'message-templates': of(TemplatesFacade),
       jobs: async () => { await get(DeliveryFacade).refreshLoaded(); await dashboard(); }, // refreshLoaded re-reads the KPIs too
       surveys: of(SurveysFacade),
+      'door-units': of(AftersalesFacade),
+      'service-tickets': of(AftersalesFacade),
     },
     activity: async (events) => {
       const crm = get(CrmApi), facade = get(ActivityFacade);
