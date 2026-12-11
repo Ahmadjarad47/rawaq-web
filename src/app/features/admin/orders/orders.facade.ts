@@ -21,7 +21,7 @@ const HTTP = DATA_MODE === 'http';
 
 export type OrderStatusCounts = Record<OrderStatusKey | 'all', number>;
 /** what the orders screen sends to the server (and what mock filters in memory): the tab, the payment filter, the search text and the sort */
-export interface OrderPageQuery { status: OrderStatusKey | 'all'; pay: PaymentState | 'all'; q: string; sort: OrderSort }
+export interface OrderPageQuery { status: OrderStatusKey | 'all'; pay: PaymentState | 'all'; q: string; sort: OrderSort; /** only the orders of this contract project (docs/modules/20-projects.md) */ projectId?: string }
 const ZERO_COUNTS: OrderStatusCounts = { all: 0, pending: 0, in_progress: 0, completed: 0, cancelled: 0, overdue: 0 };
 
 /**
@@ -53,7 +53,7 @@ export class OrdersFacade extends EntityStore<Order> {
   constructor() { super(inject(ORDERS)); this.i18n.add(CRM_ERR_MESSAGES); this.i18n.add(ORDER_ERR_MESSAGES); }
 
   private async fetchPage(q: OrderPageQuery, page: number, size: number): Promise<Paged<Order>> {
-    if (this.api) return this.api.list({ status: q.status, pay: q.pay, q: q.q, sort: q.sort }, page, size);
+    if (this.api) return this.api.list({ status: q.status, pay: q.pay, q: q.q, sort: q.sort, projectId: q.projectId }, page, size);
     await super.load();
     const name = (o: Order): string => o.customerName ?? this.customers?.byId(o.customerId)?.name ?? '';
     const all = sortOrders(filterOrders(this.items(), { status: q.status, pay: q.pay, q: q.q }, name), q.sort);

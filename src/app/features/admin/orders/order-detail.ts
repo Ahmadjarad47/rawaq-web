@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, ViewEncapsulation, computed, inject, input, output, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { I18n } from '../../../core/i18n/i18n.service';
 import { Toast } from '../../../core/toast.service';
 import { ActivityFacade } from '../../../core/activity.facade';
@@ -13,6 +14,7 @@ import { ProductsFacade } from '../catalog/products.facade';
 import { Door3dModal } from '../shared/door-3d-modal';
 import { Door3dRequest, orderItemSpec } from '../shared/door-3d.helpers';
 import { registerDoor3dI18n } from '../shared/door-3d.i18n';
+import { MESSAGES as PROJECT_MESSAGES } from '../projects/projects.i18n';
 import { OrderLookup, PAY_KIND, STATUS_KIND, dateOf, isoOfDate, msg } from './order-ui';
 import { permChecker } from '../../../core/auth/can';
 
@@ -20,7 +22,7 @@ type Method = 'cash' | 'knet' | 'transfer' | 'cheque';
 
 @Component({
   selector: 'app-order-detail',
-  imports: [Alert, Modal, TPipe, KwdPipe, FDatePipe, Pill, Door3dModal, ...MATERIAL_UI],
+  imports: [Alert, Modal, TPipe, KwdPipe, FDatePipe, Pill, Door3dModal, RouterLink, ...MATERIAL_UI],
   changeDetection: ChangeDetectionStrategy.OnPush,
   encapsulation: ViewEncapsulation.None,
   templateUrl: './order-detail.html',
@@ -40,7 +42,7 @@ export class OrderDetail {
   private readonly confirm = inject(Confirm);
   private readonly products = inject(ProductsFacade);
 
-  constructor() { registerDoor3dI18n(); }
+  constructor() { registerDoor3dI18n(); this.i18n.add(PROJECT_MESSAGES); }
 
   protected readonly stages = STAGES;
   protected readonly statusKind = STATUS_KIND;

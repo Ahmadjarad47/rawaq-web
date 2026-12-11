@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, input, signal, untracked } from '@angular/core';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { I18n } from '../../../core/i18n/i18n.service';
 import { Toast } from '../../../core/toast.service';
 import { documentErrorText } from '../../../data/http/document.service';
@@ -17,13 +17,14 @@ import { DATA_MODE } from '../../../data/data.config';
 import { OrdersFacade } from './orders.facade';
 import { OrderLookup, PAY_KIND, STATUS_KIND } from './order-ui';
 import { MESSAGES } from './orders.i18n';
+import { MESSAGES as PROJECT_MESSAGES } from '../projects/projects.i18n';
 import { OrderForm } from './order-form';
 import { OrderDetail } from './order-detail';
 import { permChecker } from '../../../core/auth/can';
 
 @Component({
   selector: 'app-orders-page',
-  imports: [PageHead, TPipe, KwdPipe, FDatePipe, Pill, Empty, ExportMenu, OrderForm, OrderDetail, ...MATERIAL_UI],
+  imports: [PageHead, TPipe, KwdPipe, FDatePipe, Pill, Empty, ExportMenu, OrderForm, OrderDetail, RouterLink, ...MATERIAL_UI],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './orders.page.html',
   styleUrl: './orders.page.scss',
@@ -40,6 +41,8 @@ export default class OrdersPage {
   readonly status = input<string>();
   readonly view = input<string>();
   readonly open = input<string>();
+  /** ?projectId= shows the orders of one contract project (docs/modules/20-projects.md) */
+  readonly projectId = input<string>();
 
   protected readonly tabs = ORDER_FILTER_KEYS;
   protected readonly stages = STAGES;
@@ -64,8 +67,8 @@ export default class OrdersPage {
   /** http: the server's counters (they stay right whatever is loaded); mock: derived from the list */
   protected readonly counts = this.facade.statusCounts;
   protected readonly rows = this.pager.rows;
-  protected readonly filtered = computed(() => { const q = this.pager.query(); return q.status !== 'all' || q.pay !== 'all' || !!q.q.trim(); });
-  protected readonly cols = ['id', 'customer', 'site', 'due', 'stage', 'status', 'pay', 'total', 'rem'];
+  protected readonly filtered = computed(() => { const q = this.pager.query(); return q.status !== 'all' || q.pay !== 'all' || !!q.q.trim() || !!q.projectId; });
+  protected readonly cols = ['id', 'customer', 'project', 'site', 'due', 'stage', 'status', 'pay', 'total', 'rem'];
   /** the sortable headers and the API sort each one means (the API sorts newest | due | amount only) */
   private static readonly SORT_OF: Record<string, OrderSort> = { id: 'newest', due: 'due', total: 'amount' };
   protected readonly sortCol = computed(() => ({ newest: 'id', due: 'due', amount: 'total' })[this.sort()]);
@@ -82,14 +85,17 @@ export default class OrdersPage {
 
   constructor() {
     inject(I18n).add(MESSAGES);
+    inject(I18n).add(PROJECT_MESSAGES);
     inject(DestroyRef).onDestroy(() => this.search.cancel());
     void this.facade.openList();
     void this.lookup.load();
     effect(() => { const s = this.status(); untracked(() => { void this.pager.setQuery({ status: isStatusKey(s) ? s : 'all' }); }); });
+    effect(() => { const id = this.projectId() || undefined; untracked(() => { void this.pager.setQuery({ projectId: id }); }); });
     effect(() => { const v = this.view(); if (v === 'board' || v === 'list') this.mode.set(v); });
     effect(() => { const o = this.open(); if (o) untracked(() => this.openOrder(o)); });
   }
 
+  protected clearProject(): void { void this.router.navigate([], { queryParams: { projectId: null }, queryParamsHandling: 'merge', replaceUrl: true }); }
   protected setQ(e: Event): void { const v = (e.target as HTMLInputElement).value; this.qText.set(v); this.search(v); }
   protected setTab(v: OrderStatusKey | 'all'): void { void this.pager.setQuery({ status: v }); }
   protected setPay(v: PaymentState | 'all'): void { void this.pager.setQuery({ pay: v }); }

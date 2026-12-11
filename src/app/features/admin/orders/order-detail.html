@@ -20,6 +20,7 @@
     <dl class="kv">
       <dt>{{ 'orders.detail.customer' | t }}</dt><dd>{{ customer() }}</dd>
       <dt>{{ 'orders.detail.site' | t }}</dt><dd>{{ order().site }}</dd>
+      @if (order().project; as pr) { <dt>{{ 'orders.project' | t }}</dt><dd><a [routerLink]="['/admin/projects', pr.id]">{{ pr.no }} · {{ pr.name }}</a>@if (order().phase) { · {{ order().phase }} }</dd> }
       @if (order().quote; as q) { <dt>{{ 'orders.detail.quote' | t }}</dt><dd class="mono">{{ q.no }}</dd> }
       <dt>{{ 'orders.detail.created' | t }}</dt><dd>{{ order().createdAt | fdate }}</dd>
       <dt>{{ 'orders.detail.due' | t }}</dt><dd>{{ order().dueDate | fdate }}</dd>

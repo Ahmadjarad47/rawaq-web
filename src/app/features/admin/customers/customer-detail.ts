@@ -6,10 +6,15 @@ import { Order, customerStats, orderDue, orderNo, orderTotal, paymentState, stat
 import { OrdersFacade } from '../orders/orders.facade';
 import { PAY_KIND, STATUS_KIND } from '../orders/order-ui';
 import { permChecker } from '../../../core/auth/can';
+import { I18n } from '../../../core/i18n/i18n.service';
+import { ProjectsFacade } from '../projects/projects.facade';
+import { ContractorPanel } from '../projects/contractor-panel';
+import { StatementPanel } from '../projects/statement-panel';
+import { MESSAGES as PROJECT_MESSAGES } from '../projects/projects.i18n';
 
 @Component({
   selector: 'app-customer-detail',
-  imports: [Modal, TPipe, KwdPipe, FDatePipe, Pill, ...MATERIAL_UI],
+  imports: [Modal, TPipe, KwdPipe, FDatePipe, Pill, ContractorPanel, StatementPanel, ...MATERIAL_UI],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-modal [heading]="customer().name" [wide]="true" (closed)="closed.emit()">
@@ -17,6 +22,8 @@ import { permChecker } from '../../../core/auth/can';
         <app-pill>{{ 'ctype.' + customer().type | t }}</app-pill>
         <app-pill [kind]="customer().status === 'active' ? 'ok' : 'neutral'">{{ 'common.' + customer().status | t }}</app-pill>
       </div>
+      <mat-tab-group animationDuration="0" class="ctabs">
+       <mat-tab [label]="'customers.tab.overview' | t">
       <dl class="kv">
         <dt>{{ 'common.phone' | t }}</dt><dd dir="ltr" class="start">{{ customer().phone }}</dd>
         @if (customer().email) { <dt>{{ 'common.email' | t }}</dt><dd dir="ltr" class="start">{{ customer().email }}</dd> }
@@ -50,6 +57,12 @@ import { permChecker } from '../../../core/auth/can';
           </div>
         }
       </div>
+       </mat-tab>
+       @if (showContractor()) {
+         <mat-tab [label]="'contractor.tab' | t"><ng-template matTabContent><app-contractor-panel [customerId]="customer().id" /></ng-template></mat-tab>
+         <mat-tab [label]="'statement.tab' | t"><ng-template matTabContent><app-statement-panel [customerId]="customer().id" /></ng-template></mat-tab>
+       }
+      </mat-tab-group>
       <ng-container foot>
         @if (can('customers.delete')) { <button matButton="outlined" class="danger" type="button" (click)="remove.emit()">{{ 'common.delete' | t }}</button> }
         <span class="grow"></span>
@@ -67,6 +80,9 @@ export class CustomerDetail {
 
   private readonly router = inject(Router);
   private readonly orders = inject(OrdersFacade);
+  /** the contractor and statement tabs: every customer type but an individual, and only with the server */
+  protected readonly showContractor = computed(() => this.projects.available && this.customer().type !== 'individual');
+  private readonly projects = inject(ProjectsFacade);
   protected readonly cols = ['id', 'site', 'due', 'status', 'pay', 'total', 'rem'];
   protected readonly statusKind = STATUS_KIND;
   protected readonly payKind = PAY_KIND;
@@ -74,6 +90,7 @@ export class CustomerDetail {
   protected readonly mine = signal<Order[]>([]);
   protected readonly stats = computed(() => this.customer().stats ?? customerStats(this.mine(), this.customer().id));
   constructor() {
+    inject(I18n).add(PROJECT_MESSAGES);
     effect(() => {
       const id = this.customer().id;
       untracked(() => { void this.orders.forCustomer(id).then((r) => { if (this.customer().id === id) this.mine.set(r); }, () => this.mine.set([])); });

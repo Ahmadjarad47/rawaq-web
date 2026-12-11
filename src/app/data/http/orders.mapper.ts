@@ -10,6 +10,8 @@ export interface OrderListDto {
   paymentState: PaymentState; version: number | string;
   /** part 13: fixed by `POST /orders/{id}/invoice`; null until then */
   invoiceNo?: string | null; invoicedAt?: string | null;
+  /** part 20: the contract project and the phase of it; null when none */
+  projectId?: string | null; phase?: string | null;
   /** only with `include=items` / `include=payments` on the list (same shapes as the detail), null/absent otherwise */
   items?: OrderItemDto[] | null; payments?: OrderPaymentDto[] | null;
 }
@@ -23,6 +25,7 @@ export interface InvoiceDto { invoiceNo: string; invoicedAt: string }
 export interface OrderDto extends OrderListDto {
   customerPhone?: string | null; notes?: string | null; items: OrderItemDto[]; payments: OrderPaymentDto[];
   quote?: { id: string; no: string } | null;
+  project?: { id: string; no: string; name: string } | null;
   stageChangedAt?: string; completedAt?: string | null; cancelledAt?: string | null; createdAt?: string;
 }
 /** GET /orders/counts: the mutually exclusive status counts + the active orders per stage */
@@ -65,6 +68,9 @@ export function orderFromDto(d: OrderListDto | OrderDto, etag?: string | null): 
   if (full.notes) o.notes = full.notes;
   if (full.customerPhone) o.customerPhone = full.customerPhone;
   if (full.quote) o.quote = { id: full.quote.id, no: full.quote.no };
+  if (d.projectId) o.projectId = d.projectId;
+  if (full.project) o.project = { id: full.project.id, no: full.project.no, name: full.project.name };
+  if (d.phase) o.phase = d.phase;
   if (d.invoiceNo) { o.invoiceNo = d.invoiceNo; if (d.invoicedAt) o.invoicedAt = d.invoicedAt; }
   return o;
 }
@@ -73,6 +79,7 @@ export function orderFromDto(d: OrderListDto | OrderDto, etag?: string | null): 
 export function orderToBody(d: OrderDraft): unknown {
   return {
     customerId: d.customerId, site: d.site.trim(), dueDate: d.dueDate, notes: d.notes?.trim() || null,
+    ...(d.projectId ? { projectId: d.projectId, phase: d.phase?.trim() || null } : {}),
     items: d.items.filter((i) => i.productId).map((i) => ({
       ...(i.id ? { id: i.id } : {}), productId: i.productId, qty: i.qty, unitPrice: i.unitPrice,
       color: i.color || null, width: i.width ?? null, height: i.height ?? null,
