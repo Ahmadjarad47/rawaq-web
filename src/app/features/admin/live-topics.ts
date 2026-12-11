@@ -15,6 +15,7 @@ import { ContactsFacade } from './contacts/contacts.facade';
 import { CustomersFacade } from './customers/customers.facade';
 import { DeliveryFacade } from './delivery/delivery.facade';
 import { MessagesFacade, TemplatesFacade } from './messages/messages.facade';
+import { MarginWatchFacade } from './accounting/margin-watch.facade';
 import { NotificationsFacade } from './shell/notifications.facade';
 import { OrdersFacade } from './orders/orders.facade';
 import { ProductionFacade } from './production/production.facade';
@@ -115,6 +116,8 @@ export function buildLiveHandlers(injector: Injector): LiveHandlers {
       'message-templates': of(TemplatesFacade),
       jobs: async () => { await get(DeliveryFacade).refreshLoaded(); await dashboard(); }, // refreshLoaded re-reads the KPIs too
       surveys: of(SurveysFacade),
+      // part 23: a material price changed (its cost history got a row): the margin watch summary and list are re-read
+      'cost-changes': of(MarginWatchFacade),
     },
     activity: async (events) => {
       const crm = get(CrmApi), facade = get(ActivityFacade);

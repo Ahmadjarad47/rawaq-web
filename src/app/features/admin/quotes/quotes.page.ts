@@ -1,3 +1,4 @@
+import { MarginBadge } from '../accounting/margin-badge';
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { PageEvent } from '@angular/material/paginator';
 import { Sort } from '@angular/material/sort';
@@ -28,7 +29,7 @@ const KIND: Record<QuoteStatus, PillKind> = { new: 'info', contacted: 'warn', co
 
 @Component({
   selector: 'app-quotes-page',
-  imports: [Alert, Empty, FDatePipe, KwdPipe, Modal, PageHead, Pill, RouterLink, TPipe, Door3dModal, ...MATERIAL_UI],
+  imports: [Alert, Empty, FDatePipe, KwdPipe, Modal, PageHead, Pill, RouterLink, TPipe, Door3dModal, MarginBadge, ...MATERIAL_UI],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './quotes.page.html',
   styles: `.source-field { min-inline-size: 11rem; } .filters { max-inline-size: 100%; overflow-x: auto; } .filters b { margin-inline-start: .4rem; }`,

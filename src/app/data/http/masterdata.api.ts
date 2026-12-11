@@ -2,6 +2,7 @@ import { isPlatformServer } from '@angular/common';
 import { Injectable, PLATFORM_ID, PendingTasks, TransferState, inject, makeStateKey } from '@angular/core';
 import { AppSettings, LookupItem, LookupKind, seedLookups, seedProjects, seedSettings } from '../../domain/lookups/lookup';
 import { MessagingSettings } from '../../domain/messaging/messaging';
+import { MarginSettings } from '../../domain/accounting/margin-watch';
 import { CompanyInfo } from '../../domain/company/company';
 import { PlanningSettings } from '../../domain/planning/planning-settings';
 import { SizeLimits, SizePreset } from '../../domain/quotes/pricing';
@@ -94,6 +95,8 @@ export class MasterDataApi {
   saveCompany(cur: AppSettings, c: CompanyInfo): Promise<AppSettings> { return this.section('company', companyToBody(c), cur); }
   /** part 18: `PUT /settings/messaging` + If-Match; answers the settings document (400 `Settings.MessagingInvalid` with failedRules) */
   saveMessaging(cur: AppSettings, m: Pick<MessagingSettings, 'dailyTasksHour' | 'digestEnabled' | 'digestEmail' | 'customerMessageLang'>): Promise<AppSettings> { return this.section('messaging', m, cur); }
+  /** part 23: `PUT /settings/margin` + If-Match (accounting.edit); answers the settings document (400 `Settings.MarginInvalid` with failedRules min / lookback) */
+  saveMargin(cur: AppSettings, m: MarginSettings): Promise<AppSettings> { return this.section('margin', m, cur); }
   saveProduction(cur: AppSettings, p: { workingDays: number[]; hoursPerDay: number }): Promise<AppSettings> { return this.section('production', p, cur); }
 
   /* ---- site projects ---- */

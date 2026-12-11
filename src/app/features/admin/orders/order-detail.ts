@@ -1,3 +1,4 @@
+import { MarginBadge } from '../accounting/margin-badge';
 import { ChangeDetectionStrategy, Component, ViewEncapsulation, computed, inject, input, output, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { I18n } from '../../../core/i18n/i18n.service';
@@ -22,7 +23,7 @@ type Method = 'cash' | 'knet' | 'transfer' | 'cheque';
 
 @Component({
   selector: 'app-order-detail',
-  imports: [Alert, Modal, TPipe, KwdPipe, FDatePipe, Pill, Door3dModal, RouterLink, ...MATERIAL_UI],
+  imports: [Alert, Modal, TPipe, KwdPipe, FDatePipe, Pill, Door3dModal, RouterLink, MarginBadge, ...MATERIAL_UI],
   changeDetection: ChangeDetectionStrategy.OnPush,
   encapsulation: ViewEncapsulation.None,
   templateUrl: './order-detail.html',

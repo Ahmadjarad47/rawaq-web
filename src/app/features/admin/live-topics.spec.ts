@@ -7,6 +7,7 @@ import { CrmApi } from '../../data/http/crm.api';
 import { QuotesApi } from '../../data/http/quotes.api';
 import { QuotesFacade } from '../site/quotes.facade';
 import { CostFacade } from './accounting/cost.facade';
+import { MarginWatchFacade } from './accounting/margin-watch.facade';
 import { CustomersFacade } from './customers/customers.facade';
 import { DashboardRefresh } from './dashboard/dashboard-refresh';
 import { DeliveryFacade } from './delivery/delivery.facade';
@@ -30,6 +31,7 @@ const setup = (loaded: Record<string, boolean>) => {
   const quotes = mk('quotes', { load: vi.fn(async () => undefined), byId: () => undefined });
   const messages = mk('messages');
   const templates = mk('templates');
+  const margin = mk('margin');
   const notifications = { receive: vi.fn((frames: Array<{ id: string }>) => frames.map((f) => ({ id: f.id, title: { ar: 'ع' + f.id, en: 'E' + f.id } }))), loadList: vi.fn(async () => undefined) };
   const activity = { prependLive: vi.fn(), loaded: () => true, refresh: vi.fn() };
   const toast = { show: vi.fn() };
@@ -37,11 +39,11 @@ const setup = (loaded: Record<string, boolean>) => {
   const crm = { activity: vi.fn(async (id: string) => ({ id, at: 0, kind: 'k', text: 't' })) };
   const map = new Map<unknown, unknown>([
     [OrdersFacade, orders], [StockFacade, stock], [ProductionFacade, production], [QualityFacade, quality], [DeliveryFacade, delivery],
-    [DashboardRefresh, dash], [CostFacade, mk('cost')], [CustomersFacade, mk('customers')], [QuotesFacade, quotes], [ActivityFacade, activity], [MessagesFacade, messages], [TemplatesFacade, templates], [NotificationsFacade, notifications], [Toast, toast], [QuotesApi, quotesApi], [CrmApi, crm],
+    [DashboardRefresh, dash], [CostFacade, mk('cost')], [CustomersFacade, mk('customers')], [QuotesFacade, quotes], [ActivityFacade, activity], [MessagesFacade, messages], [TemplatesFacade, templates], [MarginWatchFacade, margin], [NotificationsFacade, notifications], [Toast, toast], [QuotesApi, quotesApi], [CrmApi, crm],
     [I18n, { t: (k: string, p?: Record<string, string>) => k + ':' + p?.['no'], pick: (ar: string) => ar }],
   ]);
   const injector = { get: (t: unknown) => { if (!map.has(t)) throw new Error('unmapped ' + String((t as { name: string }).name)); return map.get(t); } } as unknown as Injector;
-  return { messages, templates, notifications, h: buildLiveHandlers(injector), orders, stock, production, quality, delivery, dash, quotes, activity, toast, quotesApi, crm };
+  return { margin, messages, templates, notifications, h: buildLiveHandlers(injector), orders, stock, production, quality, delivery, dash, quotes, activity, toast, quotesApi, crm };
 };
 const ev = (topic: string, id: string, action: 'created' | 'updated' | 'deleted' = 'updated') => ({ topic, id, action });
 
@@ -52,6 +54,16 @@ describe('live topic -> facade mapping', () => {
     await s.h.topics['stock-moves']([ev('stock-moves', '2')]);
     expect(s.stock.refresh).toHaveBeenCalledTimes(2);
     expect(s.orders.refresh).not.toHaveBeenCalled();
+  });
+
+  it('cost-changes (part 23) re-reads the margin watch only when a screen loaded it', async () => {
+    const s = setup({});
+    await s.h.topics['cost-changes']([ev('cost-changes', 'i1', 'created')]);
+    expect(s.margin.refresh).toHaveBeenCalledTimes(1);
+    expect(s.orders.refresh).not.toHaveBeenCalled();
+    const idle = setup({ margin: false });
+    await idle.h.topics['cost-changes']([ev('cost-changes', 'i1', 'created')]);
+    expect(idle.margin.refresh).not.toHaveBeenCalled();
   });
 
   it('does not fetch a module nobody opened', async () => {
