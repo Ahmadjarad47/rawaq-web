@@ -22,7 +22,7 @@ export const NAV: NavItem[] = [
   // Master data — "البيانات الأساسية"
   setup('door-types', 'catalog'), setup('door-families', 'catalog'), setup('colors', 'catalog'), setup('accessories', 'bom'),
   setup('sizes', 'catalog'), setup('stock-categories', 'stock'), setup('customer-types', 'customers'),
-  setup('defect-categories', 'quality'), setup('check-items', 'quality'), setup('planning', 'production'), setup('company', 'voucher'),
+  setup('defect-categories', 'quality'), setup('check-items', 'quality'), setup('planning', 'production'), setup('company', 'voucher'), setup('backups', 'shield'),
   // Public website content — "محتوى الموقع"
   setup('sectors', 'site', 'site'), setup('projects', 'site', 'site'), setup('contact', 'contacts', 'site'),
   { path: 'users', key: 'nav.users', icon: 'users', group: 'admin' },
