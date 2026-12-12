@@ -105,6 +105,10 @@
           </section>
         </div>
       </mat-tab>
+
+      <mat-tab [label]="'rv.tab' | t">
+        <ng-template matTabContent><app-reviews-tab [reviewId]="reviewId()" (dismissed)="reviewClosed()" /></ng-template>
+      </mat-tab>
     </mat-tab-group>
 
     @if (openTicketId(); as id) { <app-ticket-modal [ticketId]="id" (closed)="closeTicket()" (changed)="refresh()" /> }

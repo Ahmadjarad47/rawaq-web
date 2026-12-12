@@ -33,6 +33,7 @@ export const serverRoutes: ServerRoute[] = [
   { path: 'admin/**', renderMode: RenderMode.Client },
   { path: 'dev/**', renderMode: RenderMode.Client },
   { path: 'd/:token', renderMode: RenderMode.Client },
+  { path: 'review/:token', renderMode: RenderMode.Client },
   { path: 'doors/:id', renderMode: RenderMode.Prerender, getPrerenderParams: doorParams },
   { path: '', renderMode: RenderMode.Prerender },
   { path: 'doors', renderMode: RenderMode.Prerender },

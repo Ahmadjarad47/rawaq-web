@@ -10,11 +10,12 @@ import { TPipe } from '../../../shared/pipes/t.pipe';
 import { CONTACT, PROJECTS, SECTORS } from '../site.data';
 import { Media } from '../ui/media';
 import { SiteIcon } from '../ui/site-icon';
+import { Testimonials } from '../ui/testimonials';
 
 /** The public landing page: eight calm sections, no 3D. Every image goes through <app-media>. */
 @Component({
   selector: 'app-home-page',
-  imports: [RouterLink, TPipe, SiteIcon, Media, CountUp, Reveal, RevealGroup],
+  imports: [RouterLink, TPipe, SiteIcon, Media, CountUp, Reveal, RevealGroup, Testimonials],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'home-page' },
   templateUrl: './home.page.html',

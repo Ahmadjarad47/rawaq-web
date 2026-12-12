@@ -26,6 +26,7 @@ import { LookupsFacade, SettingsFacade, SiteProjectsFacade, refreshMasterData } 
 import { StockFacade } from './stock/stock.facade';
 import { SurveysFacade } from './surveys/surveys.facade';
 import { AftersalesFacade } from './aftersales/aftersales.facade';
+import { ReviewsFacade } from './aftersales/reviews.facade';
 import { UsersFacade } from './users/users.facade';
 import { VouchersFacade } from './vouchers/vouchers.facade';
 
@@ -121,6 +122,8 @@ export function buildLiveHandlers(injector: Injector): LiveHandlers {
       'cost-changes': of(MarginWatchFacade),
       'door-units': of(AftersalesFacade),
       'service-tickets': of(AftersalesFacade),
+      // part 25: a review was prepared, answered or moderated: the reviews tab re-reads its list and its summary (when it was opened)
+      reviews: of(ReviewsFacade),
     },
     activity: async (events) => {
       const crm = get(CrmApi), facade = get(ActivityFacade);

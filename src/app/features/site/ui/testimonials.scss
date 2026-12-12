@@ -1,0 +1,11 @@
+:host { display: block; }
+.tst { padding-block: clamp(56px, 8vw, 120px); }
+.head { margin-block-end: clamp(1.8rem, 4vw, 3.2rem); }
+.head h2 { margin: 0; max-inline-size: 22ch; font-size: clamp(1.8rem, 1rem + 2.4vw, 3.4rem); line-height: 1.15; }
+.sub { margin: .8rem 0 0; color: var(--mut); max-inline-size: 52ch; }
+.cards { list-style: none; margin: 0; padding: 0; display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); }
+.card-s { padding: 1.3rem 1.2rem; display: grid; gap: .8rem; align-content: start; }
+.stars { margin: 0; color: var(--brass); letter-spacing: .1em; font-size: 1.15rem; }
+.stars i { font-style: normal; color: var(--line); }
+blockquote { margin: 0; line-height: 1.7; }
+footer { display: grid; gap: .1rem; margin-block-start: auto; }

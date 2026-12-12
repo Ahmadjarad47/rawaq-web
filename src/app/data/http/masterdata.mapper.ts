@@ -6,6 +6,7 @@ import { DEFAULT_MESSAGING, MessagingSettings } from '../../domain/messaging/mes
 import { DEFAULT_MARGIN, MarginSettings } from '../../domain/accounting/margin-watch';
 import { DEFAULT_QUOTE_SETTINGS, QuoteSettings } from '../../domain/quotes/followup';
 import { AftersalesSettings, DEFAULT_AFTERSALES } from '../../domain/aftersales/aftersales';
+import { DEFAULT_REVIEW_SETTINGS, ReviewSettings } from '../../domain/reviews/reviews';
 import { CompanyInfo, DEFAULT_COMPANY, normalizeCompany } from '../../domain/company/company';
 import { DEFAULT_PLANNING, PlanningSettings } from '../../domain/planning/planning-settings';
 import { lookupKindFromApi, lookupKindToApi } from './enum-map';
@@ -40,7 +41,7 @@ export type PlanningDto = { [K in keyof PlanningSettings]?: number | string | nu
 /** part 13: the company section (`PUT /settings/company`); optional/nullable text fields may arrive as null */
 export type CompanyDto = { [K in keyof CompanyInfo]?: string | null };
 export interface SettingsDto {
-  sizes: SizeLimits; presets: SizePreset[]; contact: ContactInfo; production: ProductionDto; planning?: PlanningDto | null; company?: CompanyDto | null; messaging?: Partial<MessagingSettings> | null; margin?: Partial<MarginSettings> | null; quotes?: Partial<QuoteSettings> | null; aftersales?: Partial<AftersalesSettings> | null; version?: number | string;
+  sizes: SizeLimits; presets: SizePreset[]; contact: ContactInfo; production: ProductionDto; planning?: PlanningDto | null; company?: CompanyDto | null; messaging?: Partial<MessagingSettings> | null; margin?: Partial<MarginSettings> | null; quotes?: Partial<QuoteSettings> | null; aftersales?: Partial<AftersalesSettings> | null; reviews?: Partial<ReviewSettings> | null; version?: number | string;
 }
 export interface PublicProjectDto {
   id: string; sector: string; ar: string; en: string; cityAr: string; cityEn: string; doors: number; year: number; family: string; color: string;
@@ -153,6 +154,7 @@ export const settingsFromDto = (d: SettingsDto): AppSettings => ({
   ...(d.margin ? { margin: { ...DEFAULT_MARGIN, ...d.margin } } : {}),
   ...(d.quotes ? { quotes: { ...DEFAULT_QUOTE_SETTINGS, ...d.quotes } } : {}),
   ...(d.aftersales ? { aftersales: { ...DEFAULT_AFTERSALES, ...d.aftersales } } : {}),
+  ...(d.reviews ? { reviews: { ...DEFAULT_REVIEW_SETTINGS, ...d.reviews } } : {}),
   ...(d.version !== undefined ? { version: String(d.version) } : {}),
 });
 
