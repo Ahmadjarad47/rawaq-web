@@ -15,6 +15,7 @@ import type { MessagingSettings } from '../messaging/messaging';
 import type { QuoteSettings } from '../quotes/followup';
 import type { AftersalesSettings } from '../aftersales/aftersales';
 import type { ReviewSettings } from '../reviews/reviews';
+import type { CommissionSettings } from '../delivery/team-performance';
 import { PlanningSettings } from '../planning/planning-settings';
 
 export const LOOKUP_KINDS = [
@@ -68,6 +69,8 @@ export interface AppSettings {
   messaging?: MessagingSettings;
   /** part 23: the margin limit, the look-back days and cost-from-receipt; absent = defaults */
   margin?: MarginSettings;
+  /** part 24: the commission per done job by team kind; only a caller with accounting.view gets it (absent otherwise) */
+  commission?: CommissionSettings;
   /** part 22: quote validity, follow-up days, expiring window and reminder limit; absent = defaults */
   quotes?: QuoteSettings;
   /** part 19: default warranty months and the maintenance reminder interval (setup.edit) */

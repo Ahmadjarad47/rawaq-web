@@ -1,4 +1,5 @@
 import { permChecker } from '../../../core/auth/can';
+import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, viewChild } from '@angular/core';
 import { MatPaginator } from '@angular/material/paginator';
 import { MatSort } from '@angular/material/sort';
@@ -16,6 +17,9 @@ import { COMMON } from '../../../i18n/common';
 import { DeliveryFacade } from './delivery.facade';
 import { MESSAGES, logPair } from './delivery.i18n';
 import { JobModal, OrderOption } from './job-modal';
+import { TeamPerformanceTab } from './team-performance.tab';
+import { TeamPerformanceFacade } from './team-performance.facade';
+import { MESSAGES as PERFORMANCE_MESSAGES } from './team-performance.i18n';
 import { ProductsFacade } from '../catalog/products.facade';
 import { Door3dModal } from '../shared/door-3d-modal';
 import { Door3dRequest, mainItem, orderItemSpec } from '../shared/door-3d.helpers';
@@ -25,7 +29,7 @@ const HTTP = DATA_MODE === 'http';
 
 @Component({
   selector: 'app-delivery-page',
-  imports: [...MATERIAL_UI, PageHead, TPipe, Empty, Pill, FDatePipe, JobModal, Door3dModal],
+  imports: [...MATERIAL_UI, NgTemplateOutlet, PageHead, TPipe, Empty, Pill, FDatePipe, JobModal, Door3dModal, TeamPerformanceTab],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './delivery.page.html',
   styleUrl: './delivery.page.scss',
@@ -44,6 +48,8 @@ export default class Page {
   protected readonly editing = signal<{ job: Job; isNew: boolean } | null>(null);
   protected readonly now = today();
   protected readonly view3d = signal<Door3dRequest | null>(null);
+  /** part 24: the team performance tab (http only, delivery.view) */
+  protected readonly perf = inject(TeamPerformanceFacade).available;
 
   protected readonly days = computed(() => weekDays(weekStart(this.now, this.weekOffset())));
   /** http: the server's counts over all jobs; mock: derived from the jobs in the store */
@@ -72,6 +78,7 @@ export default class Page {
 
   constructor() {
     inject(I18n).add(MESSAGES);
+    inject(I18n).add(PERFORMANCE_MESSAGES);
     registerDoor3dI18n();
     void this.products.load();
     void this.orders.load(); void this.customers.load();

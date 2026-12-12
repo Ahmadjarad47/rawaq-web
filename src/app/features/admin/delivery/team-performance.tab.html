@@ -1,0 +1,140 @@
+<div class="stack">
+  <p class="muted">{{ 'tp.sub' | t }}</p>
+
+  <div class="toolbar">
+    <mat-button-toggle-group [value]="f.preset()" (change)="setPreset($event.value)" [attr.aria-label]="'delivery.tab.performance' | t">
+      @for (p of presets; track p) { <mat-button-toggle [value]="p">{{ 'tp.preset.' + p | t }}</mat-button-toggle> }
+    </mat-button-toggle-group>
+    @if (f.preset() === 'custom') {
+      <mat-form-field class="date" subscriptSizing="dynamic">
+        <mat-label>{{ 'tp.from' | t }}</mat-label>
+        <input matInput [matDatepicker]="dpFrom" [value]="fromDate()" (dateChange)="setFrom($event.value)" />
+        <mat-datepicker-toggle matIconSuffix [for]="dpFrom" />
+        <mat-datepicker #dpFrom />
+      </mat-form-field>
+      <mat-form-field class="date" subscriptSizing="dynamic">
+        <mat-label>{{ 'tp.to' | t }}</mat-label>
+        <input matInput [matDatepicker]="dpTo" [value]="toDate()" (dateChange)="setTo($event.value)" />
+        <mat-datepicker-toggle matIconSuffix [for]="dpTo" />
+        <mat-datepicker #dpTo />
+      </mat-form-field>
+    }
+    <mat-button-toggle-group [value]="f.kind()" (change)="setKind($event.value)" [attr.aria-label]="'delivery.jobKind' | t">
+      @for (k of kinds; track k) { <mat-button-toggle [value]="k">{{ 'tp.kind.' + (k || 'all') | t }}</mat-button-toggle> }
+    </mat-button-toggle-group>
+    <span class="grow"></span>
+    @if (can('accounting.edit')) { <button matButton="outlined" type="button" (click)="settingsOpen.set(true)"><mat-icon svgIcon="styles" />{{ 'tp.commissionSettings' | t }}</button> }
+    <app-export-menu [busy]="exporting()" [disabled]="!f.rangeValid() || !report()?.teams?.length" (picked)="exportAs($event)" />
+  </div>
+
+  @if (!f.rangeValid()) {
+    <app-alert kind="bad">{{ 'tp.rangeInvalid' | t }}</app-alert>
+  } @else if (f.failed()) {
+    <app-alert kind="bad">{{ 'tp.failed' | t }}</app-alert>
+  } @else if (!report()) {
+    <p class="muted" role="status">{{ 'tp.loading' | t }}</p>
+  } @else {
+    @let r = report()!;
+    @let tot = r.totals.all;
+    @if (f.loading()) { <mat-progress-bar mode="indeterminate" [attr.aria-label]="'tp.loading' | t" /> }
+    <p class="muted range">{{ 'tp.range' | t: { from: r.from, to: r.to, days: r.workDays } }}</p>
+
+    <section class="kpis" [class.four]="r.commissionVisible" [attr.aria-label]="'delivery.tab.performance' | t">
+      <mat-card appearance="outlined" class="kpi main">
+        <small>{{ 'tp.kpi.done' | t }}</small>
+        <strong>{{ tot.jobsDone }}</strong>
+        <span>{{ 'tp.kpi.doneSub' | t: { n: tot.planned } }}</span>
+      </mat-card>
+      <mat-card appearance="outlined" class="kpi">
+        <small>{{ 'tp.kpi.onTime' | t }}</small>
+        <strong [class]="'pct ' + barTone(tot.onTimePct)">{{ pct(tot.onTimePct) }}</strong>
+        <span>{{ 'tp.kpi.onTimeSub' | t: { n: tot.onTime, m: tot.jobsDone } }}</span>
+      </mat-card>
+      <mat-card appearance="outlined" class="kpi" [class.accent]="tot.failed > 0">
+        <small>{{ 'tp.kpi.failed' | t }}</small>
+        <strong [class.neg]="tot.failed > 0">{{ tot.failed }}</strong>
+        <span>{{ 'tp.kpi.failedSub' | t: { r: tot.rescheduled, e: tot.failEvents } }}</span>
+      </mat-card>
+      @if (r.commissionVisible) {
+        <mat-card appearance="outlined" class="kpi">
+          <small>{{ 'tp.kpi.commission' | t }}</small>
+          <strong>{{ (tot.commission ?? 0) | kwd }}</strong>
+          <span>{{ 'tp.kpi.commissionSub' | t }}</span>
+        </mat-card>
+      }
+    </section>
+
+    @if (!r.teams.length) {
+      <app-empty icon="delivery" [title]="'tp.empty' | t" [text]="'tp.emptyText' | t" />
+    } @else {
+      <div class="tbl">
+        <table mat-table [dataSource]="r.teams">
+          <ng-container matColumnDef="team">
+            <th mat-header-cell *matHeaderCellDef>{{ 'tp.col.team' | t }}</th>
+            <td mat-cell *matCellDef="let x" class="wrap">
+              <b>{{ name(x) }}</b>@if (!x.active) { <app-pill kind="neutral">{{ 'tp.stopped' | t }}</app-pill> }<br />
+              <small class="muted">{{ 'tp.kind.' + x.kind | t }} · {{ x.members.length }}</small>
+            </td>
+            <td mat-footer-cell *matFooterCellDef><b>{{ 'tp.total.all' | t }}</b></td>
+          </ng-container>
+          <ng-container matColumnDef="done">
+            <th mat-header-cell *matHeaderCellDef class="num">{{ 'tp.col.done' | t }}</th>
+            <td mat-cell *matCellDef="let x" class="num mono">{{ x.jobsDone }}</td>
+            <td mat-footer-cell *matFooterCellDef class="num mono"><b>{{ tot.jobsDone }}</b></td>
+          </ng-container>
+          <ng-container matColumnDef="onTime">
+            <th mat-header-cell *matHeaderCellDef>{{ 'tp.col.onTime' | t }}</th>
+            <td mat-cell *matCellDef="let x" class="ontime">
+              @if (x.onTimePct === null) { <span class="muted">—</span> } @else {
+                <div class="bar" [class]="'bar ' + barTone(x.onTimePct)">
+                  <mat-progress-bar mode="determinate" [value]="x.onTimePct" [attr.aria-label]="('tp.col.onTime' | t) + ' ' + pct(x.onTimePct)" />
+                  <span class="mono">{{ pct(x.onTimePct) }}</span>
+                </div>
+              }
+            </td>
+            <td mat-footer-cell *matFooterCellDef class="ontime"><app-pill [kind]="tone(tot.onTimePct)">{{ pct(tot.onTimePct) }}</app-pill></td>
+          </ng-container>
+          <ng-container matColumnDef="failed">
+            <th mat-header-cell *matHeaderCellDef class="num">{{ 'tp.col.failed' | t }}</th>
+            <td mat-cell *matCellDef="let x" class="num mono" [class.neg]="x.failed > 0">{{ x.failed }}</td>
+            <td mat-footer-cell *matFooterCellDef class="num mono"><b>{{ tot.failed }}</b></td>
+          </ng-container>
+          <ng-container matColumnDef="rescheduled">
+            <th mat-header-cell *matHeaderCellDef class="num">{{ 'tp.col.rescheduled' | t }}</th>
+            <td mat-cell *matCellDef="let x" class="num mono">{{ x.rescheduled }}</td>
+            <td mat-footer-cell *matFooterCellDef class="num mono"><b>{{ tot.rescheduled }}</b></td>
+          </ng-container>
+          <ng-container matColumnDef="perDay">
+            <th mat-header-cell *matHeaderCellDef class="num">{{ 'tp.col.perDay' | t }}</th>
+            <td mat-cell *matCellDef="let x" class="num mono">{{ perDay(x.perWorkDay) }}</td>
+            <td mat-footer-cell *matFooterCellDef class="num mono"><b>{{ perDay(tot.perWorkDay) }}</b></td>
+          </ng-container>
+          <ng-container matColumnDef="tickets">
+            <th mat-header-cell *matHeaderCellDef class="num">{{ 'tp.col.tickets' | t }}</th>
+            <td mat-cell *matCellDef="let x" class="num mono">@if (x.tickets; as k) { {{ 'tp.tickets' | t: { t: k.total, w: k.inWarranty } }} } @else { <span class="muted">—</span> }</td>
+            <td mat-footer-cell *matFooterCellDef class="num mono">@if (tot.tickets; as k) { <b>{{ k.total }}</b> } @else { — }</td>
+          </ng-container>
+          <ng-container matColumnDef="rating">
+            <th mat-header-cell *matHeaderCellDef class="num">{{ 'tp.col.rating' | t }}</th>
+            <td mat-cell *matCellDef="let x" class="num">
+              @if (x.rating; as g) { <span class="stars" [attr.aria-label]="'tp.rating' | t: { a: i18n.number(g.avg, 1), n: g.count }" dir="ltr"><b class="gold">{{ stars(g.avg) }}</b> <span class="mono">{{ i18n.number(g.avg, 1) }} ({{ g.count }})</span></span> }
+              @else { <span class="muted" [matTooltip]="'tp.noRating' | t">—</span> }
+            </td>
+            <td mat-footer-cell *matFooterCellDef class="num mono">@if (tot.rating; as g) { <b>{{ i18n.number(g.avg, 1) }}</b> } @else { — }</td>
+          </ng-container>
+          <ng-container matColumnDef="commission">
+            <th mat-header-cell *matHeaderCellDef class="num">{{ 'tp.col.commission' | t }}</th>
+            <td mat-cell *matCellDef="let x" class="num mono">{{ (x.commission ?? 0) | kwd }}</td>
+            <td mat-footer-cell *matFooterCellDef class="num mono"><b>{{ (tot.commission ?? 0) | kwd }}</b></td>
+          </ng-container>
+          <tr mat-header-row *matHeaderRowDef="cols()"></tr>
+          <tr mat-row class="clickable" tabindex="0" *matRowDef="let x; columns: cols()" (click)="open.set(x)" (keydown.enter)="open.set(x)"></tr>
+          <tr mat-footer-row *matFooterRowDef="cols()"></tr>
+        </table>
+      </div>
+    }
+  }
+</div>
+
+@if (open(); as x) { <app-team-jobs-modal [row]="x" [from]="f.from()" [to]="f.to()" (closed)="open.set(null)" /> }
+@if (settingsOpen()) { <app-commission-modal (closed)="settingsOpen.set(false)" (saved)="onRatesSaved()" /> }
