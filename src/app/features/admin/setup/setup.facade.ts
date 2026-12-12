@@ -9,6 +9,7 @@ import { I18n } from '../../../core/i18n/i18n.service';
 import { AppSettings, LookupItem, LookupKind, applyLookups, applySettings, lookupLabels, ofKind } from '../../../domain/lookups/lookup';
 import { DEFAULT_MESSAGING, MessagingSettings } from '../../../domain/messaging/messaging';
 import { DEFAULT_MARGIN, MarginSettings } from '../../../domain/accounting/margin-watch';
+import { AftersalesSettings, DEFAULT_AFTERSALES } from '../../../domain/aftersales/aftersales';
 import { CompanyInfo } from '../../../domain/company/company';
 import { PlanningSettings } from '../../../domain/planning/planning-settings';
 import { SizeLimits, SizePreset } from '../../../domain/quotes/pricing';
@@ -152,6 +153,13 @@ export class SettingsFacade extends EntityStore<AppSettings> {
     const api = this.api;
     if (!api) { await this.save({ ...cur, quotes }); return; }
     this.upsertLocal(await reloadOnStale(() => api.saveQuotes(cur, quotes), () => this.refreshAdmin()));
+  }
+  async saveAftersales(aftersales: AftersalesSettings): Promise<void> {
+    const cur = this.main();
+    if (!cur) return;
+    const api = this.api;
+    if (!api) { await this.save({ ...cur, aftersales: { ...DEFAULT_AFTERSALES, ...cur.aftersales, ...aftersales } }); return; }
+    this.upsertLocal(await reloadOnStale(() => api.saveAftersales(cur, aftersales), () => this.refreshAdmin()));
   }
   async savePlanning(planning: PlanningSettings): Promise<void> {
     const cur = this.main();

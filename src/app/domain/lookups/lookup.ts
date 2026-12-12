@@ -13,6 +13,7 @@ import { CompanyInfo, DEFAULT_COMPANY } from '../company/company';
 import { MarginSettings } from '../accounting/margin-watch';
 import type { MessagingSettings } from '../messaging/messaging';
 import type { QuoteSettings } from '../quotes/followup';
+import type { AftersalesSettings } from '../aftersales/aftersales';
 import { PlanningSettings } from '../planning/planning-settings';
 
 export const LOOKUP_KINDS = [
@@ -44,6 +45,8 @@ export interface LookupItem {
   icon?: string;                  // sector
   descAr?: string;                // sector
   descEn?: string;                // sector
+  /** doorFamily (part 19): the warranty months of the family, absent = the default of the settings */
+  warrantyMonths?: number;
   /** HTTP only: server version (ETag) used for If-Match */
   version?: string;
 }
@@ -66,6 +69,8 @@ export interface AppSettings {
   margin?: MarginSettings;
   /** part 22: quote validity, follow-up days, expiring window and reminder limit; absent = defaults */
   quotes?: QuoteSettings;
+  /** part 19: default warranty months and the maintenance reminder interval (setup.edit) */
+  aftersales?: AftersalesSettings;
   /** HTTP only: server version (ETag) of the settings document */
   version?: string;
 }

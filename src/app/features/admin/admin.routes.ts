@@ -31,6 +31,7 @@ const pages: Record<string, () => Promise<unknown>> = {
   accounting: () => import('./accounting/accounting.page'),
   assistant: () => import('./assistant/assistant.page'),
   messages: () => import('./messages/messages.page'),
+  aftersales: () => import('./aftersales/aftersales.page'),
   users: () => import('./users/users.page'),
 };
 
@@ -45,6 +46,7 @@ const setupPages: Record<string, () => Promise<unknown>> = {
   messaging: () => import('./setup/messaging.page'),
   templates: () => import('./setup/templates.page'),
   quotes: () => import('./setup/quotes.page'),
+  aftersales: () => import('./setup/aftersales.page'),
 };
 
 /** Material services (Overlay, MatDialog, snack bar, Directionality, date adapter) live in this route injector, so the public site never loads them */

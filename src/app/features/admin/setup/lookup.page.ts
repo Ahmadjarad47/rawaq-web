@@ -193,12 +193,18 @@ export default class LookupPage {
     this.toast.show(this.i18n.t('setup.updated'));
   }
 
+  /** the warranty months typed in the family form: empty means the default of the settings, otherwise a whole number 0 to 120 */
+  protected warrantyOf(e: Event): number | undefined {
+    const v = (e.target as HTMLInputElement).value.trim();
+    return v === '' || Number.isNaN(+v) ? undefined : Math.min(120, Math.max(0, Math.round(+v)));
+  }
+
   protected label(r: LookupItem): string { return this.i18n.pick(r.ar, r.en); }
   protected readonly isColor = computed(() => this.cfg().kind === 'doorColor');
   protected readonly isAccessory = computed(() => this.cfg().kind === 'accessory');
   protected readonly cols = computed(() => [
     'order', 'ar', 'en', 'code',
-    ...(this.isColor() ? ['hex'] : []), ...(this.has('material') ? ['material'] : []), ...(this.has('shape') ? ['shape'] : []),
+    ...(this.isColor() ? ['hex'] : []), ...(this.has('material') ? ['material'] : []), ...(this.has('shape') ? ['shape'] : []), ...(this.has('warranty') ? ['warranty'] : []),
     ...(this.isAccessory() ? ['price'] : []), ...(this.has('category') ? ['category', 'types'] : []),
     'usage', 'status', 'act',
   ]);

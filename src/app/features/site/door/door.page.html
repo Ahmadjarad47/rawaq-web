@@ -1,0 +1,105 @@
+<section class="page-head night glow">
+  <div class="container">
+    <span class="eyebrow">{{ 'door.eyebrow' | t }}</span>
+    <h1>{{ state() === 'ok' ? productName() : ('door.title' | t) }}</h1>
+    @if (door(); as d) { <p class="code mono" dir="ltr">{{ d.code }}</p> }
+  </div>
+</section>
+
+<section class="sec linen">
+  <div class="container narrow">
+    @switch (state()) {
+      @case ('loading') { <p class="muted center" role="status">{{ 'door.loading' | t }}</p> }
+      @case ('notfound') {
+        <div class="card-s msg" role="alert">
+          <h2>{{ 'door.notFound' | t }}</h2>
+          <p class="muted">{{ 'door.notFoundText' | t }}</p>
+        </div>
+      }
+      @case ('error') {
+        <div class="card-s msg" role="alert">
+          <p>{{ 'door.error' | t }}</p>
+          <button class="btn brass" type="button" (click)="load()">{{ 'door.retry' | t }}</button>
+        </div>
+      }
+      @case ('ok') {
+        @if (door(); as d) {
+          <div class="stack">
+            <article class="card-s door">
+              <div class="art"><app-door-art [family]="d.product.family" [color]="d.color ?? 'white'" [width]="d.width ?? 90" [height]="d.height ?? 210" [label]="productName()" /></div>
+              <dl class="facts">
+                <div><dt>{{ 'door.code' | t }}</dt><dd class="mono" dir="ltr">{{ d.code }}</dd></div>
+                @if (d.color) { <div><dt>{{ 'door.color' | t }}</dt><dd>{{ colorName() }}</dd></div> }
+                @if (d.width && d.height) { <div><dt>{{ 'door.size' | t }}</dt><dd dir="ltr">{{ d.width }} × {{ d.height }}</dd></div> }
+                <div><dt>{{ 'door.installed' | t }}</dt><dd>{{ d.installedOn | fdate }}</dd></div>
+              </dl>
+            </article>
+
+            <article class="card-s warranty" [class.on]="d.warranty.active" [class.off]="!d.warranty.active">
+              <span class="badge"><app-sicon [name]="d.warranty.active ? 'check' : 'clock'" /></span>
+              <div>
+                @if (d.warranty.active) {
+                  <h2>{{ 'door.warrantyActive' | t: { date: (d.warranty.endsOn | fdate) } }}</h2>
+                  <p class="muted">{{ 'door.warrantyLeft' | t: { n: d.warranty.daysLeft } }} · {{ 'door.warrantyMonths' | t: { n: d.warranty.months } }}</p>
+                } @else {
+                  <h2>{{ 'door.warrantyEnded' | t: { date: (d.warranty.endsOn | fdate) } }}</h2>
+                  <p class="muted">{{ 'door.warrantyEndedText' | t }}</p>
+                }
+              </div>
+            </article>
+
+            <article class="card-s plain">
+              <h3>{{ 'door.maintenance' | t }}</h3>
+              <p>{{ d.nextMaintenanceOn ? (d.nextMaintenanceOn | fdate) : ('door.maintenanceNone' | t) }}</p>
+            </article>
+
+            @if (d.openTicket; as t) {
+              <article class="card-s plain ticket">
+                <h3>{{ 'door.ticket' | t }}</h3>
+                <dl class="facts">
+                  <div><dt>{{ 'door.ticketNo' | t }}</dt><dd class="mono" dir="ltr">{{ t.no }}</dd></div>
+                  <div><dt>{{ 'door.ticketStatus' | t }}</dt><dd>{{ 'door.status.' + t.status | t }}</dd></div>
+                  @if (t.visitDate) { <div><dt>{{ 'door.visit' | t }}</dt><dd>{{ t.visitDate | fdate }}@if (t.visitWindow) { · {{ 'door.window.' + t.visitWindow | t }} }</dd></div> }
+                </dl>
+              </article>
+            }
+
+            @if (d.canRequest) {
+              <form class="card-s plain form" (submit)="send($event)" novalidate>
+                <h3>{{ 'door.requestTitle' | t }}</h3>
+                <p class="muted">{{ (d.openTicket ? 'door.requestMore' : 'door.requestSub') | t }}</p>
+                @if (sent(); as s) { <p class="alert ok" role="status">{{ (s.existing ? 'door.sentExisting' : 'door.sent') | t: { no: s.no } }}</p> }
+                @if (failMsg()) { <p class="alert bad" role="alert">{{ failMsg() }}</p> }
+                <label class="field">{{ 'door.name' | t }}
+                  <input type="text" autocomplete="name" [value]="name()" (input)="on(name, $event)" [attr.aria-invalid]="err('name') ? 'true' : null" />
+                  @if (err('name')) { <small class="err">{{ err('name') | t }}</small> }
+                </label>
+                <label class="field">{{ 'door.phone' | t }}
+                  <input type="tel" autocomplete="tel" inputmode="tel" dir="ltr" [value]="phone()" (input)="on(phone, $event)" [attr.aria-invalid]="err('phone') ? 'true' : null" />
+                  @if (err('phone')) { <small class="err">{{ err('phone') | t }}</small> }
+                </label>
+                <label class="field">{{ 'door.desc' | t }}
+                  <textarea rows="4" [value]="desc()" (input)="on(desc, $event)" [attr.aria-invalid]="err('description') ? 'true' : null"></textarea>
+                  @if (err('description')) { <small class="err">{{ err('description') | t }}</small> }
+                </label>
+                <!-- the bot trap: a human never sees it, the API drops a request that fills it -->
+                <input class="hp" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" />
+                <button class="btn brass lg" type="submit" [disabled]="sending()">{{ 'door.send' | t }}</button>
+              </form>
+            } @else {
+              <p class="alert bad" role="alert">{{ 'door.cancelled' | t }}</p>
+            }
+
+            <article class="card-s plain contact">
+              <h3>{{ 'door.contactTitle' | t }}</h3>
+              <div class="btns">
+                <a class="btn" [href]="tel()"><app-sicon name="phone" /> {{ 'door.call' | t }} <b dir="ltr">{{ d.contact.phone }}</b></a>
+                @if (d.contact.whatsapp) { <a class="btn" [href]="wa()" target="_blank" rel="noopener"><app-sicon name="whatsapp" /> {{ 'door.whatsapp' | t }}</a> }
+              </div>
+            </article>
+          </div>
+        }
+      }
+    }
+  </div>
+</section>

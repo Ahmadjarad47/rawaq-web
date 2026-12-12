@@ -4,6 +4,7 @@ import { csvCell } from '../../shared/util/csv';
 export const PERM_MODULES = [
   'dashboard', 'quotes', 'orders', 'customers', 'catalog', 'contacts', 'stock', 'bom',
   'purchasing', 'vouchers', 'production', 'quality', 'delivery', 'accounting', 'assistant', 'users', 'setup',
+  'aftersales',
 ] as const;
 export const PERM_ACTIONS = ['view', 'create', 'edit', 'delete', 'approve', 'export'] as const;
 export type PermModule = (typeof PERM_MODULES)[number];

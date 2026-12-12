@@ -25,6 +25,7 @@ import { QualityFacade } from './quality/quality.facade';
 import { LookupsFacade, SettingsFacade, SiteProjectsFacade, refreshMasterData } from './setup/setup.facade';
 import { StockFacade } from './stock/stock.facade';
 import { SurveysFacade } from './surveys/surveys.facade';
+import { AftersalesFacade } from './aftersales/aftersales.facade';
 import { UsersFacade } from './users/users.facade';
 import { VouchersFacade } from './vouchers/vouchers.facade';
 
@@ -118,6 +119,8 @@ export function buildLiveHandlers(injector: Injector): LiveHandlers {
       surveys: of(SurveysFacade),
       // part 23: a material price changed (its cost history got a row): the margin watch summary and list are re-read
       'cost-changes': of(MarginWatchFacade),
+      'door-units': of(AftersalesFacade),
+      'service-tickets': of(AftersalesFacade),
     },
     activity: async (events) => {
       const crm = get(CrmApi), facade = get(ActivityFacade);

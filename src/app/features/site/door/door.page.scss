@@ -1,0 +1,36 @@
+:host { display: block; }
+.container.narrow { max-inline-size: 44rem; }
+.stack { display: grid; gap: 1rem; }
+.center { text-align: center; }
+.code { margin: .4rem 0 0; color: var(--mut); letter-spacing: .06em; }
+.msg { padding: 1.4rem; display: grid; gap: .8rem; justify-items: start; }
+.msg h2, .warranty h2 { margin: 0; font-size: 1.25rem; }
+.door { display: grid; grid-template-columns: minmax(7rem, 11rem) 1fr; gap: 1.2rem; padding: 1.2rem; align-items: center; }
+.art { aspect-ratio: 1 / 1.9; max-block-size: 16rem; display: grid; }
+.facts { margin: 0; display: grid; gap: .7rem; }
+.facts div { display: grid; gap: .1rem; }
+.facts dt { font-size: .8rem; color: var(--mut); }
+.facts dd { margin: 0; font-weight: 600; }
+.warranty { display: flex; gap: 1rem; align-items: center; padding: 1.1rem 1.2rem; border: 1px solid var(--line); }
+.warranty .badge { inline-size: 48px; block-size: 48px; border-radius: 50%; display: grid; place-items: center; flex: none; }
+.warranty.on { background: color-mix(in srgb, var(--ok) 12%, var(--card, #fff)); border-color: var(--ok); }
+.warranty.on .badge { background: var(--ok); color: #fff; }
+.warranty.on h2 { color: var(--ok); }
+.warranty.off { background: color-mix(in srgb, var(--mut) 10%, var(--card, #fff)); }
+.warranty.off .badge { background: var(--mut); color: #fff; }
+.warranty p { margin: .2rem 0 0; }
+.plain { padding: 1.1rem 1.2rem; display: grid; gap: .6rem; }
+.plain h3 { margin: 0; font-size: 1rem; }
+.plain p { margin: 0; }
+.form { gap: 1rem; }
+.field { font-size: .85rem; color: var(--mut); display: grid; gap: .2rem; }
+:host input:not(.hp), :host textarea { background: transparent; border: 0; border-block-end: 1px solid var(--line); border-radius: 0; padding: .6rem 0; color: var(--ink); font-size: 1.05rem; }
+:host input:focus, :host textarea:focus { outline: 0; border-color: var(--brass); box-shadow: 0 1px 0 var(--brass); }
+textarea { min-block-size: 100px; resize: vertical; }
+.err { color: var(--bad); font-weight: 500; }
+[aria-invalid='true'] { border-color: var(--bad); }
+.hp { position: absolute; inset-inline-start: -9999px; inline-size: 1px; block-size: 1px; opacity: 0; pointer-events: none; }
+.form .btn[type='submit'] { justify-self: stretch; justify-content: center; }
+.btns { display: flex; flex-wrap: wrap; gap: .6rem; }
+.btns .btn { display: inline-flex; gap: .5rem; align-items: center; }
+@media (max-width: 520px) { .door { grid-template-columns: 1fr; } .art { max-block-size: 12rem; justify-self: center; } }

@@ -13,6 +13,7 @@ export const NAV: NavItem[] = [
   { path: 'catalog', key: 'nav.catalog', icon: 'catalog', group: 'sales' },
   { path: 'contacts', key: 'nav.contacts', icon: 'contacts', group: 'sales' },
   { path: 'messages', key: 'nav.messages', icon: 'message', group: 'sales', perm: 'customers', httpOnly: true },
+  { path: 'aftersales', key: 'nav.aftersales', icon: 'wrench', group: 'sales', httpOnly: true },
   { path: 'stock', key: 'nav.stock', icon: 'stock', group: 'factory' },
   { path: 'bom', key: 'nav.bom', icon: 'bom', group: 'factory' },
   { path: 'purchasing', key: 'nav.purchasing', icon: 'purchase', group: 'factory' },
@@ -27,6 +28,7 @@ export const NAV: NavItem[] = [
   setup('sizes', 'catalog'), setup('stock-categories', 'stock'), setup('customer-types', 'customers'),
   setup('defect-categories', 'quality'), setup('check-items', 'quality'), setup('planning', 'production'), setup('company', 'voucher'), setup('backups', 'shield'), ...[setup('messaging', 'message'), setup('templates', 'file')].map((n) => ({ ...n, httpOnly: true })),
   ...[setup('quotes', 'catalog'), setup('lost-reasons', 'catalog')].map((n) => ({ ...n, httpOnly: true })),
+  { ...setup('aftersales', 'wrench'), httpOnly: true },
   // Public website content — "محتوى الموقع"
   setup('sectors', 'site', 'site'), setup('projects', 'site', 'site'), setup('contact', 'contacts', 'site'),
   { path: 'users', key: 'nav.users', icon: 'users', group: 'admin' },
