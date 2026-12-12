@@ -25,6 +25,8 @@ export const MESSAGES: Messages = {
     'msg.err.MessageTemplate.NotFound': 'القالب غير موجود',
     'msg.err.Message.InvalidTransition': 'لا يمكن تنفيذ هذا الإجراء على الرسالة في حالتها الحالية',
     'msg.err.DailyTask.Running': 'المهمة قيد التنفيذ الآن',
+    'msg.err.Message.NotFound': 'الرسالة غير موجودة', 'msg.err.Message.Forbidden': 'ليس لديك صلاحية على هذه الرسالة', 'msg.err.Message.CustomerNotFound': 'العميل غير موجود', 'msg.err.Message.RecipientRequired': 'حدّد العميل أو اسم المستلم ورقمه',
+    'msg.err.DailyTask.NotFound': 'المهمة اليومية غير موجودة', 'msg.err.Notification.NotFound': 'التنبيه غير موجود',
     // send dialog
     'send.title': 'رسالة إلى العميل', 'send.to': 'إلى', 'send.text': 'نص الرسالة', 'send.textHint': 'يُدرج في القالب العام مع اسم العميل واسم الشركة.', 'send.lang': 'لغة الرسالة', 'send.langAuto': 'حسب إعدادات الشركة',
     'send.create': 'إنشاء الرسالة', 'send.rendered': 'النص الجاهز للإرسال', 'send.step2': 'افتح واتساب لإرسال الرسالة، ثم اضغط «تم الإرسال».', 'send.noWa': 'لا يوجد رابط واتساب لهذه الرسالة (قناة {channel}).',
@@ -69,6 +71,8 @@ export const MESSAGES: Messages = {
     'msg.err.MessageTemplate.NotFound': 'Template not found',
     'msg.err.Message.InvalidTransition': 'This action is not possible in the message\'s current state',
     'msg.err.DailyTask.Running': 'The task is running right now',
+    'msg.err.Message.NotFound': 'Message not found', 'msg.err.Message.Forbidden': 'You may not act on this message', 'msg.err.Message.CustomerNotFound': 'Customer not found', 'msg.err.Message.RecipientRequired': 'Pick a customer or give the recipient name and number',
+    'msg.err.DailyTask.NotFound': 'Daily task not found', 'msg.err.Notification.NotFound': 'Notification not found',
     'send.title': 'Message to customer', 'send.to': 'To', 'send.text': 'Message text', 'send.textHint': 'Inserted into the general template with the customer and company names.', 'send.lang': 'Message language', 'send.langAuto': 'Company default',
     'send.create': 'Create message', 'send.rendered': 'Ready-to-send text', 'send.step2': 'Open WhatsApp to send the message, then press "Mark sent".', 'send.noWa': 'There is no WhatsApp link for this message (channel {channel}).',
     'send.sent': 'Marked as sent', 'send.later': 'Close (stays queued)', 'send.errText': 'Write the message text', 'send.action': 'WhatsApp message', 'send.queued': 'Message created',

@@ -12,7 +12,7 @@ import { openWhatsApp } from './whatsapp';
 
 const row = (id: string): MessageRow => ({
   id, templateCode: 'general', customerId: 'c', toName: 'Sara', toPhone: '+965', channel: 'manual', status: 'queued', lang: 'ar', preview: 'p', subjectType: null, subjectId: null,
-  queuedAt: '2026-12-01T10:00:00Z', queuedByName: null, sentAt: null, version: '1',
+  queuedAt: '2026-12-01T10:00:00Z', queuedByName: null, sentAt: null, waLink: null, version: '1',
 });
 const tpl = (code: string, version = '1'): MessageTemplate => ({
   code, ownerPart: 18, name: { ar: 'ع', en: 'e' }, bodyAr: 'a', bodyEn: 'b', emailSubjectAr: null, emailSubjectEn: null, whatsappTemplateName: null, variables: ['text'], active: true, version,
