@@ -6,10 +6,15 @@ import { ASF_ERR_MESSAGES, asfErrorText } from '../../../data/http/aftersales.er
 import { DEFAULT_AFTERSALES, MAINTENANCE_MAX_MONTHS, WARRANTY_MAX_MONTHS } from '../../../domain/aftersales/aftersales';
 import { Alert, MATERIAL_UI, PageHead, TPipe } from '../../../shared/ui';
 import { MESSAGES } from '../aftersales/aftersales.i18n';
+import { REVIEW_MESSAGES } from '../aftersales/reviews.i18n';
+import { DEFAULT_REVIEW_SETTINGS, REVIEW_DELAY_MAX, REVIEW_LINK_MAX, REVIEW_LINK_MIN, reviewSettingsProblems } from '../../../domain/reviews/reviews';
 import { SettingsFacade } from './setup.facade';
 import { failedRulesOf } from './setup.errors';
 
-/** `setup/aftersales`: the default warranty months (a family without its own takes this one) and the months between maintenance reminders (0 switches them off). */
+/**
+ * `setup/aftersales`: the default warranty months (a family without its own takes this one) and the months between maintenance reminders (0 switches them off); and (part 25) the review settings: the requests on or off,
+ * the days to wait after the installation, the days the link works and the Google review link every customer sees after sending a review.
+ */
 @Component({
   selector: 'app-aftersales-setup-page',
   imports: [PageHead, TPipe, Alert, ...MATERIAL_UI],
@@ -40,8 +45,34 @@ import { failedRulesOf } from './setup.errors';
               <p class="help">{{ 'asfset.intervalHint' | t }}</p>
             </div>
           </div>
+          <h3 class="sec">{{ 'rvset.title' | t }}</h3>
+          <p class="help">{{ 'rvset.sub' | t }}</p>
+          <div class="field"><mat-slide-toggle [checked]="reviewsOn()" (change)="reviewsOn.set($event.checked)" [disabled]="!canEdit()">{{ 'rvset.enabled' | t }}</mat-slide-toggle></div>
+          <div class="grid2">
+            <div>
+              <mat-form-field>
+                <mat-label>{{ 'rvset.delay' | t }}</mat-label>
+                <input matInput type="number" min="0" [max]="maxDelay" step="1" dir="ltr" [value]="delay()" (input)="delay.set(+val($event))" [disabled]="!canEdit()" />
+              </mat-form-field>
+              <p class="help">{{ 'rvset.delayHint' | t }}</p>
+            </div>
+            <div>
+              <mat-form-field>
+                <mat-label>{{ 'rvset.valid' | t }}</mat-label>
+                <input matInput type="number" [min]="minLink" [max]="maxLink" step="1" dir="ltr" [value]="linkValid()" (input)="linkValid.set(+val($event))" [disabled]="!canEdit()" />
+              </mat-form-field>
+              <p class="help">{{ 'rvset.validHint' | t }}</p>
+            </div>
+          </div>
+          <div>
+            <mat-form-field>
+              <mat-label>{{ 'rvset.google' | t }}</mat-label>
+              <input matInput type="url" dir="ltr" placeholder="https://" [value]="google()" (input)="google.set(val($event))" [disabled]="!canEdit()" />
+            </mat-form-field>
+            <p class="help">{{ 'rvset.googleHint' | t }}</p>
+          </div>
           @if (errors().length) {
-            <app-alert kind="bad">@for (e of errors(); track e) { <span style="display:block">{{ 'asfset.err.' + e | t }}</span> }</app-alert>
+            <app-alert kind="bad">@for (e of errors(); track e) { <span style="display:block">{{ (e === 'delayDays' || e === 'linkValidDays' || e === 'googleReviewUrl' ? 'rvset.err.' : 'asfset.err.') + e | t }}</span> }</app-alert>
           }
           @if (canEdit()) { <div><button matButton="filled" type="submit" [disabled]="saving()">{{ 'common.save' | t }}</button></div> }
         </form>
@@ -58,12 +89,20 @@ export default class AftersalesSetupPage {
   protected readonly maxInterval = MAINTENANCE_MAX_MONTHS;
   protected readonly warranty = signal(DEFAULT_AFTERSALES.warrantyDefaultMonths);
   protected readonly interval = signal(DEFAULT_AFTERSALES.maintenanceIntervalMonths);
+  protected readonly maxDelay = REVIEW_DELAY_MAX;
+  protected readonly minLink = REVIEW_LINK_MIN;
+  protected readonly maxLink = REVIEW_LINK_MAX;
+  protected readonly reviewsOn = signal(DEFAULT_REVIEW_SETTINGS.enabled);
+  protected readonly delay = signal(DEFAULT_REVIEW_SETTINGS.delayDays);
+  protected readonly linkValid = signal(DEFAULT_REVIEW_SETTINGS.linkValidDays);
+  protected readonly google = signal('');
   protected readonly errors = signal<string[]>([]);
   protected readonly saving = signal(false);
   private filled = false;
 
   constructor() {
     this.i18n.add(MESSAGES);
+    this.i18n.add(REVIEW_MESSAGES);
     this.i18n.add(ASF_ERR_MESSAGES);
     void this.facade.loadAdmin().catch((e) => this.toast.show(asfErrorText(e, this.i18n)));
     effect(() => {
@@ -72,6 +111,8 @@ export default class AftersalesSetupPage {
       this.filled = true;
       const a = { ...DEFAULT_AFTERSALES, ...(s.aftersales ?? {}) };
       this.warranty.set(a.warrantyDefaultMonths); this.interval.set(a.maintenanceIntervalMonths);
+      const r = { ...DEFAULT_REVIEW_SETTINGS, ...(s.reviews ?? {}) };
+      this.reviewsOn.set(r.enabled); this.delay.set(r.delayDays); this.linkValid.set(r.linkValidDays); this.google.set(r.googleReviewUrl ?? '');
     });
   }
   protected val(e: Event): string { return (e.target as HTMLInputElement).value; }
@@ -80,11 +121,14 @@ export default class AftersalesSetupPage {
     const bad: string[] = [];
     if (!Number.isInteger(this.warranty()) || this.warranty() < 0 || this.warranty() > WARRANTY_MAX_MONTHS) bad.push('warrantyDefaultMonths');
     if (!Number.isInteger(this.interval()) || this.interval() < 0 || this.interval() > MAINTENANCE_MAX_MONTHS) bad.push('maintenanceIntervalMonths');
+    const reviews = { enabled: this.reviewsOn(), delayDays: this.delay(), linkValidDays: this.linkValid(), googleReviewUrl: this.google().trim() || null };
+    bad.push(...reviewSettingsProblems(reviews));
     this.errors.set(bad);
     if (bad.length || !this.facade.byId('main') || this.saving()) return;
     this.saving.set(true);
     try {
       await this.facade.saveAftersales({ warrantyDefaultMonths: this.warranty(), maintenanceIntervalMonths: this.interval() });
+      await this.facade.saveReviews(reviews);
       this.toast.show(this.i18n.t('setup.updated'));
     } catch (e) {
       const rules = failedRulesOf(e);

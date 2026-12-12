@@ -9,10 +9,11 @@ import { TPipe } from '../../../shared/pipes/t.pipe';
 import { PROJECTS, SECTORS, SectorId } from '../site.data';
 import { Media } from '../ui/media';
 import { SiteIcon } from '../ui/site-icon';
+import { Testimonials } from '../ui/testimonials';
 
 @Component({
   selector: 'app-projects-page',
-  imports: [RouterLink, TPipe, Media, SiteIcon, Reveal, RevealGroup],
+  imports: [RouterLink, TPipe, Media, SiteIcon, Reveal, RevealGroup, Testimonials],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './projects.page.html',
   styleUrl: './projects.page.scss',

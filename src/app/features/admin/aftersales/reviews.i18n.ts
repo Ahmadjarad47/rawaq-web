@@ -1,0 +1,43 @@
+import { Messages } from '../../../core/i18n/i18n.service';
+
+/** Reviews (part 25): the reviews tab of the after-sales screen, the review dialog, the order line and the review settings. */
+export const REVIEW_MESSAGES: Messages = {
+  ar: {
+    'rv.tab': 'التقييمات', 'rv.serverOnly': 'التقييمات تحتاج الخادم، ولا تعمل بالنسخة التجريبية.',
+    'rv.kpi.avg': 'متوسط التقييم', 'rv.kpi.count': 'عدد التقييمات', 'rv.kpi.rate': 'نسبة الرد', 'rv.kpi.dist': 'توزيع النجوم', 'rv.kpi.none': '—', 'rv.kpi.byTeam': 'متوسط كل فريق',
+    'rv.status.all': 'الكل', 'rv.status.pending': 'بانتظار الإرسال', 'rv.status.requested': 'أُرسل الطلب', 'rv.status.submitted': 'بانتظار المراجعة', 'rv.status.approved': 'منشور', 'rv.status.hidden': 'مخفي',
+    'rv.filter.rating': 'النجوم', 'rv.filter.allRatings': 'كل النجوم', 'rv.filter.stars': '{n} نجوم', 'rv.filter.allTeams': 'كل الفرق', 'rv.f.team': 'الفريق', 'rv.search': 'بحث برقم الطلب أو العميل أو الاسم أو التعليق',
+    'rv.col.order': 'الطلب', 'rv.col.customer': 'العميل', 'rv.col.team': 'الفريق', 'rv.col.rating': 'التقييم', 'rv.col.comment': 'التعليق', 'rv.col.status': 'الحالة', 'rv.col.date': 'التاريخ',
+    'rv.empty': 'لا تقييمات', 'rv.noPhone': 'ما في هاتف', 'rv.noComment': 'بلا تعليق', 'rv.noConsent': 'لم يوافق على النشر', 'rv.consent': 'وافق على النشر',
+    'rv.heading': 'تقييم الطلب', 'rv.f.order': 'الطلب', 'rv.f.customer': 'العميل', 'rv.f.installed': 'تاريخ التركيب', 'rv.f.requested': 'أُرسل الطلب', 'rv.f.requests': 'عدد الرسائل', 'rv.f.expires': 'ينتهي الرابط',
+    'rv.f.submitted': 'تاريخ التقييم', 'rv.f.displayName': 'الاسم المعروض', 'rv.f.city': 'المدينة', 'rv.f.family': 'العائلة', 'rv.f.comment': 'تعليق الزبون', 'rv.f.consent': 'النشر بالموقع', 'rv.f.moderated': 'آخر مراجعة',
+    'rv.f.note': 'ملاحظة داخلية (لا تظهر للزبون)', 'rv.f.link': 'رابط التقييم الخاص', 'rv.copy': 'نسخ الرابط', 'rv.copied': 'تم نسخ الرابط',
+    'rv.noteHint': 'الإدارة لا تعدّل كلام الزبون ولا نجومه: النشر أو الإخفاء فقط.',
+    'rv.act.approve': 'نشر بالموقع', 'rv.act.hide': 'إخفاء', 'rv.act.request': 'إرسال طلب التقييم', 'rv.act.resend': 'إعادة إرسال الطلب', 'rv.act.hideConfirm': 'إخفاء هذا التقييم من الموقع؟',
+    'rv.toast.approved': 'نُشر التقييم بالموقع', 'rv.toast.hidden': 'أُخفي التقييم', 'rv.toast.requested': 'أُضيف طلب التقييم لطابور الرسائل (المرة {n})',
+    'rv.order.title': 'تقييم العميل', 'rv.order.none': 'لا تقييم لهذا الطلب بعد', 'rv.order.status': 'الحالة', 'rv.order.rating': 'التقييم', 'rv.order.send': 'إرسال طلب تقييم', 'rv.order.open': 'فتح التقييم',
+    'rvset.title': 'التقييمات', 'rvset.sub': 'طلب تقييم بعد التركيب ورابط تقييم Google', 'rvset.enabled': 'إرسال طلبات التقييم بعد التركيب',
+    'rvset.delay': 'التأخير بعد التركيب (يوم)', 'rvset.delayHint': 'تصل الرسالة بعد هذا العدد من الأيام (0 فور التركيب).', 'rvset.valid': 'صلاحية رابط التقييم (يوم)', 'rvset.validHint': 'من 7 إلى 180 يوماً من آخر رسالة.',
+    'rvset.google': 'رابط تقييم Google', 'rvset.googleHint': 'يظهر لكل عميل بعد إرسال تقييمه، بغض النظر عن نجومه (Google تمنع انتقاء من يُطلب منه التقييم). يبدأ بـ https://',
+    'rvset.err.delayDays': 'التأخير من 0 إلى 14 يوماً', 'rvset.err.linkValidDays': 'صلاحية الرابط من 7 إلى 180 يوماً', 'rvset.err.googleReviewUrl': 'رابط Google يبدأ بـ https:// وحتى 300 حرف',
+  },
+  en: {
+    'rv.tab': 'Reviews', 'rv.serverOnly': 'Reviews need the server and do not work in the demo build.',
+    'rv.kpi.avg': 'Average rating', 'rv.kpi.count': 'Reviews', 'rv.kpi.rate': 'Response rate', 'rv.kpi.dist': 'Stars', 'rv.kpi.none': '—', 'rv.kpi.byTeam': 'Average per team',
+    'rv.status.all': 'All', 'rv.status.pending': 'Not sent yet', 'rv.status.requested': 'Requested', 'rv.status.submitted': 'To review', 'rv.status.approved': 'Published', 'rv.status.hidden': 'Hidden',
+    'rv.filter.rating': 'Stars', 'rv.filter.allRatings': 'All stars', 'rv.filter.stars': '{n} stars', 'rv.filter.allTeams': 'All teams', 'rv.f.team': 'Team', 'rv.search': 'Search by order, customer, name or comment',
+    'rv.col.order': 'Order', 'rv.col.customer': 'Customer', 'rv.col.team': 'Team', 'rv.col.rating': 'Rating', 'rv.col.comment': 'Comment', 'rv.col.status': 'Status', 'rv.col.date': 'Date',
+    'rv.empty': 'No reviews', 'rv.noPhone': 'No phone', 'rv.noComment': 'No comment', 'rv.noConsent': 'Did not agree to publish', 'rv.consent': 'Agreed to publish',
+    'rv.heading': 'Order review', 'rv.f.order': 'Order', 'rv.f.customer': 'Customer', 'rv.f.installed': 'Installed on', 'rv.f.requested': 'Request sent', 'rv.f.requests': 'Messages sent', 'rv.f.expires': 'Link valid until',
+    'rv.f.submitted': 'Reviewed on', 'rv.f.displayName': 'Display name', 'rv.f.city': 'City', 'rv.f.family': 'Family', 'rv.f.comment': 'Customer comment', 'rv.f.consent': 'Publishing on the site', 'rv.f.moderated': 'Last moderated',
+    'rv.f.note': 'Internal note (the customer never sees it)', 'rv.f.link': 'Private review link', 'rv.copy': 'Copy link', 'rv.copied': 'Link copied',
+    'rv.noteHint': 'The office never edits what the customer wrote or the stars: it only publishes or hides.',
+    'rv.act.approve': 'Publish on the site', 'rv.act.hide': 'Hide', 'rv.act.request': 'Send the review request', 'rv.act.resend': 'Send the request again', 'rv.act.hideConfirm': 'Hide this review from the site?',
+    'rv.toast.approved': 'The review is published on the site', 'rv.toast.hidden': 'The review is hidden', 'rv.toast.requested': 'The review request was queued (message {n})',
+    'rv.order.title': 'Customer review', 'rv.order.none': 'No review for this order yet', 'rv.order.status': 'Status', 'rv.order.rating': 'Rating', 'rv.order.send': 'Send a review request', 'rv.order.open': 'Open the review',
+    'rvset.title': 'Reviews', 'rvset.sub': 'The review request after the installation and the Google review link', 'rvset.enabled': 'Send review requests after the installation',
+    'rvset.delay': 'Delay after the installation (days)', 'rvset.delayHint': 'The message goes after this many days (0 right after the installation).', 'rvset.valid': 'Review link validity (days)', 'rvset.validHint': '7 to 180 days from the last message.',
+    'rvset.google': 'Google review link', 'rvset.googleHint': 'Shown to every customer after the review is sent, whatever the stars (Google forbids picking who is asked). Starts with https://',
+    'rvset.err.delayDays': 'The delay is 0 to 14 days', 'rvset.err.linkValidDays': 'The link validity is 7 to 180 days', 'rvset.err.googleReviewUrl': 'The Google link starts with https:// and is up to 300 characters',
+  },
+};

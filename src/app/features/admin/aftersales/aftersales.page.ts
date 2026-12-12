@@ -8,14 +8,16 @@ import { permChecker } from '../../../core/auth/can';
 import { DoorUnit, DoorUnitRow, TICKET_STATUSES, TicketRow, TicketStatus } from '../../../domain/aftersales/aftersales';
 import { Alert, Empty, FDatePipe, MATERIAL_UI, PageHead, Pill, PillKind, TPipe } from '../../../shared/ui';
 import { MESSAGES } from './aftersales.i18n';
+import { REVIEW_MESSAGES } from './reviews.i18n';
+import { ReviewsTab } from './reviews-tab';
 import { AftersalesFacade } from './aftersales.facade';
 import { DoorModal } from './door-modal';
 import { TICKET_KIND, TicketModal } from './ticket-modal';
 
-/** `/admin/aftersales`: the service requests (status buttons with counters, a table, the ticket dialog; `?ticket={id}` opens one directly, from the notification) and the installed doors (search, warranty filter, the door dialog). */
+/** `/admin/aftersales` (`?tab=reviews&review={id}` opens the reviews tab and one review, from the low-rating notification): the service requests (status buttons with counters, a table, the ticket dialog; `?ticket={id}` opens one directly, from the notification) and the installed doors (search, warranty filter, the door dialog). */
 @Component({
   selector: 'app-aftersales-page',
-  imports: [Alert, DoorModal, Empty, FDatePipe, PageHead, Pill, TicketModal, TPipe, ...MATERIAL_UI],
+  imports: [Alert, DoorModal, Empty, FDatePipe, PageHead, Pill, ReviewsTab, TicketModal, TPipe, ...MATERIAL_UI],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './aftersales.page.html',
   styleUrl: './aftersales.page.scss',
@@ -45,15 +47,23 @@ export default class AftersalesPage {
   protected readonly openTicketId = signal<string | null>(null);
   protected readonly newTicket = signal<{ orderId: string; orderLabel: string; doorId: string } | null>(null);
   protected readonly openDoorId = signal<string | null>(null);
+  /** part 25: `?review={id}` opens that review in the reviews tab */
+  protected readonly reviewId = signal<string | null>(null);
   private readonly searchTickets = debounced((q: string) => { void this.tickets.setQuery({ q }); }, 300);
   private readonly searchDoors = debounced((q: string) => { void this.doors.setQuery({ q }); }, 300);
 
   constructor() {
     inject(I18n).add(MESSAGES);
+    inject(I18n).add(REVIEW_MESSAGES);
     inject(DestroyRef).onDestroy(() => { this.searchTickets.cancel(); this.searchDoors.cancel(); });
     void this.facade.openTickets();
     // ?ticket={id} (the link of the notification) opens that ticket, also when the page is already open
-    this.route.queryParamMap.pipe(takeUntilDestroyed()).subscribe((p) => { const id = p.get('ticket'); if (id) this.openTicketId.set(id); });
+    this.route.queryParamMap.pipe(takeUntilDestroyed()).subscribe((p) => {
+      const id = p.get('ticket'); if (id) this.openTicketId.set(id);
+      const review = p.get('review');
+      if (review || p.get('tab') === 'reviews') this.tab.set(2);
+      if (review) this.reviewId.set(review);
+    });
   }
 
   protected setTab(i: number): void { this.tab.set(i); if (i === 1) void this.facade.openDoors(); }
@@ -79,4 +89,9 @@ export default class AftersalesPage {
     if (this.route.snapshot.queryParamMap.has('ticket')) void this.router.navigate([], { relativeTo: this.route, queryParams: { ticket: null }, queryParamsHandling: 'merge', replaceUrl: true });
   }
   protected refresh(): void { void this.facade.refresh(); }
+  /** the review dialog closed: `?review=` goes, so the same link opens it again */
+  protected reviewClosed(): void {
+    this.reviewId.set(null);
+    if (this.route.snapshot.queryParamMap.has('review')) void this.router.navigate([], { relativeTo: this.route, queryParams: { review: null }, queryParamsHandling: 'merge', replaceUrl: true });
+  }
 }

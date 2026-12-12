@@ -10,6 +10,7 @@ import { AppSettings, LookupItem, LookupKind, applyLookups, applySettings, looku
 import { DEFAULT_MESSAGING, MessagingSettings } from '../../../domain/messaging/messaging';
 import { DEFAULT_MARGIN, MarginSettings } from '../../../domain/accounting/margin-watch';
 import { AftersalesSettings, DEFAULT_AFTERSALES } from '../../../domain/aftersales/aftersales';
+import { DEFAULT_REVIEW_SETTINGS, ReviewSettings } from '../../../domain/reviews/reviews';
 import { CompanyInfo } from '../../../domain/company/company';
 import { PlanningSettings } from '../../../domain/planning/planning-settings';
 import { SizeLimits, SizePreset } from '../../../domain/quotes/pricing';
@@ -160,6 +161,13 @@ export class SettingsFacade extends EntityStore<AppSettings> {
     const api = this.api;
     if (!api) { await this.save({ ...cur, aftersales: { ...DEFAULT_AFTERSALES, ...cur.aftersales, ...aftersales } }); return; }
     this.upsertLocal(await reloadOnStale(() => api.saveAftersales(cur, aftersales), () => this.refreshAdmin()));
+  }
+  async saveReviews(reviews: ReviewSettings): Promise<void> {
+    const cur = this.main();
+    if (!cur) return;
+    const api = this.api;
+    if (!api) { await this.save({ ...cur, reviews: { ...DEFAULT_REVIEW_SETTINGS, ...cur.reviews, ...reviews } }); return; }
+    this.upsertLocal(await reloadOnStale(() => api.saveReviews(cur, reviews), () => this.refreshAdmin()));
   }
   async savePlanning(planning: PlanningSettings): Promise<void> {
     const cur = this.main();

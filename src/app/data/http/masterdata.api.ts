@@ -5,6 +5,7 @@ import { MessagingSettings } from '../../domain/messaging/messaging';
 import { MarginSettings } from '../../domain/accounting/margin-watch';
 import { QuoteSettings } from '../../domain/quotes/followup';
 import { AftersalesSettings } from '../../domain/aftersales/aftersales';
+import { ReviewSettings } from '../../domain/reviews/reviews';
 import { CompanyInfo } from '../../domain/company/company';
 import { PlanningSettings } from '../../domain/planning/planning-settings';
 import { SizeLimits, SizePreset } from '../../domain/quotes/pricing';
@@ -101,6 +102,8 @@ export class MasterDataApi {
   saveMargin(cur: AppSettings, m: MarginSettings): Promise<AppSettings> { return this.section('margin', m, cur); }
   /** part 19: `PUT /settings/aftersales` + If-Match (400 `Settings.AftersalesInvalid` with failedRules) */
   saveAftersales(cur: AppSettings, a: AftersalesSettings): Promise<AppSettings> { return this.section('aftersales', a, cur); }
+  /** part 25: `PUT /settings/reviews` + If-Match (400 `Settings.ReviewsInvalid` with failedRules delayDays / linkValidDays / googleReviewUrl) */
+  saveReviews(cur: AppSettings, r: ReviewSettings): Promise<AppSettings> { return this.section('reviews', { enabled: r.enabled, delayDays: r.delayDays, linkValidDays: r.linkValidDays, googleReviewUrl: r.googleReviewUrl?.trim() || null }, cur); }
   saveProduction(cur: AppSettings, p: { workingDays: number[]; hoursPerDay: number }): Promise<AppSettings> { return this.section('production', p, cur); }
   /** part 22: `PUT /settings/quotes` + If-Match (400 `Settings.QuotesInvalid` with failedRules `quoteValidDays`, `quoteFollowupDays`, `quoteExpiringDays`, `quoteReminderMax`); the body names are the API's, the document keeps the short ones */
   saveQuotes(cur: AppSettings, q: QuoteSettings): Promise<AppSettings> {

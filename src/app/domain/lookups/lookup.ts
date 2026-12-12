@@ -14,6 +14,7 @@ import { MarginSettings } from '../accounting/margin-watch';
 import type { MessagingSettings } from '../messaging/messaging';
 import type { QuoteSettings } from '../quotes/followup';
 import type { AftersalesSettings } from '../aftersales/aftersales';
+import type { ReviewSettings } from '../reviews/reviews';
 import { PlanningSettings } from '../planning/planning-settings';
 
 export const LOOKUP_KINDS = [
@@ -71,6 +72,8 @@ export interface AppSettings {
   quotes?: QuoteSettings;
   /** part 19: default warranty months and the maintenance reminder interval (setup.edit) */
   aftersales?: AftersalesSettings;
+  /** part 25: whether review requests go out, the delay, the link validity and the Google review link (setup.edit) */
+  reviews?: ReviewSettings;
   /** HTTP only: server version (ETag) of the settings document */
   version?: string;
 }
