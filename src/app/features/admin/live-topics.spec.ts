@@ -11,6 +11,7 @@ import { MarginWatchFacade } from './accounting/margin-watch.facade';
 import { CustomersFacade } from './customers/customers.facade';
 import { DashboardRefresh } from './dashboard/dashboard-refresh';
 import { DeliveryFacade } from './delivery/delivery.facade';
+import { TeamPerformanceFacade } from './delivery/team-performance.facade';
 import { buildLiveHandlers } from './live-topics';
 import { OrdersFacade } from './orders/orders.facade';
 import { ProductionFacade } from './production/production.facade';
@@ -32,6 +33,7 @@ const setup = (loaded: Record<string, boolean>) => {
   const messages = mk('messages');
   const templates = mk('templates');
   const margin = mk('margin');
+  const teamPerformance = { refreshIfOpen: vi.fn(async () => undefined) };
   const notifications = { receive: vi.fn((frames: Array<{ id: string }>) => frames.map((f) => ({ id: f.id, title: { ar: 'ع' + f.id, en: 'E' + f.id } }))), loadList: vi.fn(async () => undefined) };
   const activity = { prependLive: vi.fn(), loaded: () => true, refresh: vi.fn() };
   const toast = { show: vi.fn() };
@@ -39,11 +41,11 @@ const setup = (loaded: Record<string, boolean>) => {
   const crm = { activity: vi.fn(async (id: string) => ({ id, at: 0, kind: 'k', text: 't' })) };
   const map = new Map<unknown, unknown>([
     [OrdersFacade, orders], [StockFacade, stock], [ProductionFacade, production], [QualityFacade, quality], [DeliveryFacade, delivery],
-    [DashboardRefresh, dash], [CostFacade, mk('cost')], [CustomersFacade, mk('customers')], [QuotesFacade, quotes], [ActivityFacade, activity], [MessagesFacade, messages], [TemplatesFacade, templates], [MarginWatchFacade, margin], [NotificationsFacade, notifications], [Toast, toast], [QuotesApi, quotesApi], [CrmApi, crm],
+    [DashboardRefresh, dash], [CostFacade, mk('cost')], [CustomersFacade, mk('customers')], [QuotesFacade, quotes], [ActivityFacade, activity], [MessagesFacade, messages], [TemplatesFacade, templates], [MarginWatchFacade, margin], [TeamPerformanceFacade, teamPerformance], [NotificationsFacade, notifications], [Toast, toast], [QuotesApi, quotesApi], [CrmApi, crm],
     [I18n, { t: (k: string, p?: Record<string, string>) => k + ':' + p?.['no'], pick: (ar: string) => ar }],
   ]);
   const injector = { get: (t: unknown) => { if (!map.has(t)) throw new Error('unmapped ' + String((t as { name: string }).name)); return map.get(t); } } as unknown as Injector;
-  return { margin, messages, templates, notifications, h: buildLiveHandlers(injector), orders, stock, production, quality, delivery, dash, quotes, activity, toast, quotesApi, crm };
+  return { margin, teamPerformance, messages, templates, notifications, h: buildLiveHandlers(injector), orders, stock, production, quality, delivery, dash, quotes, activity, toast, quotesApi, crm };
 };
 const ev = (topic: string, id: string, action: 'created' | 'updated' | 'deleted' = 'updated') => ({ topic, id, action });
 
@@ -54,6 +56,14 @@ describe('live topic -> facade mapping', () => {
     await s.h.topics['stock-moves']([ev('stock-moves', '2')]);
     expect(s.stock.refresh).toHaveBeenCalledTimes(2);
     expect(s.orders.refresh).not.toHaveBeenCalled();
+  });
+
+  it('jobs and teams (part 24) re-read the team performance report once its tab was opened', async () => {
+    const s = setup({});
+    await s.h.topics['jobs']([ev('jobs', '1')]);
+    await s.h.topics['teams']([ev('teams', '2')]);
+    expect(s.teamPerformance.refreshIfOpen).toHaveBeenCalledTimes(2);
+    expect(s.delivery.refreshLoaded).toHaveBeenCalledTimes(2);
   });
 
   it('cost-changes (part 23) re-reads the margin watch only when a screen loaded it', async () => {

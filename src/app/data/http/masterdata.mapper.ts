@@ -4,6 +4,7 @@ import { AccessoryKind, SizeLimits, SizePreset } from '../../domain/quotes/prici
 import { ContactInfo, SiteProject } from '../../domain/site/site-content';
 import { DEFAULT_MESSAGING, MessagingSettings } from '../../domain/messaging/messaging';
 import { DEFAULT_MARGIN, MarginSettings } from '../../domain/accounting/margin-watch';
+import { CommissionSettings, DEFAULT_COMMISSION } from '../../domain/delivery/team-performance';
 import { DEFAULT_QUOTE_SETTINGS, QuoteSettings } from '../../domain/quotes/followup';
 import { AftersalesSettings, DEFAULT_AFTERSALES } from '../../domain/aftersales/aftersales';
 import { CompanyInfo, DEFAULT_COMPANY, normalizeCompany } from '../../domain/company/company';
@@ -40,7 +41,7 @@ export type PlanningDto = { [K in keyof PlanningSettings]?: number | string | nu
 /** part 13: the company section (`PUT /settings/company`); optional/nullable text fields may arrive as null */
 export type CompanyDto = { [K in keyof CompanyInfo]?: string | null };
 export interface SettingsDto {
-  sizes: SizeLimits; presets: SizePreset[]; contact: ContactInfo; production: ProductionDto; planning?: PlanningDto | null; company?: CompanyDto | null; messaging?: Partial<MessagingSettings> | null; margin?: Partial<MarginSettings> | null; quotes?: Partial<QuoteSettings> | null; aftersales?: Partial<AftersalesSettings> | null; version?: number | string;
+  sizes: SizeLimits; presets: SizePreset[]; contact: ContactInfo; production: ProductionDto; planning?: PlanningDto | null; company?: CompanyDto | null; messaging?: Partial<MessagingSettings> | null; margin?: Partial<MarginSettings> | null; commission?: Partial<Record<keyof CommissionSettings, number | string>> | null; quotes?: Partial<QuoteSettings> | null; aftersales?: Partial<AftersalesSettings> | null; version?: number | string;
 }
 export interface PublicProjectDto {
   id: string; sector: string; ar: string; en: string; cityAr: string; cityEn: string; doors: number; year: number; family: string; color: string;
@@ -151,6 +152,7 @@ export const settingsFromDto = (d: SettingsDto): AppSettings => ({
   ...(d.company ? { company: companyFromDto(d.company) } : {}),
   ...(d.messaging ? { messaging: { ...DEFAULT_MESSAGING, ...d.messaging } } : {}),
   ...(d.margin ? { margin: { ...DEFAULT_MARGIN, ...d.margin } } : {}),
+  ...(d.commission ? { commission: { deliveryPerJob: Number(d.commission.deliveryPerJob ?? DEFAULT_COMMISSION.deliveryPerJob), installationPerJob: Number(d.commission.installationPerJob ?? DEFAULT_COMMISSION.installationPerJob) } } : {}),
   ...(d.quotes ? { quotes: { ...DEFAULT_QUOTE_SETTINGS, ...d.quotes } } : {}),
   ...(d.aftersales ? { aftersales: { ...DEFAULT_AFTERSALES, ...d.aftersales } } : {}),
   ...(d.version !== undefined ? { version: String(d.version) } : {}),

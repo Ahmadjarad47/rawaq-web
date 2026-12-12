@@ -87,7 +87,7 @@ export const inspectionToBody = (i: Inspection): unknown => ({
 export interface TeamDto { id: string; name: string; nameEn?: string | null; kind: TeamKind; members: string[]; active: boolean; version: number | string }
 export interface JobDto {
   id: string; orderId: string; orderNo: string; customerName: string; kind: JobKind; teamId: string; date: string; window: JobWindow; status: string;
-  address: string; notes?: string | null; completedAt?: string | null; version: number | string;
+  address: string; notes?: string | null; completedAt?: string | null; firstJobDate?: string | null; rescheduleCount?: number; failCount?: number; version: number | string;
 }
 export interface JobStatusDto { job: JobDto; order?: OrderStateDto | null }
 export interface JobStatusResult { job: Job; order: OrderState | null }
@@ -115,6 +115,10 @@ export function jobFromDto(d: JobDto, etag?: string | null): Job {
   };
   if (d.notes) j.notes = d.notes;
   if (d.completedAt) j.completedAt = d.completedAt;
+  // part 24: the first day the job was put on and how many times it was moved or failed
+  if (d.firstJobDate) j.firstJobDate = dateOf(d.firstJobDate);
+  if (d.rescheduleCount) j.rescheduleCount = d.rescheduleCount;
+  if (d.failCount) j.failCount = d.failCount;
   const v = ver(etag, d.version);
   if (v !== undefined) j.version = v;
   return j;

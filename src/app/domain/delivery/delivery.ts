@@ -12,6 +12,8 @@ export interface Job {
   status: JobStatus; address: string; notes?: string;
   /** http: the order's human number + customer (server rows), the completion time and the ETag (If-Match) */
   orderNo?: string; customerName?: string; completedAt?: string; version?: string;
+  /** part 24 (http): the first day the job was put on (never changes) and how many times it was moved to another day or turned to failed (absent = 0) */
+  firstJobDate?: IsoDate; rescheduleCount?: number; failCount?: number;
 }
 /** an order waiting for its delivery/installation job (server `ready-to-schedule` row, or built from the orders in mock mode) */
 export interface ToScheduleRow { orderId: string; orderNo: string; customerName: string; site: string; dueDate: IsoDate; kind: JobKind; }
