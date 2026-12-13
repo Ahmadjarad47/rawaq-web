@@ -1,6 +1,12 @@
 import { isPlatformServer } from '@angular/common';
 import { Injectable, PLATFORM_ID, PendingTasks, TransferState, inject, makeStateKey } from '@angular/core';
 import { AppSettings, LookupItem, LookupKind, seedLookups, seedProjects, seedSettings } from '../../domain/lookups/lookup';
+import { MessagingSettings } from '../../domain/messaging/messaging';
+import { MarginSettings } from '../../domain/accounting/margin-watch';
+import { CommissionSettings } from '../../domain/delivery/team-performance';
+import { QuoteSettings } from '../../domain/quotes/followup';
+import { AftersalesSettings } from '../../domain/aftersales/aftersales';
+import { ReviewSettings } from '../../domain/reviews/reviews';
 import { CompanyInfo } from '../../domain/company/company';
 import { PlanningSettings } from '../../domain/planning/planning-settings';
 import { SizeLimits, SizePreset } from '../../domain/quotes/pricing';
@@ -84,14 +90,30 @@ export class MasterDataApi {
   private async section(path: string, body: unknown, cur: AppSettings): Promise<AppSettings> {
     const r = await this.api.request<SettingsDto>('PUT', `/settings/${path}`, { body, ifMatch: cur.version });
     // the response is the document; a 204 would need a re-read
-    return r.body && typeof r.body === 'object' && 'sizes' in r.body ? settingsFromDto({ ...r.body, version: r.body.version ?? r.etag ?? undefined }) : this.settings();
+    const next = r.body && typeof r.body === 'object' && 'sizes' in r.body ? settingsFromDto({ ...r.body, version: r.body.version ?? r.etag ?? undefined }) : await this.settings();
+    // part 24: only GET /settings and PUT /settings/commission answer the commission rates; another section keeps the ones we hold
+    return next.commission || !cur.commission ? next : { ...next, commission: cur.commission };
   }
   saveSizes(cur: AppSettings, sizes: SizeLimits, presets: SizePreset[]): Promise<AppSettings> { return this.section('sizes', { sizes, presets }, cur); }
   saveContact(cur: AppSettings, contact: ContactInfo): Promise<AppSettings> { return this.section('contact', contact, cur); }
   savePlanning(cur: AppSettings, p: PlanningSettings): Promise<AppSettings> { return this.section('planning', planningToBody(p), cur); }
   /** part 13: `PUT /settings/company` + If-Match; answers the settings document (with `company`) */
   saveCompany(cur: AppSettings, c: CompanyInfo): Promise<AppSettings> { return this.section('company', companyToBody(c), cur); }
+  /** part 18: `PUT /settings/messaging` + If-Match; answers the settings document (400 `Settings.MessagingInvalid` with failedRules) */
+  saveMessaging(cur: AppSettings, m: Pick<MessagingSettings, 'dailyTasksHour' | 'digestEnabled' | 'digestEmail' | 'customerMessageLang'>): Promise<AppSettings> { return this.section('messaging', m, cur); }
+  /** part 23: `PUT /settings/margin` + If-Match (accounting.edit); answers the settings document (400 `Settings.MarginInvalid` with failedRules min / lookback) */
+  saveMargin(cur: AppSettings, m: MarginSettings): Promise<AppSettings> { return this.section('margin', m, cur); }
+  /** part 24: `PUT /settings/commission` + If-Match (accounting.edit); answers the settings document with the rates (400 `Settings.CommissionInvalid` with failedRules delivery / installation) */
+  saveCommission(cur: AppSettings, c: CommissionSettings): Promise<AppSettings> { return this.section('commission', c, cur); }
+  /** part 19: `PUT /settings/aftersales` + If-Match (400 `Settings.AftersalesInvalid` with failedRules) */
+  saveAftersales(cur: AppSettings, a: AftersalesSettings): Promise<AppSettings> { return this.section('aftersales', a, cur); }
+  /** part 25: `PUT /settings/reviews` + If-Match (400 `Settings.ReviewsInvalid` with failedRules delayDays / linkValidDays / googleReviewUrl) */
+  saveReviews(cur: AppSettings, r: ReviewSettings): Promise<AppSettings> { return this.section('reviews', { enabled: r.enabled, delayDays: r.delayDays, linkValidDays: r.linkValidDays, googleReviewUrl: r.googleReviewUrl?.trim() || null }, cur); }
   saveProduction(cur: AppSettings, p: { workingDays: number[]; hoursPerDay: number }): Promise<AppSettings> { return this.section('production', p, cur); }
+  /** part 22: `PUT /settings/quotes` + If-Match (400 `Settings.QuotesInvalid` with failedRules `quoteValidDays`, `quoteFollowupDays`, `quoteExpiringDays`, `quoteReminderMax`); the body names are the API's, the document keeps the short ones */
+  saveQuotes(cur: AppSettings, q: QuoteSettings): Promise<AppSettings> {
+    return this.section('quotes', { quoteValidDays: q.validDays, quoteFollowupDays: q.followupDays, quoteExpiringDays: q.expiringDays, quoteReminderMax: q.reminderMax }, cur);
+  }
 
   /* ---- site projects ---- */
   async projects(): Promise<SiteProject[]> { return (await this.api.get<SiteProjectDto[]>('/site-projects')).map(siteProjectFromDto); }

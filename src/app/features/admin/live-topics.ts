@@ -14,17 +14,26 @@ import { ProductsFacade } from './catalog/products.facade';
 import { ContactsFacade } from './contacts/contacts.facade';
 import { CustomersFacade } from './customers/customers.facade';
 import { DeliveryFacade } from './delivery/delivery.facade';
+import { MessagesFacade, TemplatesFacade } from './messages/messages.facade';
+import { MarginWatchFacade } from './accounting/margin-watch.facade';
+import { TeamPerformanceFacade } from './delivery/team-performance.facade';
+import { NotificationsFacade } from './shell/notifications.facade';
 import { OrdersFacade } from './orders/orders.facade';
 import { ProductionFacade } from './production/production.facade';
+import { ProjectsFacade } from './projects/projects.facade';
 import { PurchasingFacade } from './purchasing/purchasing.facade';
 import { QualityFacade } from './quality/quality.facade';
 import { LookupsFacade, SettingsFacade, SiteProjectsFacade, refreshMasterData } from './setup/setup.facade';
 import { StockFacade } from './stock/stock.facade';
+import { SurveysFacade } from './surveys/surveys.facade';
+import { AftersalesFacade } from './aftersales/aftersales.facade';
+import { ReviewsFacade } from './aftersales/reviews.facade';
 import { UsersFacade } from './users/users.facade';
 import { VouchersFacade } from './vouchers/vouchers.facade';
 
 type Loadable = { loaded(): boolean; refresh(): Promise<void> };
 const MAX_QUOTE_TOASTS = 3;
+const MAX_NOTIFICATION_TOASTS = 3;
 
 /**
  * topic (docs/modules/README.md section 2.3) -> what to re-read. Only facades that a screen already loaded are refreshed (nothing is fetched for a
@@ -74,8 +83,9 @@ export function buildLiveHandlers(injector: Injector): LiveHandlers {
     if (!created.length) return;
     const api = get(QuotesApi), toast = get(Toast), i18n = get(I18n);
     for (const e of created) {
-      const no = f.byId(e.id)?.no ?? (await api.detail(e.id).then((q) => q.no, () => ''));
-      if (no) toast.show(i18n.t('live.quote.new', { no }), 6000);
+      // a quote made from a site survey starts contacted (the customer is already in touch): no "new quote" toast (spec 21 R14)
+      const q = f.byId(e.id) ?? (await api.detail(e.id).catch(() => undefined));
+      if (q?.no && q.source !== 'survey') toast.show(i18n.t('live.quote.new', { no: q.no }), 6000);
     }
   };
 
@@ -91,6 +101,7 @@ export function buildLiveHandlers(injector: Injector): LiveHandlers {
       'cost-profiles': withDashboard(of(CostFacade)),
       boms: of(BomFacade),
       customers: of(CustomersFacade),
+      projects: of(ProjectsFacade),
       contacts: of(ContactsFacade),
       quotes: async (events) => { await quotes(events); await dashboard(); },
       orders: ordersAndDerived,
@@ -103,14 +114,28 @@ export function buildLiveHandlers(injector: Injector): LiveHandlers {
         await of(QualityFacade, (f) => f.refreshQueue(), (f) => f.refreshReport())();
         await dashboard();
       },
-      teams: () => get(DeliveryFacade).refreshLoaded(),
-      jobs: async () => { await get(DeliveryFacade).refreshLoaded(); await dashboard(); }, // refreshLoaded re-reads the KPIs too
+      teams: async () => { await get(DeliveryFacade).refreshLoaded(); await get(TeamPerformanceFacade).refreshIfOpen(); },
+      messages: of(MessagesFacade),
+      'message-templates': of(TemplatesFacade),
+      jobs: async () => { await get(DeliveryFacade).refreshLoaded(); await get(TeamPerformanceFacade).refreshIfOpen(); await dashboard(); }, // refreshLoaded re-reads the KPIs too; the team performance tab re-reads once it was opened
+      surveys: of(SurveysFacade),
+      // part 23: a material price changed (its cost history got a row): the margin watch summary and list are re-read
+      'cost-changes': of(MarginWatchFacade),
+      'door-units': of(AftersalesFacade),
+      'service-tickets': of(AftersalesFacade),
+      // part 25: a review was prepared, answered or moderated: the reviews tab re-reads its list and its summary (when it was opened)
+      reviews: of(ReviewsFacade),
     },
     activity: async (events) => {
       const crm = get(CrmApi), facade = get(ActivityFacade);
       for (const e of [...events].reverse()) { // oldest first, so the newest ends on top
         try { facade.prependLive(await crm.activity(e.id)); } catch { /* gone or not visible: the next load picks it up */ }
       }
+    },
+    notification: (events) => {
+      const fresh = get(NotificationsFacade).receive(events);
+      const toast = get(Toast), i18n = get(I18n);
+      for (const n of fresh.slice(0, MAX_NOTIFICATION_TOASTS)) toast.show(i18n.pick(n.title.ar, n.title.en), 5000);
     },
     reset: async () => {
       const f: Loadable[] = [get(CustomersFacade), get(ContactsFacade), get(ProductsFacade), get(CostFacade), get(BomFacade), get(StockFacade),
@@ -121,6 +146,8 @@ export function buildLiveHandlers(injector: Injector): LiveHandlers {
         get(UsersFacade).reload().catch(() => undefined),
         quotes([]).catch(() => undefined),
         get(DeliveryFacade).refreshLoaded().catch(() => undefined),
+        get(NotificationsFacade).loadList().catch(() => undefined),
+        loaded(get(MessagesFacade)).catch(() => undefined),
         ordersAndDerived().catch(() => undefined),
         get(QualityFacade).refreshReport().catch(() => undefined),
       ]);

@@ -1,0 +1,31 @@
+:host { display: block; }
+.container.narrow { max-inline-size: 36rem; }
+.center { text-align: center; }
+.co { margin: .4rem 0 0; color: var(--mut); }
+.msg { padding: 1.4rem; display: grid; gap: .8rem; justify-items: start; }
+.msg h2 { margin: 0; font-size: 1.25rem; }
+.form { padding: 1.4rem 1.2rem; display: grid; gap: 1rem; }
+.q { margin: 0; text-align: center; font-size: clamp(1.4rem, 5vw, 1.9rem); }
+.stars { display: flex; justify-content: center; gap: .3rem; direction: ltr; }
+.star { min-inline-size: 48px; min-block-size: 56px; font-size: clamp(2.2rem, 11vw, 3rem); line-height: 1; background: transparent; border: 0; cursor: pointer; color: var(--line); padding: 0 .1rem; transition: transform .12s ease, color .12s ease; }
+.star.on { color: var(--brass); }
+.star:hover { transform: scale(1.08); }
+.star:focus-visible { outline: 2px solid var(--brass); outline-offset: 2px; border-radius: 6px; }
+.word { margin: 0; font-weight: 600; color: var(--brass); }
+.field { font-size: .85rem; color: var(--mut); display: grid; gap: .2rem; }
+:host input:not(.hp):not([type='checkbox']), :host textarea { background: transparent; border: 0; border-block-end: 1px solid var(--line); border-radius: 0; padding: .6rem 0; color: var(--ink); font-size: 1.05rem; }
+:host input:focus, :host textarea:focus { outline: 0; border-color: var(--brass); box-shadow: 0 1px 0 var(--brass); }
+textarea { min-block-size: 100px; resize: vertical; }
+.consent { display: flex; gap: .7rem; align-items: flex-start; font-size: .95rem; cursor: pointer; }
+.consent input { inline-size: 1.4rem; block-size: 1.4rem; flex: none; accent-color: var(--brass); margin-block-start: .1rem; }
+.err { color: var(--bad); font-weight: 500; }
+[aria-invalid='true'] { border-color: var(--bad); }
+.hp { position: absolute; inset-inline-start: -9999px; inline-size: 1px; block-size: 1px; opacity: 0; pointer-events: none; }
+.form .btn[type='submit'] { justify-self: stretch; justify-content: center; min-block-size: 52px; }
+.thanks { padding: 1.8rem 1.2rem; display: grid; gap: .8rem; justify-items: center; text-align: center; }
+.thanks h2 { margin: 0; font-size: 1.5rem; }
+.thanks p { margin: 0; }
+.thanks .badge { inline-size: 56px; block-size: 56px; border-radius: 50%; display: grid; place-items: center; background: var(--ok); color: #fff; }
+.google { min-block-size: 52px; display: inline-flex; align-items: center; justify-content: center; inline-size: 100%; max-inline-size: 22rem; }
+.small { font-size: .85rem; }
+@media (prefers-reduced-motion: reduce) { .star { transition: none; } }

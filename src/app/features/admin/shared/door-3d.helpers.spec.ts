@@ -1,5 +1,5 @@
 import { Order } from '../../../domain/orders/order';
-import { Product } from '../../../domain/catalog/product';
+import { DEFAULT_DOOR_COLORS, DOOR_COLORS, Product } from '../../../domain/catalog/product';
 import { DOOR_LIMITS } from '../../../shared/three/door-spec';
 import { colorChoices, draftClamped, draftSpec, mainItem, nextDelivery, nextDeliveryOrders, orderItemSpec, productSpec } from './door-3d.helpers';
 
@@ -13,6 +13,8 @@ const O = (id: string, o: Partial<Order> = {}): Order => ({
 });
 
 describe('door-3d helpers', () => {
+  // DOOR_COLORS is a module-wide registry other specs republish: start every case from the built-in colours
+  beforeEach(() => { DOOR_COLORS.splice(0, DOOR_COLORS.length, ...DEFAULT_DOOR_COLORS); });
   it('colorChoices keeps order, drops unknown and duplicate ids', () => {
     expect(colorChoices(['oak', 'nope', 'white', 'oak']).map((c) => c.id)).toEqual(['oak', 'white']);
     expect(colorChoices(['black'])[0].hex).toMatch(/^#/);

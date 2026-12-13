@@ -1,0 +1,80 @@
+<section class="page-head night glow">
+  <div class="container">
+    <span class="eyebrow">{{ 'rvp.eyebrow' | t }}</span>
+    <h1>{{ 'rvp.title' | t }}</h1>
+    @if (company()) { <p class="co">{{ company() }}</p> }
+  </div>
+</section>
+
+<section class="sec linen">
+  <div class="container narrow">
+    @switch (state()) {
+      @case ('loading') { <p class="muted center" role="status">{{ 'rvp.loading' | t }}</p> }
+      @case ('notfound') {
+        <div class="card-s msg" role="alert">
+          <h2>{{ 'rvp.notFound' | t }}</h2>
+          <p class="muted">{{ 'rvp.notFoundText' | t }}</p>
+        </div>
+      }
+      @case ('error') {
+        <div class="card-s msg" role="alert">
+          <p>{{ 'rvp.error' | t }}</p>
+          <button class="btn brass" type="button" (click)="load()">{{ 'rvp.retry' | t }}</button>
+        </div>
+      }
+      @case ('ok') {
+        @if (page(); as p) {
+          @if (thanks(); as t) {
+            <article class="card-s thanks" role="status">
+              <span class="badge"><app-sicon name="check" [size]="28" /></span>
+              <h2>{{ 'rvp.thanks' | t }}</h2>
+              <p>{{ 'rvp.thanksText' | t }}</p>
+              @if (low()) { <p class="alert ok">{{ 'rvp.low' | t }}</p> }
+              <!-- the same button for every rating: no condition on the stars or the words (Google forbids review gating) -->
+              @if (t.google) {
+                <a class="btn brass lg google" [href]="t.google" target="_blank" rel="noopener noreferrer">{{ 'rvp.google' | t }}</a>
+                <p class="muted small">{{ 'rvp.googleHint' | t }}</p>
+              }
+            </article>
+          } @else if (p.state === 'expired') {
+            <div class="card-s msg" role="alert">
+              <h2>{{ 'rvp.expired' | t }}</h2>
+              <p class="muted">{{ 'rvp.expiredText' | t }}</p>
+              <a class="btn" [href]="tel()"><app-sicon name="phone" /> {{ 'rvp.call' | t }} <b dir="ltr">{{ phone }}</b></a>
+            </div>
+          } @else {
+            <form class="card-s form" (submit)="send($event)" novalidate>
+              <h2 class="q">{{ 'rvp.question' | t }}</h2>
+              <p class="muted center">{{ 'rvp.sub' | t: { n: p.doorCount } }}</p>
+              <div class="stars" role="radiogroup" [attr.aria-label]="'rvp.rate' | t">
+                @for (n of stars; track n) {
+                  <button type="button" class="star" role="radio" [class.on]="n <= rating()" [attr.aria-checked]="n === rating()" [attr.aria-label]="('rvp.star' | t: { n }) + ' — ' + ('rvp.' + n | t)" (click)="pick(n)">★</button>
+                }
+              </div>
+              @if (rating()) { <p class="word center" aria-live="polite">{{ 'rvp.' + rating() | t }}</p> }
+              @if (err('rating')) { <small class="err center">{{ err('rating') | t }}</small> }
+
+              @if (rating()) {
+                <label class="field">{{ 'rvp.comment' | t }}
+                  <textarea rows="4" [attr.maxlength]="commentMax" [value]="comment()" (input)="on(comment, $event)" [attr.aria-invalid]="err('comment') ? 'true' : null"></textarea>
+                  @if (err('comment')) { <small class="err">{{ err('comment') | t }}</small> }
+                </label>
+                <label class="field">{{ 'rvp.name' | t }}
+                  <input type="text" autocomplete="given-name" [attr.maxlength]="nameMax" [value]="name()" (input)="on(name, $event)" [attr.aria-invalid]="err('displayName') ? 'true' : null" />
+                  <small class="muted">{{ 'rvp.nameHint' | t }}</small>
+                  @if (err('displayName')) { <small class="err">{{ err('displayName') | t }}</small> }
+                </label>
+                <!-- never ticked for the customer: the consent is theirs to give -->
+                <label class="consent"><input type="checkbox" [checked]="consent()" (change)="consent.set(!consent())" /> <span>{{ 'rvp.consent' | t }}</span></label>
+              }
+              @if (failMsg()) { <p class="alert bad" role="alert">{{ failMsg() }}</p> }
+              <!-- the bot trap: a human never sees it, the API drops a review that fills it -->
+              <input class="hp" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" />
+              <button class="btn brass lg" type="submit" [disabled]="sending()">{{ 'rvp.send' | t }}</button>
+            </form>
+          }
+        }
+      }
+    }
+  </div>
+</section>

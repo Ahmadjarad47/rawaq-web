@@ -1,5 +1,6 @@
 import { FamilyId as DoorFamily, DoorType } from '../../domain/catalog/product';
-import { Quote, QuoteLine, QuoteStatus } from '../../domain/quotes/quote';
+import { Quote, QuoteLine, QuoteMessage, QuoteStatus } from '../../domain/quotes/quote';
+import { WinLoss, winRatePct } from '../../domain/quotes/followup';
 import { dateOf } from './crm.mapper';
 
 /** wire shapes of the quotes module (docs/modules/05-quotes.md); camelCase JSON (the quote statuses and sources are single words) */
@@ -9,18 +10,23 @@ export interface QuoteLineDto {
   qty: number; unitPrice: number; accessories: QuoteAccessoryDto[]; lineTotal: number;
 }
 export interface QuoteListDto {
-  id: string; no: string; customerName: string; phone: string; city?: string | null; source: 'configurator' | 'contact'; doorCount: number; total: number;
+  id: string; no: string; customerName: string; phone: string; city?: string | null; source: 'configurator' | 'contact' | 'survey'; survey?: { id: string; no: string } | null; doorCount: number; total: number;
   eta?: string | null; status: QuoteStatus; createdAt: string; orderId?: string | null; version: number | string;
+  /** part 22 */
+  validUntil?: string | null; followUpAt?: string | null; lastContactAt?: string | null; expired?: boolean; lostReason?: string | null; remindersSent?: number;
 }
 export interface QuoteDto extends Omit<QuoteListDto, 'doorCount'> {
   email?: string | null; notes?: string | null; doorCount?: number; order?: { id: string; no: string } | null; lines: QuoteLineDto[];
+  /** part 22 */
+  lostNote?: string | null; messages?: QuoteMessage[];
 }
 export interface PublicQuoteDto {
   id: string; no: string; status: QuoteStatus; source: 'configurator' | 'contact'; total: number; eta?: string | null; createdAt: string; lines: QuoteLineDto[];
 }
-export interface QuoteCountsDto { all: number; new: number; contacted: number; converted: number; lost: number; openValue: number }
+/** part 22 adds the follow-up counters (open quotes): follow-up due, ending within the settings window, past their validity */
+export interface QuoteCountsDto { all: number; new: number; contacted: number; converted: number; lost: number; openValue: number; followUpDue?: number; expiring?: number; expired?: number }
 /** POST /quotes/{id}/convert (200 + the quote's new ETag): the order the quote became, the customer it was matched with (or created by phone) and the quote's new version */
-export interface ConvertDto { quoteId: string; quoteNo: string; orderId: string; orderNo: string; customerId: string; customerCreated: boolean; quoteVersion: number | string }
+export interface ConvertDto { quoteId: string; quoteNo: string; orderId: string; orderNo: string; customerId: string; customerCreated: boolean; wasExpired?: boolean; quoteVersion: number | string }
 
 export function quoteLineFromDto(d: QuoteLineDto): QuoteLine {
   return {
@@ -42,6 +48,15 @@ export function quoteFromDto(d: QuoteListDto | QuoteDto): Quote {
   if (full.notes) q.notes = full.notes;
   if (d.eta) q.eta = d.eta;
   if (d.orderId) q.orderId = d.orderId;
+  if (d.survey) q.survey = d.survey;
+  if (d.validUntil) q.validUntil = d.validUntil;
+  if (d.followUpAt) q.followUpAt = d.followUpAt;
+  if (d.lastContactAt) q.lastContactAt = d.lastContactAt;
+  if (d.expired !== undefined) q.expired = d.expired;
+  if (d.lostReason) q.lostReason = d.lostReason;
+  if (d.remindersSent !== undefined) q.remindersSent = d.remindersSent;
+  if (full.lostNote) q.lostNote = full.lostNote;
+  if (full.messages) q.messages = full.messages.map((m) => ({ id: m.id, status: m.status, channel: m.channel, queuedAt: m.queuedAt, sentAt: m.sentAt ?? null }));
   if (full.order) { q.orderId = full.order.id; q.orderNo = full.order.no; }
   return q;
 }
@@ -73,4 +88,26 @@ export function quoteFromPublicDto(d: PublicQuoteDto, q: NewQuoteInput): Quote {
   if (q.notes) out.notes = q.notes.trim();
   if (d.eta) out.eta = d.eta;
   return out;
+}
+
+/** `GET /insights/quotes/win-loss`: the server's report with the numbers coerced and the lists defaulted (a missing rate is recomputed from the counts) */
+export interface WinLossDto {
+  from: string; to: string;
+  totals?: Partial<WinLoss['totals']>;
+  byReason?: WinLoss['byReason']; bySource?: WinLoss['bySource']; byMonth?: WinLoss['byMonth'];
+}
+export function winLossFromDto(d: WinLossDto): WinLoss {
+  const t = d.totals ?? {};
+  const converted = Number(t.converted ?? 0);
+  const lost = Number(t.lost ?? 0);
+  return {
+    from: d.from, to: d.to,
+    totals: {
+      created: Number(t.created ?? 0), converted, lost, open: Number(t.open ?? 0), expired: Number(t.expired ?? 0), winRatePct: Number(t.winRatePct ?? winRatePct(converted, lost)),
+      convertedValue: Number(t.convertedValue ?? 0), lostValue: Number(t.lostValue ?? 0), avgDaysToConvert: Number(t.avgDaysToConvert ?? 0),
+    },
+    byReason: (d.byReason ?? []).map((r) => ({ code: r.code, ar: r.ar, en: r.en, count: r.count, value: r.value, pct: r.pct })),
+    bySource: (d.bySource ?? []).map((s) => ({ source: s.source, created: s.created, converted: s.converted, lost: s.lost, winRatePct: s.winRatePct ?? winRatePct(s.converted, s.lost) })),
+    byMonth: (d.byMonth ?? []).map((m) => ({ month: m.month, created: m.created, converted: m.converted, lost: m.lost, winRatePct: m.winRatePct ?? winRatePct(m.converted, m.lost) })),
+  };
 }

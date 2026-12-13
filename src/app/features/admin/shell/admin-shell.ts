@@ -1,3 +1,7 @@
+import { NotificationBell } from './notification-bell';
+import { NotificationsFacade } from './notifications.facade';
+import { MESSAGES as MESSAGING_MESSAGES } from '../messages/messages.i18n';
+import { FOLLOWUP_MESSAGES } from '../quotes/quotes.followup.i18n';
 import { Logo } from '../../../shared/ui/logo';
 import { BreakpointObserver } from '@angular/cdk/layout';
 import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, afterNextRender, computed, inject, signal } from '@angular/core';
@@ -29,7 +33,7 @@ import { autoLabelTables } from '../../../shared/ui/table-labels';
 
 @Component({
   selector: 'app-admin-shell',
-  imports: [Logo, RouterOutlet, RouterLink, RouterLinkActive, TPipe, SmoothScroll, MatSidenavModule, MatToolbarModule, MatListModule, MatIconModule, MatButtonModule, MatMenuModule, MatChipsModule, MatDividerModule],
+  imports: [Logo, NotificationBell, RouterOutlet, RouterLink, RouterLinkActive, TPipe, SmoothScroll, MatSidenavModule, MatToolbarModule, MatListModule, MatIconModule, MatButtonModule, MatMenuModule, MatChipsModule, MatDividerModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './admin-shell.html',
   styleUrl: './admin-shell.scss',
@@ -50,7 +54,7 @@ export class AdminShell {
   protected readonly initials = initialsOf;
   protected readonly groups = computed(() =>
     (['main', 'sales', 'factory', 'finance', 'setup', 'site', 'admin'] as const)
-      .map((g) => ({ key: `nav.group.${g}`, items: NAV.filter((n) => n.group === g && this.auth.can(`${permOf(n)}.view`)) }))
+      .map((g) => ({ key: `nav.group.${g}`, items: NAV.filter((n) => n.group === g && (!n.httpOnly || DATA_MODE === 'http') && this.auth.can(`${permOf(n)}.view`)) }))
       .filter((g) => g.items.length));
   protected readonly today = computed(() =>
     new Intl.DateTimeFormat(this.i18n.locale() + '-u-nu-latn', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(new Date()));
@@ -61,6 +65,9 @@ export class AdminShell {
 
   constructor() {
     this.i18n.add(SETUP_MESSAGES);
+    this.i18n.add(MESSAGING_MESSAGES);
+    this.i18n.add(FOLLOWUP_MESSAGES);
+    void inject(NotificationsFacade).init();
     // phones: label table cells from their headers so the stacked-card layout can show "column: value"
     const host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
     const destroyRef = inject(DestroyRef);

@@ -10,10 +10,16 @@ import { ALL_ITEMS, ChecklistItem, DEFECT_CATEGORIES, applyChecklist } from '../
 import { Accessory, AccessoryKind, DEFAULT_ACCESSORIES, DEFAULT_SIZE_LIMITS, DEFAULT_SIZE_PRESETS, SizeLimits, SizePreset, applyAccessories, applySizeSettings } from '../quotes/pricing';
 import { ContactInfo, DEFAULT_CONTACT, DEFAULT_PROJECTS, SiteProject, SiteSector, applySiteContent } from '../site/site-content';
 import { CompanyInfo, DEFAULT_COMPANY } from '../company/company';
+import { MarginSettings } from '../accounting/margin-watch';
+import type { MessagingSettings } from '../messaging/messaging';
+import type { QuoteSettings } from '../quotes/followup';
+import type { AftersalesSettings } from '../aftersales/aftersales';
+import type { ReviewSettings } from '../reviews/reviews';
+import type { CommissionSettings } from '../delivery/team-performance';
 import { PlanningSettings } from '../planning/planning-settings';
 
 export const LOOKUP_KINDS = [
-  'doorType', 'doorFamily', 'doorColor', 'accessory', 'customerType', 'stockCategory', 'defectCategory', 'checkItem', 'sector',
+  'doorType', 'doorFamily', 'doorColor', 'accessory', 'customerType', 'stockCategory', 'defectCategory', 'checkItem', 'sector', 'lostReason',
 ] as const;
 export type LookupKind = (typeof LOOKUP_KINDS)[number];
 
@@ -41,6 +47,8 @@ export interface LookupItem {
   icon?: string;                  // sector
   descAr?: string;                // sector
   descEn?: string;                // sector
+  /** doorFamily (part 19): the warranty months of the family, absent = the default of the settings */
+  warrantyMonths?: number;
   /** HTTP only: server version (ETag) used for If-Match */
   version?: string;
 }
@@ -57,6 +65,18 @@ export interface AppSettings {
   planning?: PlanningSettings;
   /** company details on the invoice / receipt / Excel header (part 13); absent = the defaults */
   company?: CompanyInfo;
+  /** part 18: daily-tasks hour, digest, customer message language + channel status (read-only flags); absent = defaults */
+  messaging?: MessagingSettings;
+  /** part 23: the margin limit, the look-back days and cost-from-receipt; absent = defaults */
+  margin?: MarginSettings;
+  /** part 24: the commission per done job by team kind; only a caller with accounting.view gets it (absent otherwise) */
+  commission?: CommissionSettings;
+  /** part 22: quote validity, follow-up days, expiring window and reminder limit; absent = defaults */
+  quotes?: QuoteSettings;
+  /** part 19: default warranty months and the maintenance reminder interval (setup.edit) */
+  aftersales?: AftersalesSettings;
+  /** part 25: whether review requests go out, the delay, the link validity and the Google review link (setup.edit) */
+  reviews?: ReviewSettings;
   /** HTTP only: server version (ETag) of the settings document */
   version?: string;
 }
@@ -64,7 +84,7 @@ export interface AppSettings {
 /** the i18n key prefix each kind's labels are published under (so every existing `'family.' + id | t` keeps working) */
 export const LABEL_PREFIX: Partial<Record<LookupKind, string>> = {
   doorType: 'type.', doorFamily: 'family.', doorColor: 'color.', customerType: 'ctype.',
-  stockCategory: 'stock.cat.', defectCategory: 'quality.cat.', sector: 'site.sector.',
+  stockCategory: 'stock.cat.', defectCategory: 'quality.cat.', sector: 'site.sector.', lostReason: 'lost.',
 };
 
 export const lookupId = (kind: LookupKind, code: string): string => `${kind}:${code}`;
@@ -105,6 +125,11 @@ const SECTOR_SEED: { code: string; icon: string; ar: string; en: string; descAr:
   { code: 'offices', icon: 'office', ar: 'المكاتب والأبراج', en: 'Offices & towers', descAr: 'أبواب أنيقة بمقاسات موحّدة وتسليم على دفعات', descEn: 'Elegant doors in standard sizes, delivered in batches' },
 ];
 
+const LOST_REASON_SEED: [string, string, string][] = [
+  ['price', 'السعر غالي', 'Price too high'], ['lead-time', 'المدة طويلة', 'Lead time too long'], ['competitor', 'اختار منافس', 'Chose a competitor'], ['no-response', 'ما عاد رد', 'No response'],
+  ['changed-mind', 'لغى المشروع', 'Project cancelled'], ['design', 'ما عجبه التصميم أو الموديل', 'Did not like the design or model'], ['other', 'غير ذلك', 'Other'],
+];
+
 export const seedLookups = (): LookupItem[] => [
   mk('doorType', 'PVC', 'PVC', 'PVC', 1, { material: 'PVC' }),
   mk('doorType', 'WPVC', 'WPC', 'WPC', 2, { material: 'WPVC' }),
@@ -116,6 +141,7 @@ export const seedLookups = (): LookupItem[] => [
   ...DEFECT_CATEGORIES.map((c, i) => mk('defectCategory', c, DEFECT_LABELS[c]?.[0] ?? c, DEFECT_LABELS[c]?.[1] ?? c, i + 1)),
   ...ALL_ITEMS.map((it, i) => mk('checkItem', it.id, it.ar, it.en, i + 1, { category: it.category, types: it.types ?? [] })),
   ...SECTOR_SEED.map((s, i) => mk('sector', s.code, s.ar, s.en, i + 1, { icon: s.icon, descAr: s.descAr, descEn: s.descEn })),
+  ...LOST_REASON_SEED.map(([code, ar, en], i) => mk('lostReason', code, ar, en, i + 1)),
 ];
 
 export const seedSettings = (): AppSettings[] => [

@@ -9,7 +9,7 @@ import {
 } from './orders.mapper';
 
 /** the list filters the endpoint (and the CSV export) understands; `status` uses the SPA keys (`in_progress`), mapped to `in-progress` on the wire */
-export interface OrderQuery { status?: OrderStatusKey | 'all'; pay?: PaymentState | 'all'; q?: string; sort?: OrderSort; customerId?: string; stage?: number }
+export interface OrderQuery { status?: OrderStatusKey | 'all'; pay?: PaymentState | 'all'; q?: string; sort?: OrderSort; customerId?: string; stage?: number; /** the orders of one contract project */ projectId?: string }
 /** `OrderQuery` + the list-only filters (`active` = pending/in-progress, `from`/`to` = order date) */
 export interface OrderListQuery extends OrderQuery { active?: boolean; from?: string; to?: string }
 export type OrderInclude = 'items' | 'payments';
@@ -20,7 +20,7 @@ export interface NewPayment { amount: number; date: string; method?: 'cash' | 'k
 const params = (f: OrderQuery): QueryParams => ({
   status: f.status && f.status !== 'all' ? orderStatusToApi(f.status) : undefined,
   pay: f.pay && f.pay !== 'all' ? f.pay : undefined,
-  q: f.q?.trim() || undefined, sort: f.sort, customerId: f.customerId, stage: f.stage,
+  q: f.q?.trim() || undefined, sort: f.sort, customerId: f.customerId, stage: f.stage, projectId: f.projectId,
 });
 
 /** order endpoints (docs/modules/06-orders.md): list (rows without lines), counts, detail and the commands; every write answers the full order + ETag */

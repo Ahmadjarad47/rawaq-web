@@ -1,0 +1,22 @@
+:host { display: block; }
+.toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; }
+.toolbar .grow { flex: 1; }
+.date { inline-size: 11rem; }
+.range { margin: 0; font-size: .85rem; }
+.kpis:not(.four) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.pct.tone-ok { color: var(--ok); }
+.pct.tone-warn { color: var(--warn); }
+.pct.tone-bad { color: var(--bad); }
+.neg { color: var(--bad); }
+.ontime { min-inline-size: 11rem; }
+.bar { display: flex; align-items: center; gap: .6rem; }
+.bar mat-progress-bar { flex: 1; border-radius: 999px; }
+.bar.tone-ok { --mat-progress-bar-active-indicator-color: var(--ok); }
+.bar.tone-warn { --mat-progress-bar-active-indicator-color: var(--warn); }
+.bar.tone-bad { --mat-progress-bar-active-indicator-color: var(--bad); }
+.stars { white-space: nowrap; }
+.gold { color: var(--brass); letter-spacing: .05em; }
+td.num, th.num { text-align: end; }
+tr.clickable { cursor: pointer; }
+tr.clickable:focus-visible { outline: 2px solid var(--brass); outline-offset: -2px; }
+@media (max-width: 640px) { .kpis:not(.four) { grid-template-columns: 1fr 1fr; } .date { inline-size: 100%; } }

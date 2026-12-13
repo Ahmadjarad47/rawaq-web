@@ -1,6 +1,8 @@
 import { Logo } from '../../../shared/ui/logo';
 import { ChangeDetectionStrategy, Component, ViewEncapsulation, inject } from '@angular/core';
-import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { filter, map, startWith } from 'rxjs';
 import { I18n } from '../../../core/i18n/i18n.service';
 import { Theme } from '../../../core/theme/theme.service';
 import { Reveal, ScrollProgress, SmoothScroll } from '../../../shared/motion';
@@ -24,6 +26,12 @@ export class SiteShell {
   protected readonly i18n = inject(I18n);
   protected readonly theme = inject(Theme);
   protected readonly contact = CONTACT;
+  private readonly router = inject(Router);
+  /** the pages a customer reaches from a message (the review page, part 25) have no bottom tab bar: one task, nothing to wander off to */
+  protected readonly focus = toSignal(
+    this.router.events.pipe(filter((e) => e instanceof NavigationEnd), startWith(null), map(() => /^\/review\//.test(this.router.url))),
+    { initialValue: false },
+  );
   /** `fab`: the raised centre action of the phone tab bar · `tab`: a shorter label for the tab bar */
   protected readonly nav = [
     { path: '/', key: 'site.nav.home', exact: true, icon: 'villa', fab: false },

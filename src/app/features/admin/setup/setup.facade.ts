@@ -7,9 +7,15 @@ import { LookupUsage, MasterDataApi } from '../../../data/http/masterdata.api';
 import { LOOKUPS, SETTINGS, SITE_PROJECTS } from '../../../data/ports/lookups.tokens';
 import { I18n } from '../../../core/i18n/i18n.service';
 import { AppSettings, LookupItem, LookupKind, applyLookups, applySettings, lookupLabels, ofKind } from '../../../domain/lookups/lookup';
+import { DEFAULT_MESSAGING, MessagingSettings } from '../../../domain/messaging/messaging';
+import { DEFAULT_MARGIN, MarginSettings } from '../../../domain/accounting/margin-watch';
+import { AftersalesSettings, DEFAULT_AFTERSALES } from '../../../domain/aftersales/aftersales';
+import { DEFAULT_REVIEW_SETTINGS, ReviewSettings } from '../../../domain/reviews/reviews';
+import { CommissionSettings } from '../../../domain/delivery/team-performance';
 import { CompanyInfo } from '../../../domain/company/company';
 import { PlanningSettings } from '../../../domain/planning/planning-settings';
 import { SizeLimits, SizePreset } from '../../../domain/quotes/pricing';
+import { QuoteSettings } from '../../../domain/quotes/followup';
 import { ContactInfo, SiteProject, applySiteContent } from '../../../domain/site/site-content';
 
 const HTTP = DATA_MODE === 'http';
@@ -127,6 +133,50 @@ export class SettingsFacade extends EntityStore<AppSettings> {
     const api = this.api;
     if (!api) { await this.save({ ...cur, company }); return; }
     this.upsertLocal(await reloadOnStale(() => api.saveCompany(cur, company), () => this.refreshAdmin()));
+  }
+  async saveMessaging(messaging: Pick<MessagingSettings, 'dailyTasksHour' | 'digestEnabled' | 'digestEmail' | 'customerMessageLang'>): Promise<void> {
+    const cur = this.main();
+    if (!cur) return;
+    const api = this.api;
+    if (!api) { await this.save({ ...cur, messaging: { ...DEFAULT_MESSAGING, ...cur.messaging, ...messaging } }); return; }
+    this.upsertLocal(await reloadOnStale(() => api.saveMessaging(cur, messaging), () => this.refreshAdmin()));
+  }
+  async saveMargin(margin: MarginSettings): Promise<void> {
+    const cur = this.main();
+    if (!cur) return;
+    const api = this.api;
+    if (!api) { await this.save({ ...cur, margin: { ...DEFAULT_MARGIN, ...cur.margin, ...margin } }); return; }
+    this.upsertLocal(await reloadOnStale(() => api.saveMargin(cur, margin), () => this.refreshAdmin()));
+  }
+  /** part 24: the commission per done job of a delivery and of an installation team (accounting.edit) */
+  async saveCommission(commission: CommissionSettings): Promise<void> {
+    const cur = this.main();
+    if (!cur) return;
+    const api = this.api;
+    if (!api) { await this.save({ ...cur, commission }); return; }
+    this.upsertLocal(await reloadOnStale(() => api.saveCommission(cur, commission), () => this.refreshAdmin()));
+  }
+  /** part 22: the quote follow-up settings (validity, follow-up days, expiring window, reminder limit) */
+  async saveQuotes(quotes: QuoteSettings): Promise<void> {
+    const cur = this.main();
+    if (!cur) return;
+    const api = this.api;
+    if (!api) { await this.save({ ...cur, quotes }); return; }
+    this.upsertLocal(await reloadOnStale(() => api.saveQuotes(cur, quotes), () => this.refreshAdmin()));
+  }
+  async saveAftersales(aftersales: AftersalesSettings): Promise<void> {
+    const cur = this.main();
+    if (!cur) return;
+    const api = this.api;
+    if (!api) { await this.save({ ...cur, aftersales: { ...DEFAULT_AFTERSALES, ...cur.aftersales, ...aftersales } }); return; }
+    this.upsertLocal(await reloadOnStale(() => api.saveAftersales(cur, aftersales), () => this.refreshAdmin()));
+  }
+  async saveReviews(reviews: ReviewSettings): Promise<void> {
+    const cur = this.main();
+    if (!cur) return;
+    const api = this.api;
+    if (!api) { await this.save({ ...cur, reviews: { ...DEFAULT_REVIEW_SETTINGS, ...cur.reviews, ...reviews } }); return; }
+    this.upsertLocal(await reloadOnStale(() => api.saveReviews(cur, reviews), () => this.refreshAdmin()));
   }
   async savePlanning(planning: PlanningSettings): Promise<void> {
     const cur = this.main();

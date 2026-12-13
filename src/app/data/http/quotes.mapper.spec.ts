@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { NewQuoteInput, publicQuoteBody, quoteFromDto, quoteFromPublicDto } from './quotes.mapper';
+import { NewQuoteInput, publicQuoteBody, quoteFromDto, quoteFromPublicDto, winLossFromDto } from './quotes.mapper';
 
 const line = { productId: 'p1', productName: 'باب', productNameEn: 'Door', type: 'WPVC', family: 'modern', color: 'oak', width: 100, height: 230, qty: 2, unitPrice: 75, accessories: [{ id: 'handle', price: 6, name: 'مقبض', nameEn: 'Handle' }], lineTotal: 162 };
 const input: NewQuoteInput = {
@@ -43,5 +43,42 @@ describe('quotes mapper', () => {
     expect(q).toMatchObject({ id: 'q9', no: 'Q-0003', total: 162, eta: '2026-12-20', status: 'new', customerName: 'منى', city: 'مشرف', doorCount: 2 });
     expect(q.lines[0].lineTotal).toBe(162);
     expect(q.email).toBeUndefined();
+  });
+});
+
+describe('quotes mapper: follow-up fields (part 22)', () => {
+  it('a list row carries the validity, the follow-up, the last contact, the expired flag and the counters', () => {
+    const q = quoteFromDto({
+      id: 'q1', no: 'Q-0001', customerName: 'م', phone: '1', source: 'contact', doorCount: 0, total: 0, status: 'contacted', createdAt: '2026-12-01T00:00:00Z', version: 3,
+      validUntil: '2026-12-15', followUpAt: '2026-12-10', lastContactAt: '2026-12-09T08:00:00Z', expired: false, lostReason: null, remindersSent: 1,
+    });
+    expect(q).toMatchObject({ validUntil: '2026-12-15', followUpAt: '2026-12-10', lastContactAt: '2026-12-09T08:00:00Z', expired: false, remindersSent: 1 });
+    expect(q.lostReason).toBeUndefined();
+  });
+  it('a lost quote keeps its reason and note; the detail keeps the messages with a null sentAt', () => {
+    const q = quoteFromDto({
+      id: 'q1', no: 'Q-0001', customerName: 'م', phone: '1', source: 'contact', total: 0, status: 'lost', createdAt: '2026-12-01T00:00:00Z', version: 3, lines: [],
+      validUntil: '2026-12-15', followUpAt: null, expired: false, lostReason: 'price', lostNote: 'غالي', remindersSent: 0,
+      messages: [{ id: 'm1', status: 'queued', channel: 'manual', queuedAt: '2026-12-09T08:00:00Z', sentAt: null }],
+    });
+    expect(q).toMatchObject({ status: 'lost', lostReason: 'price', lostNote: 'غالي' });
+    expect(q.followUpAt).toBeUndefined();
+    expect(q.messages).toEqual([{ id: 'm1', status: 'queued', channel: 'manual', queuedAt: '2026-12-09T08:00:00Z', sentAt: null }]);
+  });
+  it('a server without the part 22 fields leaves them off (the offline demo and older rows)', () => {
+    const q = quoteFromDto({ id: 'q1', no: 'Q-0001', customerName: 'م', phone: '1', source: 'contact', doorCount: 0, total: 0, status: 'new', createdAt: '2026-12-01T00:00:00Z', version: 3 });
+    expect(q.validUntil).toBeUndefined();
+    expect(q.expired).toBeUndefined();
+    expect(q.messages).toBeUndefined();
+  });
+});
+
+describe('winLossFromDto', () => {
+  it('coerces the numbers, defaults the lists and recomputes a missing win rate', () => {
+    expect(winLossFromDto({ from: 'a', to: 'b', totals: { converted: 1, lost: 4 }, bySource: [{ source: 'contact', created: 5, converted: 1, lost: 4 } as never] })).toEqual({
+      from: 'a', to: 'b',
+      totals: { created: 0, converted: 1, lost: 4, open: 0, expired: 0, winRatePct: 20, convertedValue: 0, lostValue: 0, avgDaysToConvert: 0 },
+      byReason: [], bySource: [{ source: 'contact', created: 5, converted: 1, lost: 4, winRatePct: 20 }], byMonth: [],
+    });
   });
 });

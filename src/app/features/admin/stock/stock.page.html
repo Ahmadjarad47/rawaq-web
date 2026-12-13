@@ -90,6 +90,7 @@
     <mat-menu #rowMenu="matMenu">
       <ng-template matMenuContent let-k="k">
         <button mat-menu-item type="button" (click)="history.set(k)">{{ 'stock.history' | t }}</button>
+        @if (http && can('accounting.view')) { <button mat-menu-item type="button" (click)="priceHistory.set(k)">{{ 'margin.history' | t }}</button> }
         @if (can('stock.edit')) { <button mat-menu-item type="button" (click)="openEdit(k)">{{ 'common.edit' | t }}</button> }
       </ng-template>
     </mat-menu>
@@ -99,3 +100,4 @@
 @if (formOpen()) { <app-stock-item-form [item]="editing()" (saved)="onSaved($event)" (cancel)="formOpen.set(false)" /> }
 @if (moving(); as m) { <app-stock-move-modal [item]="m" (saved)="onMoved($event)" (cancel)="moving.set(null)" /> }
 @if (history(); as h) { <app-stock-history-modal [item]="h" (closed)="history.set(null)" /> }
+@if (priceHistory(); as p) { <app-stock-cost-history-modal [item]="p" (closed)="priceHistory.set(null)" /> }

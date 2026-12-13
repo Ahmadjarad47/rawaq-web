@@ -16,6 +16,8 @@ import { MATERIAL_UI } from '../../../shared/ui/material';
 import { DoorViewer } from '../../../shared/three/door-viewer';
 import { orderItemSpec } from '../shared/door-3d.helpers';
 import { registerDoor3dI18n } from '../shared/door-3d.i18n';
+import { DigestCard } from './digest-card';
+import { MarginCard } from './margin-card';
 import { AnalyticsLive } from './analytics-live';
 import { WebAnalytics } from './web-analytics';
 import { DashboardData } from './dashboard.data';
@@ -25,7 +27,7 @@ export type DashView = 'overview' | 'web';
 
 @Component({
   selector: 'app-dashboard-page',
-  imports: [TPipe, KwdPipe, FDatePipe, Pill, Empty, RouterLink, DoorViewer, ApexChart, WebAnalytics, ...MATERIAL_UI],
+  imports: [TPipe, KwdPipe, FDatePipe, Pill, Empty, RouterLink, DoorViewer, ApexChart, WebAnalytics, DigestCard, MarginCard, ...MATERIAL_UI],
   // the live stream belongs to the page: opened on enter, closed on leave (header chip + analytics view share it)
   providers: [provideAnalyticsStream(), AnalyticsLive, DashboardData],
   changeDetection: ChangeDetectionStrategy.OnPush,

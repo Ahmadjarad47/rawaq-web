@@ -1,4 +1,4 @@
-import { describe, expect, it, beforeEach } from 'vitest';
+import { afterEach, describe, expect, it, beforeEach } from 'vitest';
 import { COLOR_IDS, DOOR_COLORS, DOOR_TYPES, FAMILY_IDS, materialOf, shapeOf } from '../catalog/product';
 import { CUSTOMER_TYPES } from '../customers/customer';
 import { checklistFor } from '../quality/quality';
@@ -9,6 +9,8 @@ import { LookupItem, applyLookups, applySettings, lookupLabels, makeCode, seedLo
 describe('master data', () => {
   let items: LookupItem[];
   beforeEach(() => { items = seedLookups(); applyLookups(items); applySettings(seedSettings()[0]); });
+  // the registries are module-wide: put the seed back so specs that run later in the same worker see the defaults
+  afterEach(() => { applyLookups(seedLookups()); applySettings(seedSettings()[0]); });
 
   it('seed reproduces the built-in lists', () => {
     expect(DOOR_TYPES).toEqual(['PVC', 'WPVC']);

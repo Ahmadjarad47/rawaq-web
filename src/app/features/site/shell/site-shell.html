@@ -1,4 +1,4 @@
-<div class="site" appScrollProgress appSmoothScroll>
+<div class="site" [class.focus]="focus()" appScrollProgress appSmoothScroll>
   <div class="scroll-progress" aria-hidden="true"></div>
   <header class="site-head">
     <div class="container bar">
@@ -27,6 +27,7 @@
   <main><router-outlet /></main>
 
   <!-- phones (≤880px): floating bottom tab bar within thumb reach; the configurator is the raised centre action -->
+  @if (!focus()) {
   <nav class="site-tabbar" [attr.aria-label]="'site.nav.main' | t">
     @for (n of nav; track n.path) {
       <a class="tb-item" [class.fab]="n.fab" [routerLink]="n.path" routerLinkActive="active" ariaCurrentWhenActive="page" [routerLinkActiveOptions]="{ exact: n.exact }">
@@ -38,6 +39,7 @@
       </a>
     }
   </nav>
+  }
 
   <footer class="site-foot">
     <div class="container foot-top" appReveal="up">
