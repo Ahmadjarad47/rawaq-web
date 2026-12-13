@@ -30,6 +30,7 @@ import { AftersalesFacade } from './aftersales/aftersales.facade';
 import { ReviewsFacade } from './aftersales/reviews.facade';
 import { UsersFacade } from './users/users.facade';
 import { VouchersFacade } from './vouchers/vouchers.facade';
+import { FilesApi } from '../../data/http/files.api';
 
 type Loadable = { loaded(): boolean; refresh(): Promise<void> };
 const MAX_QUOTE_TOASTS = 3;
@@ -125,6 +126,8 @@ export function buildLiveHandlers(injector: Injector): LiveHandlers {
       'service-tickets': of(AftersalesFacade),
       // part 25: a review was prepared, answered or moderated: the reviews tab re-reads its list and its summary (when it was opened)
       reviews: of(ReviewsFacade),
+      // part 15: the id of a files event is the OWNER whose attachments changed: an open gallery of that record reloads
+      files: (events) => { get(FilesApi).changed$.next(events.map((e) => e.id)); },
     },
     activity: async (events) => {
       const crm = get(CrmApi), facade = get(ActivityFacade);

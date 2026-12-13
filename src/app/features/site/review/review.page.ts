@@ -1,12 +1,14 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal, viewChild } from '@angular/core';
 import { I18n } from '../../../core/i18n/i18n.service';
 import { Seo } from '../../../core/seo/seo.service';
 import { ApiError } from '../../../data/http/api-client';
 import { PublicReviewApi } from '../../../data/http/reviews.api';
+import { PublicFilesApi } from '../../../data/http/files.api';
 import { COMMENT_MAX, DISPLAY_NAME_MAX, PublicReview, RATING_VALUES, isLowRating, reviewProblems } from '../../../domain/reviews/reviews';
 import { TPipe } from '../../../shared/pipes/t.pipe';
 import { CONTACT } from '../site.data';
 import { SiteIcon } from '../ui/site-icon';
+import { PhotoPicker } from '../ui/photo-picker';
 import { REVIEW_PAGE_MESSAGES } from './review.i18n';
 
 type Load = 'loading' | 'ok' | 'notfound' | 'error';
@@ -19,7 +21,7 @@ const ERR_KEY = { rating: 'rvp.errRating', comment: 'rvp.errComment', displayNam
  */
 @Component({
   selector: 'app-review-page',
-  imports: [TPipe, SiteIcon],
+  imports: [TPipe, PhotoPicker, SiteIcon],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './review.page.html',
   styleUrl: './review.page.scss',
@@ -28,6 +30,13 @@ export default class ReviewPage {
   protected readonly i18n = inject(I18n);
   private readonly api = inject(PublicReviewApi);
   private readonly seo = inject(Seo);
+  private readonly files = inject(PublicFilesApi);
+  private readonly picker = viewChild(PhotoPicker);
+  /** part 15: how many photos the customer may add with the review (0 hides the picker) */
+  protected readonly photoLimit = signal(0);
+  protected readonly photoMax = signal(10 * 1024 * 1024);
+  /** the photos that went up with the review (shown on the thank-you page) */
+  protected readonly photosSent = signal(0);
   /** route param :token */
   readonly token = input<string>();
 
@@ -57,6 +66,7 @@ export default class ReviewPage {
     inject(I18n).add(REVIEW_PAGE_MESSAGES);
     effect(() => { this.seo.noindex(this.i18n.t('rvp.title')); });
     effect(() => { const t = this.token(); if (t) void this.load(t); });
+    this.files.limits().then((l) => { this.photoLimit.set(l.photoLimit); this.photoMax.set(l.maxPhotoBytes); }, () => undefined);
   }
 
   protected async load(token = this.token() ?? ''): Promise<void> {
@@ -78,6 +88,9 @@ export default class ReviewPage {
     this.sending.set(true); this.failMsg.set('');
     try {
       const r = await this.api.submit(token, { rating: this.rating(), comment: this.comment(), displayName: this.name(), consentPublish: this.consent() });
+      // part 15 R16: the photos go on the review that was just submitted
+      const picker = this.picker();
+      if (picker?.hasPhotos()) this.photosSent.set((await picker.uploadAll((blob, name, progress) => this.files.reviewPhoto(token, blob, name, progress))).sent);
       this.done.set({ google: r.googleReviewUrl, rating: this.rating() });
     } catch (e) {
       const a = ApiError.from(e);

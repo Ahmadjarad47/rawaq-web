@@ -11,6 +11,7 @@ import { DEFAULT_MESSAGING, MessagingSettings } from '../../../domain/messaging/
 import { DEFAULT_MARGIN, MarginSettings } from '../../../domain/accounting/margin-watch';
 import { AftersalesSettings, DEFAULT_AFTERSALES } from '../../../domain/aftersales/aftersales';
 import { DEFAULT_REVIEW_SETTINGS, ReviewSettings } from '../../../domain/reviews/reviews';
+import { DEFAULT_FILE_SETTINGS, FileSettings } from '../../../domain/files/files';
 import { CommissionSettings } from '../../../domain/delivery/team-performance';
 import { CompanyInfo } from '../../../domain/company/company';
 import { PlanningSettings } from '../../../domain/planning/planning-settings';
@@ -177,6 +178,13 @@ export class SettingsFacade extends EntityStore<AppSettings> {
     const api = this.api;
     if (!api) { await this.save({ ...cur, reviews: { ...DEFAULT_REVIEW_SETTINGS, ...cur.reviews, ...reviews } }); return; }
     this.upsertLocal(await reloadOnStale(() => api.saveReviews(cur, reviews), () => this.refreshAdmin()));
+  }
+  async saveFiles(files: FileSettings): Promise<void> {
+    const cur = this.main();
+    if (!cur) return;
+    const api = this.api;
+    if (!api) { await this.save({ ...cur, files: { ...DEFAULT_FILE_SETTINGS, ...cur.files, ...files } }); return; }
+    this.upsertLocal(await reloadOnStale(() => api.saveFiles(cur, files), () => this.refreshAdmin()));
   }
   async savePlanning(planning: PlanningSettings): Promise<void> {
     const cur = this.main();

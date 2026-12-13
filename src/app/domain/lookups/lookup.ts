@@ -15,6 +15,7 @@ import type { MessagingSettings } from '../messaging/messaging';
 import type { QuoteSettings } from '../quotes/followup';
 import type { AftersalesSettings } from '../aftersales/aftersales';
 import type { ReviewSettings } from '../reviews/reviews';
+import type { FileSettings } from '../files/files';
 import type { CommissionSettings } from '../delivery/team-performance';
 import { PlanningSettings } from '../planning/planning-settings';
 
@@ -77,6 +78,8 @@ export interface AppSettings {
   aftersales?: AftersalesSettings;
   /** part 25: whether review requests go out, the delay, the link validity and the Google review link (setup.edit) */
   reviews?: ReviewSettings;
+  /** part 15: the customer signature on a done job and the public photo limit (setup.edit) */
+  files?: FileSettings;
   /** HTTP only: server version (ETag) of the settings document */
   version?: string;
 }

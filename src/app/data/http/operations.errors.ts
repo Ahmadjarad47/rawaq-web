@@ -42,6 +42,8 @@ const KEYS: Record<string, string> = {
   'Job.StatusInvalid': 'ops.err.status',
   'Job.AddressInvalid': 'ops.err.address',
   'Job.NotesInvalid': 'ops.err.notes',
+  // part 15 R14 (the text is registered by the attachments i18n, which the job dialog loads)
+  'Job.SignatureRequired': 'files.err.signatureRequired',
   'Conflict.Duplicate': 'ops.err.duplicate',
   'Concurrency.Stale': 'ops.err.stale',
   'RateLimit.Exceeded': 'crm.err.rate',
