@@ -3,13 +3,14 @@
   .mat-mdc-dialog-container { --mat-dialog-container-shape: 16px; --mat-dialog-container-color: var(--card); }
   .mat-mdc-dialog-surface { overflow: hidden; box-shadow: 0 24px 64px -16px rgb(0 0 0 / 0.35); border: 1px solid var(--line); }
 
-  .pal { display: flex; flex-direction: column; max-block-size: min(72vh, 640px); color: var(--ink); font-family: var(--fb); }
+  .pal { text-align: start; display: flex; flex-direction: column; max-block-size: min(72vh, 640px); color: var(--ink); font-family: var(--fb); }
   .pal-bar { display: flex; align-items: center; gap: .6rem; padding: .7rem .9rem .7rem 1rem; border-block-end: 1px solid var(--line); }
   .pal-lead { color: var(--mut); flex: none; }
   .pal-input {
     flex: 1; min-inline-size: 0; border: 0; outline: 0; background: transparent; color: var(--ink);
     font: 500 1.05rem var(--fb); padding-block: .45rem; text-align: start;
   }
+  .pal-input, .pal-input:focus { box-shadow: none; border-radius: 0; outline: 0; }
   .pal-input::placeholder { color: var(--mut); opacity: 1; }
   .pal-x { display: none; }
   kbd {
@@ -54,7 +55,7 @@
     display: flex; flex-wrap: wrap; gap: .4rem 1rem; align-items: center; padding: .55rem 1rem; border-block-start: 1px solid var(--line);
     color: var(--mut); font-size: .75rem; background: var(--bg);
     kbd { margin-inline-end: .2rem; }
-    .pal-k { margin-inline-start: auto; }
+    .pal-k { margin-inline-start: auto; direction: ltr; }
   }
 }
 
