@@ -33,6 +33,7 @@ import { Door3dRequest } from '../shared/door-3d.helpers';
 import { registerDoor3dI18n } from '../shared/door-3d.i18n';
 import { specFromQuoteLine } from '../../../shared/three/door-spec';
 import { permChecker } from '../../../core/auth/can';
+import { onQueryParam } from '../shared/deep-link';
 
 const KIND: Record<QuoteStatus, PillKind> = { new: 'info', contacted: 'warn', converted: 'ok', lost: 'neutral' };
 
@@ -102,8 +103,8 @@ export default class QuotesPage {
     registerDoor3dI18n();
     inject(DestroyRef).onDestroy(() => this.search.cancel());
     void this.facade.openList();
-    const open = inject(ActivatedRoute).snapshot.queryParamMap.get('open');
-    if (open) void this.open(open);
+    // `?open={id}` (also when the page is already open: the command palette of part 14)
+    onQueryParam('open', (id) => this.open(id));
     // mock converts quotes in the browser (needs the stored orders/customers); http converts on the server
     if (!this.http) { void this.orders.load(); void this.customers.load(); }
     else {

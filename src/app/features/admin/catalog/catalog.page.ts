@@ -16,6 +16,8 @@ import { MESSAGES } from './catalog.i18n';
 import { ApiError } from '../../../data/http/api-client';
 import { setupErrorText, usageOf } from '../setup/setup.errors';
 import { permChecker } from '../../../core/auth/can';
+import { PRODUCTS } from '../../../data/ports/tokens';
+import { entityById, onQueryParam } from '../shared/deep-link';
 
 @Component({
   selector: 'app-catalog-page',
@@ -73,6 +75,15 @@ export default class Page {
     registerDoor3dI18n();
     void this.facade.load();
     void this.orders.load();
+    // part 14: `?open={id}` (the command palette) shows that product: its form for an editor, else the list filtered to its name
+    const repo = inject(PRODUCTS);
+    onQueryParam('open', async (id) => {
+      await this.facade.load();
+      const p = await entityById(this.facade, repo, id);
+      if (!p) return;
+      this.view.set('table'); this.q.set(this.name(p));
+      if (this.can('catalog.edit')) this.openEdit(p);
+    });
   }
 
   protected hex(id: string): string { return this.colorsMeta.find((c) => c.id === id)?.hex ?? ''; }

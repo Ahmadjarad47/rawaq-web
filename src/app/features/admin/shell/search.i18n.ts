@@ -1,0 +1,43 @@
+import { Messages } from '../../../core/i18n/i18n.service';
+
+/** part 14: the global search and its command palette (`search.` keys) */
+export const SEARCH_MESSAGES: Messages = {
+  ar: {
+    'search.open': 'بحث', 'search.title': 'البحث الشامل', 'search.ph': 'ابحث برقم طلب أو اسم أو هاتف أو كود باب…',
+    'search.recent': 'عمليات البحث الأخيرة', 'search.recentHits': 'آخر ما فتحته', 'search.clear': 'مسح السجل',
+    'search.actions': 'أوامر سريعة', 'search.goto': 'انتقل إلى', 'search.results': 'النتائج',
+    'search.noResults': 'لا توجد نتائج لـ «{q}»', 'search.min': 'اكتب حرفين على الأقل للبحث في السجلات', 'search.error': 'تعذّر البحث الآن، حاول مرة أخرى',
+    'search.offline': 'البحث في السجلات يحتاج الخادم؛ هنا الأوامر والصفحات فقط', 'search.loading': 'جارٍ البحث…',
+    'search.more': 'عرض الكل في {group}', 'search.exact': 'مطابق',
+    'search.hint.nav': 'تنقّل', 'search.hint.open': 'فتح', 'search.hint.close': 'إغلاق',
+    'search.act.order': 'طلب جديد', 'search.act.quote': 'عرض سعر جديد', 'search.act.customer': 'عميل جديد', 'search.act.survey': 'قياس ميداني جديد',
+    'search.group.orders': 'الطلبات', 'search.group.quotes': 'عروض الأسعار', 'search.group.customers': 'العملاء', 'search.group.contacts': 'جهات الاتصال',
+    'search.group.products': 'المنتجات', 'search.group.stock-items': 'المخزون', 'search.group.purchase-orders': 'طلبات الشراء', 'search.group.vouchers': 'سندات الصرف',
+    'search.group.surveys': 'القياسات', 'search.group.projects': 'المشاريع', 'search.group.service-tickets': 'طلبات الصيانة', 'search.group.door-units': 'الأبواب المركّبة',
+    'search.status.pending': 'معلّق', 'search.status.in-progress': 'قيد التنفيذ', 'search.status.completed': 'مكتمل', 'search.status.cancelled': 'ملغى',
+    'search.status.new': 'جديد', 'search.status.contacted': 'تم التواصل', 'search.status.converted': 'محوّل', 'search.status.lost': 'خاسر',
+    'search.status.active': 'نشط', 'search.status.inactive': 'غير نشط', 'search.status.ok': 'متوفر', 'search.status.low': 'منخفض', 'search.status.out': 'نفد',
+    'search.status.draft': 'مسودة', 'search.status.sent': 'مرسل', 'search.status.received': 'مستلم', 'search.status.issued': 'مصروف', 'search.status.submitted': 'مُرسل',
+    'search.status.handed-over': 'مُسلَّم', 'search.status.closed': 'مغلق', 'search.status.open': 'مفتوح', 'search.status.scheduled': 'مجدول', 'search.status.done': 'منجز',
+    'search.status.in-warranty': 'ضمن الضمان', 'search.status.expired': 'ضمان منتهٍ',
+  },
+  en: {
+    'search.open': 'Search', 'search.title': 'Global search', 'search.ph': 'Search an order number, name, phone or door code…',
+    'search.recent': 'Recent searches', 'search.recentHits': 'Recently opened', 'search.clear': 'Clear history',
+    'search.actions': 'Quick actions', 'search.goto': 'Go to', 'search.results': 'Results',
+    'search.noResults': 'No results for “{q}”', 'search.min': 'Type at least two characters to search the records', 'search.error': 'Search is unavailable right now, try again',
+    'search.offline': 'Searching records needs the server; here are the actions and pages only', 'search.loading': 'Searching…',
+    'search.more': 'Show all in {group}', 'search.exact': 'Exact',
+    'search.hint.nav': 'navigate', 'search.hint.open': 'open', 'search.hint.close': 'close',
+    'search.act.order': 'New order', 'search.act.quote': 'New quote', 'search.act.customer': 'New customer', 'search.act.survey': 'New site survey',
+    'search.group.orders': 'Orders', 'search.group.quotes': 'Quotes', 'search.group.customers': 'Customers', 'search.group.contacts': 'Contacts',
+    'search.group.products': 'Products', 'search.group.stock-items': 'Stock', 'search.group.purchase-orders': 'Purchase orders', 'search.group.vouchers': 'Issue vouchers',
+    'search.group.surveys': 'Site surveys', 'search.group.projects': 'Projects', 'search.group.service-tickets': 'Service requests', 'search.group.door-units': 'Installed doors',
+    'search.status.pending': 'Pending', 'search.status.in-progress': 'In progress', 'search.status.completed': 'Completed', 'search.status.cancelled': 'Cancelled',
+    'search.status.new': 'New', 'search.status.contacted': 'Contacted', 'search.status.converted': 'Converted', 'search.status.lost': 'Lost',
+    'search.status.active': 'Active', 'search.status.inactive': 'Inactive', 'search.status.ok': 'In stock', 'search.status.low': 'Low', 'search.status.out': 'Out',
+    'search.status.draft': 'Draft', 'search.status.sent': 'Sent', 'search.status.received': 'Received', 'search.status.issued': 'Issued', 'search.status.submitted': 'Submitted',
+    'search.status.handed-over': 'Handed over', 'search.status.closed': 'Closed', 'search.status.open': 'Open', 'search.status.scheduled': 'Scheduled', 'search.status.done': 'Done',
+    'search.status.in-warranty': 'In warranty', 'search.status.expired': 'Warranty ended',
+  },
+};

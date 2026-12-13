@@ -16,6 +16,7 @@ import { VoucherSheet } from './voucher-sheet';
 import { MESSAGES } from './vouchers.i18n';
 import { VouchersFacade } from './vouchers.facade';
 import { permChecker } from '../../../core/auth/can';
+import { onQueryParam } from '../shared/deep-link';
 
 type Tab = 'all' | VoucherStatus;
 
@@ -64,6 +65,13 @@ export default class Page {
   constructor() {
     inject(I18n).add(MESSAGES);
     void this.facade.load(); void this.stock.load(); void this.orders.load();
+    // part 14: `?open={id}` (the command palette) shows that voucher's sheet (read from the server when it is not in the list)
+    onQueryParam('open', async (id) => {
+      await this.facade.load();
+      let v = this.facade.byId(id);
+      if (!v) { try { v = await this.facade.openDetail(id); } catch { v = undefined; } }
+      if (v) { this.tab.set('all'); await this.openSheet(v); }
+    });
   }
 
   protected kind(s: VoucherStatus): PillKind { return s === 'issued' ? 'ok' : s === 'draft' ? 'warn' : 'bad'; }
