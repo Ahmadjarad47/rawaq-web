@@ -18,6 +18,7 @@ export const MESSAGES: Messages = {
     'vouchers.issuedOk': 'تم صرف السند {no}', 'vouchers.cancelledOk': 'تم إلغاء السند {no}',
     'vouchers.confirmCancelIssued': 'إلغاء السند {no}؟ ستُعاد الكميات المصروفة إلى المخزون.',
     'vouchers.confirmCancel': 'إلغاء السند {no}؟', 'vouchers.confirmDelete': 'حذف المسودة {no}؟',
+    'vouchers.doc.unit': 'الوحدة', 'vouchers.doc.lines': 'عدد الأصناف', 'vouchers.doc.date': 'التاريخ', 'vouchers.doc.cr': 'سجل تجاري', 'vouchers.doc.nameDate': 'الاسم والتاريخ', 'vouchers.doc.printed': 'طُبع في', 'vouchers.doc.page': 'هذا السند صادر عن نظام رواق ولا يُعتدّ به دون توقيع أمين المخزن والمستلم.',
     'vouchers.totalQty': 'إجمالي الكميات', 'vouchers.cost': 'القيمة التقديرية',
   },
   en: {
@@ -37,6 +38,7 @@ export const MESSAGES: Messages = {
     'vouchers.issuedOk': 'Voucher {no} issued', 'vouchers.cancelledOk': 'Voucher {no} cancelled',
     'vouchers.confirmCancelIssued': 'Cancel voucher {no}? Issued quantities will be returned to stock.',
     'vouchers.confirmCancel': 'Cancel voucher {no}?', 'vouchers.confirmDelete': 'Delete draft {no}?',
+    'vouchers.doc.unit': 'Unit', 'vouchers.doc.lines': 'Items', 'vouchers.doc.date': 'Date', 'vouchers.doc.cr': 'CR no.', 'vouchers.doc.nameDate': 'Name and date', 'vouchers.doc.printed': 'Printed', 'vouchers.doc.page': 'Issued by the Rawaq system; not valid without the signatures of the storekeeper and the receiver.',
     'vouchers.totalQty': 'Total quantity', 'vouchers.cost': 'Estimated value',
   },
 };
