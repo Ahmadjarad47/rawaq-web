@@ -29,7 +29,7 @@ export class SiteShell {
   private readonly router = inject(Router);
   /** the pages a customer reaches from a message (the review page, part 25) have no bottom tab bar: one task, nothing to wander off to */
   protected readonly focus = toSignal(
-    this.router.events.pipe(filter((e) => e instanceof NavigationEnd), startWith(null), map(() => /^\/review\//.test(this.router.url))),
+    this.router.events.pipe(filter((e) => e instanceof NavigationEnd), startWith(null), map(() => /^\/(review|track)\/./.test(this.router.url))),
     { initialValue: false },
   );
   /** `fab`: the raised centre action of the phone tab bar · `tab`: a shorter label for the tab bar */

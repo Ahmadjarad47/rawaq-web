@@ -87,6 +87,7 @@ export const SITE_MESSAGES: Messages = {
     'site.cfg.spec.w': 'العرض', 'site.cfg.spec.h': 'الارتفاع', 'site.cfg.spec.t': 'السماكة', 'site.cfg.spec.rough': 'فتحة الجدار المطلوبة', 'site.cfg.spec.swing': 'مدى فتح الدرفة',
     'site.cfg.spec.open': 'اتجاه الفتح', 'site.cfg.spec.left': 'المفصلات يسار', 'site.cfg.spec.right': 'المفصلات يمين',
     'site.cfg.spec.note': 'المقاسات تتحدّث مباشرة على الباب ثلاثي الأبعاد. فعّل زر المسطرة لإخفائها أو إظهارها، وزر الشخص للمقارنة بطول 175 سم.',
+    'site.nav.track': 'تابع طلبك',
   },
   en: {
     'site.nav.home': 'Home', 'site.nav.doors': 'Doors', 'site.nav.configurator': 'Configurator', 'site.nav.projects': 'Projects', 'site.nav.contact': 'Contact',
@@ -174,5 +175,6 @@ export const SITE_MESSAGES: Messages = {
     'site.cfg.spec.w': 'Width', 'site.cfg.spec.h': 'Height', 'site.cfg.spec.t': 'Thickness', 'site.cfg.spec.rough': 'Required wall opening', 'site.cfg.spec.swing': 'Leaf swing',
     'site.cfg.spec.open': 'Opening', 'site.cfg.spec.left': 'Hinges left', 'site.cfg.spec.right': 'Hinges right',
     'site.cfg.spec.note': 'Sizes update live on the 3D door. Use the ruler button to show or hide them, and the person button to compare with a 175 cm person.',
+    'site.nav.track': 'Track your order',
   },
 };
