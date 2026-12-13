@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, computed, inject, input, output, signal } from '@angular/core';
 import { I18n } from '../../../core/i18n/i18n.service';
 import { DATA_MODE } from '../../../data/data.config';
 import { CalendarApi } from '../../../data/http/calendar.api';
@@ -78,7 +78,7 @@ import { MESSAGES } from './calendar.i18n';
       </ng-container>
     </app-modal>`,
 })
-export class TeamModal {
+export class TeamModal implements OnInit {
   protected readonly i18n = inject(I18n);
   private readonly api = DATA_MODE === 'http' ? inject(CalendarApi) : null;
   readonly team = input<Team | null>(null);
@@ -100,10 +100,9 @@ export class TeamModal {
 
   constructor() {
     this.i18n.add(MESSAGES);
-    queueMicrotask(() => this.fill());
     void this.api?.linkableUsers().then((u) => this.users.set(u)).catch(() => this.users.set([]));
   }
-  private fill(): void {
+  ngOnInit(): void {
     const t = this.team();
     if (!t) return;
     this.name.set(t.name); this.nameEn.set(t.nameEn ?? ''); this.kind.set(t.kind); this.capacity.set(t.capacity ?? DEFAULT_TEAM_CAPACITY); this.active.set(t.active ?? true);
