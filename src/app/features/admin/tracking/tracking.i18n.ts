@@ -1,0 +1,43 @@
+import { Messages } from '../../../core/i18n/i18n.service';
+
+/** the office side of the order tracking (part 27): the section of the order dialog and the settings page `setup/tracking` */
+export const TRACKING_MESSAGES: Messages = {
+  ar: {
+    'trk.title': 'تتبّع الطلب', 'trk.sub': 'رابط سري يتابع فيه العميل مراحل طلبه وموعد التسليم بدون تسجيل دخول.',
+    'trk.active': 'الرابط فعّال', 'trk.off': 'الرابط موقوف', 'trk.copy': 'نسخ الرابط', 'trk.copied': 'تم نسخ الرابط', 'trk.open': 'فتح الصفحة',
+    'trk.send': 'إرسال للعميل', 'trk.regenerate': 'رابط جديد', 'trk.revoke': 'إيقاف الرابط',
+    'trk.revokeConfirm': 'إيقاف رابط التتبّع؟ لن يفتح الرابط القديم، ولن تُرسل رسائل تتبّع تلقائية لهذا الطلب حتى تنشئ رابطاً جديداً.',
+    'trk.regenerateConfirm': 'إنشاء رابط تتبّع جديد؟ الرابط القديم يتوقف فوراً.',
+    'trk.regenerated': 'تم إنشاء رابط جديد', 'trk.revoked': 'تم إيقاف الرابط', 'trk.duplicate': 'هذه رسالة اليوم نفسها، افتحها من جديد',
+    'trk.messages': 'رسائل التتبّع', 'trk.noMessages': 'لم تُحضَّر رسائل تتبّع لهذا الطلب بعد.',
+    'trk.tpl.tracking-link': 'رابط التتبّع', 'trk.tpl.tracking-ready': 'الطلب جاهز', 'trk.tpl.tracking-delivery': 'موعد التوصيل',
+    'trk.tpl.tracking-installation': 'موعد التركيب', 'trk.tpl.tracking-installed': 'تم التركيب',
+    'trk.status.queued': 'بانتظار الإرسال', 'trk.status.sent': 'أُرسلت', 'trk.status.failed': 'فشلت', 'trk.status.cancelled': 'أُلغيت',
+    'trkset.title': 'تتبّع الطلبات', 'trkset.sub': 'رسائل العميل التلقائية عبر قناة الرسائل (افتراضياً رابط واتساب يرسله الموظف) وما تعرضه صفحة التتبّع العامة.',
+    'trkset.readonly': 'للعرض فقط: التعديل يحتاج صلاحية الإعدادات.',
+    'trkset.msgs': 'الرسائل التلقائية', 'trkset.msgCreated': 'رابط التتبّع عند إنشاء الطلب', 'trkset.msgReady': 'الطلب جاهز للتسليم',
+    'trkset.msgScheduled': 'حجز موعد التوصيل أو التركيب (وتغييره)', 'trkset.msgInstalled': 'تم التركيب مع روابط الضمان',
+    'trkset.page': 'صفحة التتبّع', 'trkset.showBalance': 'عرض حالة الدفع والمبلغ المتبقي',
+    'trkset.showBalanceHint': 'لا تُعرض أبداً أسعار البنود ولا المجموع ولا الدفعات؛ المتبقي فقط ليجهّز العميل الدفعة.',
+    'trkset.msgsHint': 'كل رسالة تُحضَّر مرة واحدة لكل طلب وتظهر في سجل الرسائل؛ يمكن تعديل نصوصها من شاشة القوالب.',
+  },
+  en: {
+    'trk.title': 'Order tracking', 'trk.sub': 'A private link where the customer follows the order and its delivery date without signing in.',
+    'trk.active': 'Link active', 'trk.off': 'Link switched off', 'trk.copy': 'Copy link', 'trk.copied': 'Link copied', 'trk.open': 'Open page',
+    'trk.send': 'Send to customer', 'trk.regenerate': 'New link', 'trk.revoke': 'Switch link off',
+    'trk.revokeConfirm': 'Switch the tracking link off? The old link stops working and no automatic tracking messages go out for this order until you make a new link.',
+    'trk.regenerateConfirm': 'Make a new tracking link? The old one stops at once.',
+    'trk.regenerated': 'A new link was made', 'trk.revoked': 'The link was switched off', 'trk.duplicate': 'This is today’s message again',
+    'trk.messages': 'Tracking messages', 'trk.noMessages': 'No tracking messages were prepared for this order yet.',
+    'trk.tpl.tracking-link': 'Tracking link', 'trk.tpl.tracking-ready': 'Order ready', 'trk.tpl.tracking-delivery': 'Delivery booked',
+    'trk.tpl.tracking-installation': 'Installation booked', 'trk.tpl.tracking-installed': 'Installed',
+    'trk.status.queued': 'Waiting to send', 'trk.status.sent': 'Sent', 'trk.status.failed': 'Failed', 'trk.status.cancelled': 'Cancelled',
+    'trkset.title': 'Order tracking', 'trkset.sub': 'The automatic customer messages (by default a WhatsApp link the staff sends) and what the public tracking page shows.',
+    'trkset.readonly': 'Read only: editing needs the settings permission.',
+    'trkset.msgs': 'Automatic messages', 'trkset.msgCreated': 'Tracking link when the order is created', 'trkset.msgReady': 'Order ready for delivery',
+    'trkset.msgScheduled': 'Delivery or installation booked (or moved)', 'trkset.msgInstalled': 'Installed, with the warranty links',
+    'trkset.page': 'Tracking page', 'trkset.showBalance': 'Show the payment state and the remaining amount',
+    'trkset.showBalanceHint': 'Line prices, the total and the payments are never shown; only what is left to pay.',
+    'trkset.msgsHint': 'Each message is prepared once per order and appears in the message log; edit the texts in the templates screen.',
+  },
+};

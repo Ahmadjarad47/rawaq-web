@@ -11,6 +11,7 @@ import { DEFAULT_MESSAGING, MessagingSettings } from '../../../domain/messaging/
 import { DEFAULT_MARGIN, MarginSettings } from '../../../domain/accounting/margin-watch';
 import { AftersalesSettings, DEFAULT_AFTERSALES } from '../../../domain/aftersales/aftersales';
 import { DEFAULT_REVIEW_SETTINGS, ReviewSettings } from '../../../domain/reviews/reviews';
+import { TrackingSettings } from '../../../domain/tracking/tracking';
 import { CommissionSettings } from '../../../domain/delivery/team-performance';
 import { CompanyInfo } from '../../../domain/company/company';
 import { PlanningSettings } from '../../../domain/planning/planning-settings';
@@ -177,6 +178,14 @@ export class SettingsFacade extends EntityStore<AppSettings> {
     const api = this.api;
     if (!api) { await this.save({ ...cur, reviews: { ...DEFAULT_REVIEW_SETTINGS, ...cur.reviews, ...reviews } }); return; }
     this.upsertLocal(await reloadOnStale(() => api.saveReviews(cur, reviews), () => this.refreshAdmin()));
+  }
+  /** part 27: the order tracking switches */
+  async saveTracking(tracking: TrackingSettings): Promise<void> {
+    const cur = this.main();
+    if (!cur) return;
+    const api = this.api;
+    if (!api) { await this.save({ ...cur, tracking }); return; }
+    this.upsertLocal(await reloadOnStale(() => api.saveTracking(cur, tracking), () => this.refreshAdmin()));
   }
   async savePlanning(planning: PlanningSettings): Promise<void> {
     const cur = this.main();

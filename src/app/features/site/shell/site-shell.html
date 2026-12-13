@@ -19,6 +19,7 @@
             <app-sicon class="ti-sun" name="sun" [size]="18" />
           </span>
         </button>
+        <a class="tool track" routerLink="/track" routerLinkActive="active" [attr.aria-label]="'site.nav.track' | t"><app-sicon name="truck" [size]="18" /><span class="track-tx">{{ 'site.nav.track' | t }}</span></a>
         <a class="cta" routerLink="/configurator">{{ 'site.cta.configure' | t }}</a>
       </div>
     </div>
@@ -48,6 +49,7 @@
     </div>
     <nav class="container foot-links" [attr.aria-label]="'site.footer.explore' | t">
       @for (n of nav; track n.path) { <a [routerLink]="n.path">{{ n.key | t }}</a> }
+      <a routerLink="/track">{{ 'site.nav.track' | t }}</a>
     </nav>
     <div class="container foot-contact">
       <span><app-sicon name="phone" [size]="16" /> <a [href]="'tel:' + contact.phone.replaceAll(' ', '')" dir="ltr">{{ contact.phone }}</a></span>

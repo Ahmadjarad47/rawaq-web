@@ -20,12 +20,13 @@ import { OrderLookup, PAY_KIND, STATUS_KIND, dateOf, isoOfDate, msg } from './or
 import { permChecker } from '../../../core/auth/can';
 import { OrderDoors } from '../aftersales/order-doors';
 import { OrderReview } from '../aftersales/order-review';
+import { OrderTrackingSection } from '../tracking/order-tracking';
 
 type Method = 'cash' | 'knet' | 'transfer' | 'cheque';
 
 @Component({
   selector: 'app-order-detail',
-  imports: [Alert, Modal, TPipe, KwdPipe, FDatePipe, Pill, Door3dModal, OrderDoors, OrderReview, RouterLink, MarginBadge, ...MATERIAL_UI],
+  imports: [Alert, Modal, TPipe, KwdPipe, FDatePipe, Pill, Door3dModal, OrderDoors, OrderReview, OrderTrackingSection, RouterLink, MarginBadge, ...MATERIAL_UI],
   changeDetection: ChangeDetectionStrategy.OnPush,
   encapsulation: ViewEncapsulation.None,
   templateUrl: './order-detail.html',
