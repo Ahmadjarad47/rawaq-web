@@ -56,6 +56,11 @@ export const ICON_PATHS: Record<string, string> = {
   send: 'M22 2L11 13M22 2l-7 20-4-9-9-4z',
   wrench: 'M14.7 6.3a4 4 0 0 0 5 5L21 17l-4 4-5.7-1.3L4 12.4 3 9l3.4 1 4.5-4.5a4 4 0 0 1 3.8.8zM5 19l3-3',
   qr: 'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h-3zM20 14v3M14 20h3M20 20h1M17 17v3',
+  // part 16: the delivery calendar and the team members
+  'chevron-up': 'M6 15l6-6 6 6',
+  calendar: 'M4 6h16v15H4zM4 10h16M8 3v5M16 3v5M8 14h2M14 14h2M8 17h2',
+  team: 'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 6.5M18 14a5.5 5.5 0 0 1 3.5 6',
+  link: 'M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1',
 };
 
 @Component({

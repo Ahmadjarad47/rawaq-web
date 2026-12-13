@@ -1,4 +1,4 @@
-import { Job, JobKind, JobStatus, JobWindow, Team, TeamKind, ToScheduleRow } from '../../domain/delivery/delivery';
+import { Job, JobKind, JobStatus, JobWindow, Team, TeamKind, TeamMember, ToScheduleRow } from '../../domain/delivery/delivery';
 import { OrderStatus } from '../../domain/orders/order';
 import { DayLoad, QueueRow, Station, StationKind, StationLoad } from '../../domain/production/production';
 import { ChecklistItem, Inspection, InspectionResult, Outcome, QualityQueueRow } from '../../domain/quality/quality';
@@ -84,7 +84,11 @@ export const inspectionToBody = (i: Inspection): unknown => ({
 });
 
 // ---- teams and jobs ----
-export interface TeamDto { id: string; name: string; nameEn?: string | null; kind: TeamKind; members: string[]; active: boolean; version: number | string }
+export interface TeamMemberDto { position: number; name: string; userId?: string | null; userName?: string | null; userNameEn?: string | null }
+export interface TeamDto {
+  id: string; name: string; nameEn?: string | null; kind: TeamKind; members: string[]; active: boolean; version: number | string;
+  /** part 16 */ capacity?: number; memberDetails?: TeamMemberDto[];
+}
 export interface JobDto {
   id: string; orderId: string; orderNo: string; customerName: string; kind: JobKind; teamId: string; date: string; window: JobWindow; status: string;
   address: string; notes?: string | null; completedAt?: string | null; firstJobDate?: string | null; rescheduleCount?: number; failCount?: number; version: number | string;
@@ -96,12 +100,29 @@ export interface ReadyRowDto { orderId: string; orderNo: string; customerName: s
 export function teamFromDto(d: TeamDto, etag?: string | null): Team {
   const t: Team = { id: d.id, name: d.name, kind: d.kind, members: [...d.members], active: d.active };
   if (d.nameEn) t.nameEn = d.nameEn;
+  // part 16: the capacity and the members with their user links
+  if (d.capacity !== undefined) t.capacity = d.capacity;
+  if (d.memberDetails) {
+    t.memberDetails = [...d.memberDetails].sort((a, b) => a.position - b.position).map((m) => {
+      const r: TeamMember = { name: m.name };
+      if (m.userId) r.userId = m.userId;
+      if (m.userName) r.userName = m.userName;
+      if (m.userNameEn) r.userNameEn = m.userNameEn;
+      return r;
+    });
+  }
   const v = ver(etag, d.version);
   if (v !== undefined) t.version = v;
   return t;
 }
+/** part 16: with member details the members go as `{name, userId}` (blank rows dropped) and the capacity when set; without them, the plain names of part 08 */
 export const teamToBody = (t: Team): unknown => ({
-  name: t.name.trim(), nameEn: t.nameEn?.trim() || null, kind: t.kind, members: t.members.map((m) => m.trim()).filter(Boolean), active: t.active ?? true,
+  name: t.name.trim(), nameEn: t.nameEn?.trim() || null, kind: t.kind,
+  ...(t.capacity !== undefined ? { capacity: t.capacity } : {}),
+  members: t.memberDetails
+    ? t.memberDetails.map((m) => ({ name: m.name.trim(), userId: m.userId ?? null })).filter((m) => m.name || m.userId)
+    : t.members.map((m) => m.trim()).filter(Boolean),
+  active: t.active ?? true,
 });
 
 /** SPA `on_the_way` <-> API `on-the-way` */
