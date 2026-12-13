@@ -3,14 +3,16 @@
     @if (can('delivery.create')) { <button matButton="filled" type="button" (click)="create()">{{ 'delivery.addJob' | t }}</button> }
   </app-page-head>
 
-  @if (perf()) {
-    <mat-tab-group animationDuration="0ms" mat-stretch-tabs="false" mat-align-tabs="start">
-      <mat-tab [label]="'delivery.tab.schedule' | t"><div class="tab-body"><ng-container *ngTemplateOutlet="schedule" /></div></mat-tab>
+  <mat-tab-group animationDuration="0ms" mat-stretch-tabs="false" mat-align-tabs="start">
+    <mat-tab [label]="'delivery.tab.schedule' | t"><div class="tab-body"><ng-container *ngTemplateOutlet="schedule" /></div></mat-tab>
+    @if (calendar) {
+      <mat-tab [label]="'delivery.tab.calendar' | t"><ng-template matTabContent><div class="tab-body"><app-calendar-tab (editJob)="edit($event)" /></div></ng-template></mat-tab>
+    }
+    <mat-tab [label]="'delivery.tab.teams' | t"><ng-template matTabContent><div class="tab-body"><app-teams-tab /></div></ng-template></mat-tab>
+    @if (perf()) {
       <mat-tab [label]="'delivery.tab.performance' | t"><ng-template matTabContent><div class="tab-body"><app-team-performance-tab /></div></ng-template></mat-tab>
-    </mat-tab-group>
-  } @else {
-    <ng-container *ngTemplateOutlet="schedule" />
-  }
+    }
+  </mat-tab-group>
 </div>
 
 <ng-template #schedule>
