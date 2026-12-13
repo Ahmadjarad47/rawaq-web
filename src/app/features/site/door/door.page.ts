@@ -1,14 +1,16 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal, viewChild } from '@angular/core';
 import { I18n } from '../../../core/i18n/i18n.service';
 import { Seo } from '../../../core/seo/seo.service';
 import { ApiError } from '../../../data/http/api-client';
 import { PublicDoorApi } from '../../../data/http/aftersales.api';
+import { PublicFilesApi } from '../../../data/http/files.api';
 import { DOOR_COLORS } from '../../../domain/catalog/product';
 import { PublicDoor, ticketProblems } from '../../../domain/aftersales/aftersales';
 import { FDatePipe } from '../../../shared/pipes/kwd.pipe';
 import { TPipe } from '../../../shared/pipes/t.pipe';
 import { DoorArt } from '../ui/door-art';
 import { SiteIcon } from '../ui/site-icon';
+import { PhotoPicker } from '../ui/photo-picker';
 import { DOOR_MESSAGES } from './door.i18n';
 
 type Load = 'loading' | 'ok' | 'notfound' | 'error';
@@ -21,7 +23,7 @@ const ERR_KEY = { name: 'door.errName', phone: 'door.errPhone', description: 'do
  */
 @Component({
   selector: 'app-door-page',
-  imports: [TPipe, FDatePipe, DoorArt, SiteIcon],
+  imports: [TPipe, FDatePipe, DoorArt, PhotoPicker, SiteIcon],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './door.page.html',
   styleUrl: './door.page.scss',
@@ -30,6 +32,11 @@ export default class DoorPage {
   protected readonly i18n = inject(I18n);
   private readonly api = inject(PublicDoorApi);
   private readonly seo = inject(Seo);
+  private readonly files = inject(PublicFilesApi);
+  private readonly picker = viewChild(PhotoPicker);
+  /** part 15: how many photos a customer may add (0 hides the picker; unknown until the limits answer) */
+  protected readonly photoLimit = signal(0);
+  protected readonly photoMax = signal(10 * 1024 * 1024);
   /** route param :token */
   readonly token = input<string>();
 
@@ -52,6 +59,7 @@ export default class DoorPage {
     inject(I18n).add(DOOR_MESSAGES);
     effect(() => { this.seo.noindex(this.i18n.t('door.title')); });
     effect(() => { const t = this.token(); if (t) void this.load(t); });
+    this.files.limits().then((l) => { this.photoLimit.set(l.photoLimit); this.photoMax.set(l.maxPhotoBytes); }, () => undefined);
   }
 
   protected async load(token = this.token() ?? ''): Promise<void> {
@@ -73,6 +81,9 @@ export default class DoorPage {
     try {
       const r = await this.api.request(token, { name: this.name().trim(), phone: this.phone().trim(), description: this.desc().trim() });
       this.sent.set({ no: r.ticketNo, existing: r.existing });
+      // part 15 R15: the photos go on the request that now exists (a new one or the live one it was added to)
+      const picker = this.picker();
+      if (picker?.hasPhotos()) await picker.uploadAll((blob, name, progress) => this.files.doorPhoto(token, blob, name, progress));
       this.desc.set(''); this.submitted.set(false);
       void this.load(token); // the page now shows the live ticket
     } catch (e) {

@@ -15,6 +15,7 @@ import type { MessagingSettings } from '../messaging/messaging';
 import type { QuoteSettings } from '../quotes/followup';
 import type { AftersalesSettings } from '../aftersales/aftersales';
 import type { ReviewSettings } from '../reviews/reviews';
+import type { FileSettings } from '../files/files';
 import type { CommissionSettings } from '../delivery/team-performance';
 import { PlanningSettings } from '../planning/planning-settings';
 import type { TrackingSettings } from '../tracking/tracking';
@@ -80,6 +81,8 @@ export interface AppSettings {
   reviews?: ReviewSettings;
   /** part 27: the automatic order tracking messages and whether the public page shows the remaining amount (setup.edit) */
   tracking?: TrackingSettings;
+  /** part 15: the customer signature on a done job and the public photo limit (setup.edit) */
+  files?: FileSettings;
   /** HTTP only: server version (ETag) of the settings document */
   version?: string;
 }

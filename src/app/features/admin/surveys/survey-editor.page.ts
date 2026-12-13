@@ -17,6 +17,7 @@ import {
 import { Alert, Confirm, FDatePipe, MATERIAL_UI, Modal, PageHead, Pill, PillKind, TPipe } from '../../../shared/ui';
 import { ProductsFacade } from '../catalog/products.facade';
 import { DirectionIcon } from './direction-icon';
+import { Attachments } from '../shared/attachments/attachments';
 import { MESSAGES } from './surveys.i18n';
 import { SurveysFacade } from './surveys.facade';
 
@@ -30,7 +31,7 @@ const isoOf = (d: Date | null): string => (d ? d.toLocaleDateString('sv-SE') : '
  */
 @Component({
   selector: 'app-survey-editor-page',
-  imports: [Alert, DirectionIcon, Modal, PageHead, Pill, RouterLink, TPipe, ...MATERIAL_UI],
+  imports: [Alert, Attachments, DirectionIcon, Modal, PageHead, Pill, RouterLink, TPipe, ...MATERIAL_UI],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './survey-editor.page.html',
   styleUrl: './survey-editor.page.scss',
@@ -66,6 +67,8 @@ export default class SurveyEditorPage {
 
   private readonly id = toSignal(inject(ActivatedRoute).paramMap, { requireSync: true });
   protected readonly isNew = computed(() => this.id().get('id') === 'new');
+  /** part 15: photos go on an opening the server already has (its id); a new opening gets them after the save */
+  protected readonly savedOpenings = computed(() => new Set((this.survey()?.openings ?? []).map((o) => o.id).filter((id): id is string => !!id)));
   protected readonly editable = computed(() => this.facade.available && this.can('quotes.edit') && (!this.survey() || canEdit(this.survey()!)));
   protected readonly status = computed(() => this.survey()?.status ?? 'draft');
   protected readonly kind = computed(() => KIND[this.status()]);

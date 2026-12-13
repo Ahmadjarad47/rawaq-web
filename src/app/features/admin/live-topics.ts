@@ -31,6 +31,7 @@ import { ReviewsFacade } from './aftersales/reviews.facade';
 import { CalendarFacade } from './delivery/calendar.facade';
 import { UsersFacade } from './users/users.facade';
 import { VouchersFacade } from './vouchers/vouchers.facade';
+import { FilesApi } from '../../data/http/files.api';
 
 type Loadable = { loaded(): boolean; refresh(): Promise<void> };
 const MAX_QUOTE_TOASTS = 3;
@@ -128,6 +129,8 @@ export function buildLiveHandlers(injector: Injector): LiveHandlers {
       reviews: of(ReviewsFacade),
       // part 16: a public holiday was added or removed: the delivery calendar re-reads (when open)
       holidays: () => get(CalendarFacade).refreshIfOpen(),
+      // part 15: the id of a files event is the OWNER whose attachments changed: an open gallery of that record reloads
+      files: (events) => { get(FilesApi).changed$.next(events.map((e) => e.id)); },
     },
     activity: async (events) => {
       const crm = get(CrmApi), facade = get(ActivityFacade);

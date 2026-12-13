@@ -82,6 +82,7 @@
                   <textarea rows="4" [value]="desc()" (input)="on(desc, $event)" [attr.aria-invalid]="err('description') ? 'true' : null"></textarea>
                   @if (err('description')) { <small class="err">{{ err('description') | t }}</small> }
                 </label>
+                @if (photoLimit() > 0) { <app-photo-picker [limit]="photoLimit()" [maxBytes]="photoMax()" /> }
                 <!-- the bot trap: a human never sees it, the API drops a request that fills it -->
                 <input class="hp" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" />
                 <button class="btn brass lg" type="submit" [disabled]="sending()">{{ 'door.send' | t }}</button>

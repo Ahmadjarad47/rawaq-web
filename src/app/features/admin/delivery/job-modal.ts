@@ -5,12 +5,16 @@ import { I18n } from '../../../core/i18n/i18n.service';
 import { JOB_STATUSES, Job, JobKind, JobStatus, JobWindow, Team, completionStage } from '../../../domain/delivery/delivery';
 import { STAGES } from '../../../domain/orders/order';
 import { permChecker } from '../../../core/auth/can';
+import { Attachment, signatureRequired } from '../../../domain/files/files';
+import { Attachments } from '../shared/attachments/attachments';
+import { registerFilesI18n } from '../shared/attachments/attachments.i18n';
+import { SettingsFacade } from '../setup/setup.facade';
 
 export interface OrderOption { id: string; label: string; site: string; kind: JobKind; }
 
 @Component({
   selector: 'app-job-modal',
-  imports: [...MATERIAL_UI, TextFieldModule, Alert, Modal, TPipe],
+  imports: [...MATERIAL_UI, TextFieldModule, Alert, Attachments, Modal, TPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-modal [heading]="(isNew() ? 'delivery.newJob' : 'delivery.editJob') | t" (closed)="closed.emit()">
@@ -51,6 +55,11 @@ export interface OrderOption { id: string; label: string; site: string; kind: Jo
           </div>
         }
       </div>
+      @if (!isNew()) {
+        <app-attachments ownerType="job" [ownerId]="job().id" [kinds]="['photo', 'signature']" [heading]="'files.title' | t" (changed)="files.set($event)" />
+        @if (needsSignature() && status() === 'done' && !customerSigned()) { <app-alert kind="warn">{{ 'files.signatureNeeded' | t }}</app-alert> }
+        @else if (needsSignature()) { <small class="muted">{{ (customerSigned() ? 'files.customerSigned' : 'files.customerNotSigned') | t }}</small> }
+      }
       @if (error()) { <app-alert kind="bad">{{ error() | t }}</app-alert> }
       <ng-container foot>
         @if (!isNew()) { @if (can('delivery.delete')) { <button matButton="outlined" class="danger" type="button" (click)="removed.emit()">{{ 'common.delete' | t }}</button> } }
@@ -64,6 +73,7 @@ export interface OrderOption { id: string; label: string; site: string; kind: Jo
     </app-modal>`,
 })
 export class JobModal implements OnInit {
+  constructor() { registerFilesI18n(); }
   protected readonly can = permChecker();
   readonly job = input.required<Job>();
   readonly isNew = input(true);
@@ -75,7 +85,12 @@ export class JobModal implements OnInit {
   /** asks the page to open the 3D installation preview for this order */
   readonly preview = output<string>();
   private readonly i18n = inject(I18n);
+  private readonly settings = inject(SettingsFacade);
   protected readonly statuses = JOB_STATUSES;
+  /** the job's attachments as the gallery last reported them (part 15): the customer signature the settings may ask for */
+  protected readonly files = signal<Attachment[]>([]);
+  protected readonly customerSigned = computed(() => this.files().some((a) => a.kind === 'signature' && a.signer?.role === 'customer'));
+  protected readonly needsSignature = computed(() => signatureRequired(this.settings.byId('main')?.files, this.kind()));
   protected readonly orderId = signal('');
   protected readonly kind = signal<JobKind>('delivery');
   protected readonly teamId = signal('');

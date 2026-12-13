@@ -12,6 +12,7 @@ import { DEFAULT_MARGIN, MarginSettings } from '../../../domain/accounting/margi
 import { AftersalesSettings, DEFAULT_AFTERSALES } from '../../../domain/aftersales/aftersales';
 import { DEFAULT_REVIEW_SETTINGS, ReviewSettings } from '../../../domain/reviews/reviews';
 import { TrackingSettings } from '../../../domain/tracking/tracking';
+import { DEFAULT_FILE_SETTINGS, FileSettings } from '../../../domain/files/files';
 import { CommissionSettings } from '../../../domain/delivery/team-performance';
 import { CompanyInfo } from '../../../domain/company/company';
 import { PlanningSettings } from '../../../domain/planning/planning-settings';
@@ -186,6 +187,14 @@ export class SettingsFacade extends EntityStore<AppSettings> {
     const api = this.api;
     if (!api) { await this.save({ ...cur, tracking }); return; }
     this.upsertLocal(await reloadOnStale(() => api.saveTracking(cur, tracking), () => this.refreshAdmin()));
+  }
+  /** part 15: the signature and public photo settings */
+  async saveFiles(files: FileSettings): Promise<void> {
+    const cur = this.main();
+    if (!cur) return;
+    const api = this.api;
+    if (!api) { await this.save({ ...cur, files: { ...DEFAULT_FILE_SETTINGS, ...cur.files, ...files } }); return; }
+    this.upsertLocal(await reloadOnStale(() => api.saveFiles(cur, files), () => this.refreshAdmin()));
   }
   async savePlanning(planning: PlanningSettings): Promise<void> {
     const cur = this.main();

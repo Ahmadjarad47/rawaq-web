@@ -17,7 +17,7 @@ export const LOOKUP_PAGES: Record<string, LookupPageConfig> = {
   'lost-reasons': { kind: 'lostReason', fields: [], icon: 'catalog' },
 };
 
-export const SETUP_ROUTES: { slug: string; page: 'lookup' | 'sizes' | 'projects' | 'contact' | 'planning' | 'company' | 'messaging' | 'templates' | 'backups' | 'quotes' | 'aftersales' | 'tracking' }[] = [
+export const SETUP_ROUTES: { slug: string; page: 'lookup' | 'sizes' | 'projects' | 'contact' | 'planning' | 'company' | 'messaging' | 'templates' | 'backups' | 'quotes' | 'aftersales' | 'tracking' | 'files' }[] = [
   ...Object.keys(LOOKUP_PAGES).map((slug) => ({ slug, page: 'lookup' as const })),
   { slug: 'sizes', page: 'sizes' }, { slug: 'projects', page: 'projects' }, { slug: 'contact', page: 'contact' },
   { slug: 'planning', page: 'planning' }, { slug: 'company', page: 'company' },
@@ -25,4 +25,5 @@ export const SETUP_ROUTES: { slug: string; page: 'lookup' | 'sizes' | 'projects'
   { slug: 'quotes', page: 'quotes' },
   { slug: 'aftersales', page: 'aftersales' },
   { slug: 'tracking', page: 'tracking' },
+  { slug: 'files', page: 'files' },
 ];

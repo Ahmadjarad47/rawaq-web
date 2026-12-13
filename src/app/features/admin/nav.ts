@@ -33,6 +33,8 @@ export const NAV: NavItem[] = [
   // Public website content — "محتوى الموقع"
   setup('sectors', 'site', 'site'), setup('projects', 'site', 'site'), setup('contact', 'contacts', 'site'),
   { path: 'users', key: 'nav.users', icon: 'users', group: 'admin' },
+  // part 15: attachments settings (the customer signature on a done job, the public photo limit)
+  { ...setup('files', 'paperclip'), httpOnly: true },
 ];
 /** the permission module a nav item is guarded by */
 export const permOf = (n: NavItem): PermModule => n.perm ?? (n.path as PermModule);
