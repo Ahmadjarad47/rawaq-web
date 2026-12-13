@@ -30,6 +30,9 @@ import { SmoothScroll } from '../../../shared/motion';
 import { NAV, permOf } from '../nav';
 import { MESSAGES as SETUP_MESSAGES } from '../setup/setup.i18n';
 import { autoLabelTables } from '../../../shared/ui/table-labels';
+import { MatDialog, MatDialogRef } from '@angular/material/dialog';
+import { CommandPalette } from './command-palette';
+import { SEARCH_MESSAGES } from './search.i18n';
 
 @Component({
   selector: 'app-admin-shell',
@@ -61,6 +64,19 @@ export class AdminShell {
   protected readonly roleName = computed(() => { const r = this.auth.currentRole(); return r ? this.i18n.pick(r.name, r.nameEn) : ''; });
   /** other active users the demo can impersonate (never against the real API: no impersonation there) */
   protected readonly switchable = computed(() => DATA_MODE === 'http' ? [] : this.usersStore.items().filter((u) => u.status === 'active' && u.id !== this.auth.currentUser()?.id));
+  /** part 14: the command palette (one at a time), opened by the top-bar button or Ctrl+K / ⌘K */
+  private readonly dialog = inject(MatDialog);
+  private palette: MatDialogRef<CommandPalette> | null = null;
+  protected readonly isMac = typeof navigator !== 'undefined' && /mac|iphone|ipad/i.test(navigator.platform || navigator.userAgent);
+  protected openSearch(): void {
+    if (this.palette) return;
+    const phone = this.mobile();
+    this.palette = this.dialog.open(CommandPalette, {
+      panelClass: 'rq-palette', autoFocus: 'input.pal-input', restoreFocus: true, ariaLabel: this.i18n.t('search.title'),
+      width: phone ? '100vw' : '680px', maxWidth: '100vw', height: phone ? '100dvh' : undefined, position: { top: phone ? '0' : '8vh' },
+    });
+    this.palette.afterClosed().subscribe(() => { this.palette = null; });
+  }
   protected role(id: string): string { const r = this.rolesStore.byId(id); return r ? this.i18n.pick(r.name, r.nameEn) : ''; }
 
   constructor() {
@@ -72,6 +88,15 @@ export class AdminShell {
     const host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
     const destroyRef = inject(DestroyRef);
     afterNextRender(() => { const stop = autoLabelTables(host); destroyRef.onDestroy(stop); });
+    // part 14: Ctrl+K / ⌘K anywhere in the admin opens the search (by the key position, so an Arabic keyboard layout works too)
+    this.i18n.add(SEARCH_MESSAGES);
+    afterNextRender(() => {
+      const onKey = (e: KeyboardEvent): void => {
+        if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && (e.code === 'KeyK' || e.key.toLowerCase() === 'k')) { e.preventDefault(); this.openSearch(); }
+      };
+      host.ownerDocument.addEventListener('keydown', onKey);
+      destroyRef.onDestroy(() => host.ownerDocument.removeEventListener('keydown', onKey));
+    });
   }
 
   protected profile(): void {

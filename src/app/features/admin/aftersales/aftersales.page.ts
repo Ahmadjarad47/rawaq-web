@@ -5,6 +5,7 @@ import { PageEvent } from '@angular/material/paginator';
 import { debounced } from '../../../data/server-pager';
 import { I18n } from '../../../core/i18n/i18n.service';
 import { permChecker } from '../../../core/auth/can';
+import { onQueryParam } from '../shared/deep-link';
 import { DoorUnit, DoorUnitRow, TICKET_STATUSES, TicketRow, TicketStatus } from '../../../domain/aftersales/aftersales';
 import { Alert, Empty, FDatePipe, MATERIAL_UI, PageHead, Pill, PillKind, TPipe } from '../../../shared/ui';
 import { MESSAGES } from './aftersales.i18n';
@@ -64,6 +65,8 @@ export default class AftersalesPage {
       if (review || p.get('tab') === 'reviews') this.tab.set(2);
       if (review) this.reviewId.set(review);
     });
+    // part 14: `?door={id}` (the command palette) opens that door on the installed-doors tab
+    onQueryParam('door', (id) => { this.setTab(1); this.openDoorId.set(id); });
   }
 
   protected setTab(i: number): void { this.tab.set(i); if (i === 1) void this.facade.openDoors(); }

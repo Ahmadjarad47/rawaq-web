@@ -21,6 +21,7 @@ import { MESSAGES as PROJECT_MESSAGES } from '../projects/projects.i18n';
 import { OrderForm } from './order-form';
 import { OrderDetail } from './order-detail';
 import { permChecker } from '../../../core/auth/can';
+import { onQueryParam } from '../shared/deep-link';
 
 @Component({
   selector: 'app-orders-page',
@@ -93,6 +94,8 @@ export default class OrdersPage {
     effect(() => { const id = this.projectId() || undefined; untracked(() => { void this.pager.setQuery({ projectId: id }); }); });
     effect(() => { const v = this.view(); if (v === 'board' || v === 'list') this.mode.set(v); });
     effect(() => { const o = this.open(); if (o) untracked(() => this.openOrder(o)); });
+    // part 14: `?new=1` (the command palette) opens the new-order form
+    onQueryParam('new', () => { if (this.can('orders.create')) this.creating.set(true); });
   }
 
   protected clearProject(): void { void this.router.navigate([], { queryParams: { projectId: null }, queryParamsHandling: 'merge', replaceUrl: true }); }

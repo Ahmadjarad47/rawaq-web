@@ -42,6 +42,9 @@
       }
       <span class="muted date">{{ today() }}</span>
       <span class="grow"></span>
+      <button type="button" class="sbtn" (click)="openSearch()" [attr.aria-label]="'search.title' | t" aria-keyshortcuts="Control+K Meta+K" aria-haspopup="dialog">
+        <mat-icon svgIcon="search" /><span class="sl">{{ 'search.open' | t }}…</span><kbd class="kb">{{ isMac ? '⌘K' : 'Ctrl K' }}</kbd>
+      </button>
       <mat-chip-set class="demo" aria-label="demo"><mat-chip disableRipple>{{ 'common.demo' | t }}</mat-chip></mat-chip-set>
       <app-notification-bell />
       @if (auth.currentUser(); as me) {
