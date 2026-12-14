@@ -18,6 +18,7 @@ export const DOOR_MESSAGES: Messages = {
     'door.sent': 'وصلنا طلبك برقم {no}. سنتواصل معك قريباً.', 'door.sentExisting': 'أضفنا ملاحظتك إلى طلبك القائم رقم {no}.',
     'door.cancelled': 'طلب هذا الباب ملغى، فلا يمكن فتح طلب صيانة. تواصل معنا.', 'door.fail': 'تعذّر إرسال الطلب، حاول مرة أخرى.', 'door.rate': 'محاولات كثيرة، انتظر قليلاً ثم أعد المحاولة.',
     'door.contactTitle': 'تواصل معنا', 'door.call': 'اتصال', 'door.whatsapp': 'واتساب',
+    'door.inactive': 'هذا الباب لم يعد فعّالاً', 'door.inactiveText': 'أُزيل هذا الباب أو استُبدل، فلا يُفتح عليه طلب صيانة. إذا عندك باب جديد مكانه امسح الستيكر الجديد، أو تواصل معنا.',
   },
   en: {
     'door.eyebrow': 'Warranty & service', 'door.title': 'Door card', 'door.loading': 'Loading the door…',
@@ -35,5 +36,6 @@ export const DOOR_MESSAGES: Messages = {
     'door.sent': 'We got your request, number {no}. We will contact you soon.', 'door.sentExisting': 'We added your note to your open request, number {no}.',
     'door.cancelled': 'The order of this door is cancelled, so a service request cannot be opened. Please contact us.', 'door.fail': 'Could not send the request, please try again.', 'door.rate': 'Too many attempts, wait a little and try again.',
     'door.contactTitle': 'Contact us', 'door.call': 'Call', 'door.whatsapp': 'WhatsApp',
+    'door.inactive': 'This door is no longer active', 'door.inactiveText': 'This door was removed or replaced, so no service request can be opened on it. If a new door took its place, scan its new sticker, or contact us.',
   },
 };
