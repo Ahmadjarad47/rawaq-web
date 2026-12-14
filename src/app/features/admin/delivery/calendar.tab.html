@@ -56,6 +56,9 @@
             <b>{{ laneName(lane) }}</b>
             <small class="muted">{{ 'delivery.kind.' + lane.kind | t }} · {{ lane.members.length }} · {{ 'teams.perDay' | t: { n: lane.capacity } }}</small>
             @if (!lane.active) { <small class="stop">{{ 'cal.inactive' | t }}</small> }
+            @if (lane.onTimePct !== null && lane.onTimePct !== undefined) {
+              <app-pill class="ontime" [kind]="onTimeTone(lane.onTimePct)" [matTooltip]="'cal.onTimeTip' | t: { on: lane.onTime ?? 0, done: lane.jobsDone ?? 0 }">{{ 'cal.onTime' | t: { pct: pct(lane.onTimePct) } }}</app-pill>
+            }
           </div>
           @for (day of days(); track day.date) {
             @let ld = load(lane.id, day.date);

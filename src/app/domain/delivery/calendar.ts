@@ -13,7 +13,8 @@ export const CALENDAR_STATUSES: JobStatus[] = ['planned', 'on_the_way', 'done', 
 export interface HolidayRef { id: string; name: string; nameEn?: string }
 export interface Holiday extends HolidayRef { date: IsoDate; version?: string }
 export interface CalendarDay { date: IsoDate; weekend: boolean; workDay: boolean; holiday: HolidayRef | null }
-export interface CalendarLane { id: string; name: string; nameEn?: string; kind: TeamKind; active: boolean; capacity: number; members: string[] }
+/** a team lane; `jobsDone`/`onTime`/`onTimePct` are the part 24 on-time share for the shown period (spec 16 R18; `onTimePct` null when the team finished nothing) */
+export interface CalendarLane { id: string; name: string; nameEn?: string; kind: TeamKind; active: boolean; capacity: number; members: string[]; jobsDone?: number; onTime?: number; onTimePct?: number | null }
 export interface CalendarEntry {
   type: EntryType; id: string; teamId: string; date: IsoDate; window: JobWindow; kind: CalendarKind; status: EntryStatus;
   orderId: string; orderNo: string; customerName: string; address: string; doors?: number; notes?: string; version: string;

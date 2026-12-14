@@ -14,7 +14,7 @@ export interface CalendarEntryDto {
 export interface CalendarDto {
   from: string; to: string; today: string; visitsVisible: boolean;
   days: { date: string; weekend: boolean; workDay: boolean; holiday?: { id: string; name: string; nameEn?: string | null } | null }[];
-  teams: { id: string; name: string; nameEn?: string | null; kind: TeamKind; active: boolean; capacity: number; members: string[] }[];
+  teams: { id: string; name: string; nameEn?: string | null; kind: TeamKind; active: boolean; capacity: number; members: string[]; jobsDone?: number; onTime?: number; onTimePct?: number | null }[];
   entries: CalendarEntryDto[];
   load: { teamId: string; date: string; count: number; capacity: number; over: boolean }[];
 }
@@ -38,7 +38,7 @@ export const calendarFromDto = (d: CalendarDto): CalendarData => ({
     date: dateOf(x.date), weekend: x.weekend, workDay: x.workDay,
     holiday: x.holiday ? { id: x.holiday.id, name: x.holiday.name, ...(x.holiday.nameEn ? { nameEn: x.holiday.nameEn } : {}) } : null,
   })),
-  teams: d.teams.map((t) => ({ id: t.id, name: t.name, ...(t.nameEn ? { nameEn: t.nameEn } : {}), kind: t.kind, active: t.active, capacity: t.capacity, members: [...t.members] })),
+  teams: d.teams.map((t) => ({ id: t.id, name: t.name, ...(t.nameEn ? { nameEn: t.nameEn } : {}), kind: t.kind, active: t.active, capacity: t.capacity, members: [...t.members], jobsDone: t.jobsDone ?? 0, onTime: t.onTime ?? 0, onTimePct: t.onTimePct ?? null })),
   entries: d.entries.map(entryFromDto),
   load: d.load.map((l) => ({ ...l, date: dateOf(l.date) })),
 });
