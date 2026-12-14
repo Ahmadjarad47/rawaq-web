@@ -207,3 +207,33 @@ export function overlayVisit(visit: TechVisit, pending: readonly PendingWrite[],
   const known = new Set(out.fieldNotes.map((n) => n.id));
   return notes.length ? { ...out, fieldNotes: [...notes.filter((n) => !known.has(n.id)), ...out.fieldNotes] } : out;
 }
+
+/** a queued write as the agenda reads it (an outbox entry) */
+export interface QueuedWrite { kind: string; target: string; payload: unknown; state: string }
+
+/**
+ * The agenda as the phone shows it: the status moves and visit completions still waiting in the queue are laid over the items (spec 17 section 6.2), so the list agrees with the
+ * job screen before the queue is replayed.
+ */
+export function agendaWithPending(a: Agenda, queued: readonly QueuedWrite[]): Agenda {
+  let out = a;
+  for (const w of queued) {
+    if (w.state !== 'pending') continue;
+    if (w.kind === 'job-status') { const p = w.payload as JobStatusPayload; out = patchAgenda(out, p.jobId, { status: p.status }); }
+    if (w.kind === 'visit-done') { const p = w.payload as VisitDonePayload; out = patchAgenda(out, p.visitId, { status: 'done' }); }
+  }
+  return out;
+}
+
+export type AgendaSectionKey = 'today' | 'upcoming' | 'recent';
+export interface AgendaSection { key: AgendaSectionKey; items: AgendaItem[] }
+
+/** today always (an empty today says "no work today"), then the upcoming and the recent ones when there are any (spec 17 R3) */
+export const agendaSections = (a: Agenda): AgendaSection[] => [
+  { key: 'today' as const, items: a.today },
+  ...(a.upcoming.length ? [{ key: 'upcoming' as const, items: a.upcoming }] : []),
+  ...(a.recent.length ? [{ key: 'recent' as const, items: a.recent }] : []),
+];
+
+/** the queued writes of one record (`job:<id>`) that are not sent yet */
+export const pendingFor = (queued: readonly QueuedWrite[], target: string): number => queued.filter((w) => w.target === target).length;

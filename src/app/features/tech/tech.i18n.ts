@@ -37,7 +37,7 @@ export const MESSAGES: Messages = {
     'tech.visit.title': 'زيارة صيانة', 'tech.visit.notFound': 'الزيارة مش ضمن زياراتك.', 'tech.visit.description': 'الطلب', 'tech.visit.door': 'الباب',
     'tech.visit.warranty': 'ضمن الضمان', 'tech.visit.noWarranty': 'خارج الضمان', 'tech.visit.warrantyEnds': 'الضمان لـ {d}', 'tech.visit.installedOn': 'تركّب {d}',
     'tech.visit.complete': 'تم الإنجاز', 'tech.visit.resolution': 'شو انعمل؟', 'tech.visit.charge': 'مبلغ الزيارة (د.ك) — اختياري',
-    'tech.visit.resolutionInvalid': 'ملاحظة الحل من 3 لـ 500 حرف', 'tech.visit.done': 'الزيارة منجزة', 'tech.visit.forbidden': 'ما عندك صلاحية زيارات الصيانة.',
+    'tech.visit.confirm': 'تأكيد: الزيارة انجزت؟', 'tech.visit.resolutionInvalid': 'ملاحظة الحل من 3 لـ 500 حرف', 'tech.visit.done': 'الزيارة منجزة', 'tech.visit.forbidden': 'ما عندك صلاحية زيارات الصيانة.',
     // surveys
     'tech.surveys.title': 'القياسات', 'tech.surveys.new': 'قياس جديد', 'tech.surveys.empty': 'ما في قياسات', 'tech.surveys.local': 'لسا ما انبعت',
     'tech.surveys.openings': '{n} فتحة', 'tech.survey.status.draft': 'مسودة', 'tech.survey.status.submitted': 'مقدّم', 'tech.survey.status.converted': 'تحوّل لعرض', 'tech.survey.status.cancelled': 'ملغى',
@@ -93,7 +93,7 @@ export const MESSAGES: Messages = {
     'tech.visit.title': 'Service visit', 'tech.visit.notFound': 'This visit is not one of yours.', 'tech.visit.description': 'Request', 'tech.visit.door': 'Door',
     'tech.visit.warranty': 'In warranty', 'tech.visit.noWarranty': 'Out of warranty', 'tech.visit.warrantyEnds': 'Warranty until {d}', 'tech.visit.installedOn': 'Installed {d}',
     'tech.visit.complete': 'Mark done', 'tech.visit.resolution': 'What was done?', 'tech.visit.charge': 'Visit amount (KWD) — optional',
-    'tech.visit.resolutionInvalid': 'The resolution is 3 to 500 characters', 'tech.visit.done': 'Visit done', 'tech.visit.forbidden': 'You cannot see service visits.',
+    'tech.visit.confirm': 'Mark the visit done?', 'tech.visit.resolutionInvalid': 'The resolution is 3 to 500 characters', 'tech.visit.done': 'Visit done', 'tech.visit.forbidden': 'You cannot see service visits.',
     'tech.surveys.title': 'Surveys', 'tech.surveys.new': 'New survey', 'tech.surveys.empty': 'No surveys', 'tech.surveys.local': 'Not sent yet',
     'tech.surveys.openings': '{n} openings', 'tech.survey.status.draft': 'Draft', 'tech.survey.status.submitted': 'Submitted', 'tech.survey.status.converted': 'Quoted', 'tech.survey.status.cancelled': 'Cancelled',
     'tech.survey.title': 'Survey', 'tech.survey.newTitle': 'New survey', 'tech.survey.contact': 'Name', 'tech.survey.phone': 'Phone', 'tech.survey.address': 'Address', 'tech.survey.city': 'Area',
