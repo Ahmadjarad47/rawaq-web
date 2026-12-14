@@ -3,7 +3,7 @@ import { Messages } from '../../../core/i18n/i18n.service';
 /** The public order tracking pages `/track` and `/track/:token` (part 27). */
 export const TRACK_PAGE_MESSAGES: Messages = {
   ar: {
-    'tp.eyebrow': 'تابع طلبك', 'tp.title': 'تتبّع الطلب', 'tp.order': 'طلب {no}', 'tp.hello': 'أهلاً {name}', 'tp.loading': 'جارٍ التحميل…',
+    'tp.eyebrow': 'تابع طلبك', 'tp.title': 'تتبّع الطلب', 'tp.order': 'طلب {no}', 'tp.orderWord': 'طلب', 'tp.hello': 'أهلاً {name}', 'tp.loading': 'جارٍ التحميل…',
     'tp.notFound': 'هذا الرابط غير صالح', 'tp.notFoundText': 'ربما تغيّر رابط التتبّع. ابحث عن طلبك برقمه وهاتفك، أو تواصل معنا.',
     'tp.findOrder': 'ابحث عن طلبك', 'tp.error': 'تعذّر تحميل الصفحة، حاول مرة أخرى.', 'tp.retry': 'إعادة المحاولة',
     'tp.unavailable': 'تتبّع الطلبات غير متاح في النسخة التجريبية.',
@@ -11,7 +11,7 @@ export const TRACK_PAGE_MESSAGES: Messages = {
     'tp.delivered': 'تم تسليم طلبك', 'tp.installed': 'تم تركيب أبوابك', 'tp.cancelled': 'هذا الطلب ملغى', 'tp.cancelledText': 'لأي استفسار تواصل معنا.',
     'tp.on': 'بتاريخ {date}', 'tp.steps': 'مراحل الطلب', 'tp.stepDone': 'تمّ', 'tp.stepNow': 'الآن', 'tp.stepNext': 'لاحقاً',
     'tp.visit': 'الموعد القادم', 'tp.visit.delivery': 'توصيل الطلب', 'tp.visit.installation': 'تركيب الأبواب', 'tp.window.am': 'صباحاً', 'tp.window.pm': 'مساءً',
-    'tp.team': 'فريق {name}', 'tp.onTheWay': 'الفريق في الطريق إليك',
+    'tp.team': 'الفريق: {name}', 'tp.onTheWay': 'الفريق في الطريق إليك',
     'tp.doors': 'أبوابك', 'tp.doorCount': '{n} أبواب', 'tp.qty': '× {n}',
     'tp.payment': 'الدفع', 'tp.remaining': 'المتبقي', 'tp.paidAll': 'تم سداد كامل المبلغ، شكراً لك',
     'tp.warranty': 'الضمان والصيانة', 'tp.warrantyText': 'لكل باب صفحة فيها الضمان وطلب الصيانة.', 'tp.review': 'قيّم تجربتك', 'tp.reviewText': 'رأيك يساعدنا نتحسّن، دقيقة واحدة.',
@@ -23,7 +23,7 @@ export const TRACK_PAGE_MESSAGES: Messages = {
     'tl.searching': 'جارٍ البحث…',
   },
   en: {
-    'tp.eyebrow': 'Track your order', 'tp.title': 'Order tracking', 'tp.order': 'Order {no}', 'tp.hello': 'Hello {name}', 'tp.loading': 'Loading…',
+    'tp.eyebrow': 'Track your order', 'tp.title': 'Order tracking', 'tp.order': 'Order {no}', 'tp.orderWord': 'Order', 'tp.hello': 'Hello {name}', 'tp.loading': 'Loading…',
     'tp.notFound': 'This link is not valid', 'tp.notFoundText': 'The tracking link may have changed. Find your order by its number and your phone, or contact us.',
     'tp.findOrder': 'Find your order', 'tp.error': 'The page could not be loaded, please try again.', 'tp.retry': 'Try again',
     'tp.unavailable': 'Order tracking is not available in the demo.',
@@ -31,7 +31,7 @@ export const TRACK_PAGE_MESSAGES: Messages = {
     'tp.delivered': 'Your order was delivered', 'tp.installed': 'Your doors are installed', 'tp.cancelled': 'This order is cancelled', 'tp.cancelledText': 'Contact us for any question.',
     'tp.on': 'on {date}', 'tp.steps': 'Order progress', 'tp.stepDone': 'Done', 'tp.stepNow': 'Now', 'tp.stepNext': 'Next',
     'tp.visit': 'Next visit', 'tp.visit.delivery': 'Delivery', 'tp.visit.installation': 'Installation', 'tp.window.am': 'morning', 'tp.window.pm': 'afternoon',
-    'tp.team': '{name} team', 'tp.onTheWay': 'The team is on its way',
+    'tp.team': 'Team: {name}', 'tp.onTheWay': 'The team is on its way',
     'tp.doors': 'Your doors', 'tp.doorCount': '{n} doors', 'tp.qty': '× {n}',
     'tp.payment': 'Payment', 'tp.remaining': 'Left to pay', 'tp.paidAll': 'Fully paid, thank you',
     'tp.warranty': 'Warranty & service', 'tp.warrantyText': 'Each door has a page with its warranty and a service request.', 'tp.review': 'Rate your experience', 'tp.reviewText': 'Your opinion helps us improve. One minute.',

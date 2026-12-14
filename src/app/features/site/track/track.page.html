@@ -1,7 +1,7 @@
 <section class="page-head night glow">
   <div class="container">
     <span class="eyebrow">{{ 'tp.eyebrow' | t }}</span>
-    <h1>{{ page() ? ('tp.order' | t: { no: page()!.orderNo }) : ('tp.title' | t) }}</h1>
+    <h1>@if (page(); as p) { {{ 'tp.orderWord' | t }} <bdi class="order-no" dir="ltr">{{ p.orderNo }}</bdi> } @else { {{ 'tp.title' | t }} }</h1>
     @if (page(); as p) { <p class="hello">{{ 'tp.hello' | t: { name: p.firstName } }} · {{ company() }}</p> }
   </div>
 </section>
