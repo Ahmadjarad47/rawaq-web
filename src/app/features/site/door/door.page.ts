@@ -88,7 +88,7 @@ export default class DoorPage {
       void this.load(token); // the page now shows the live ticket
     } catch (e) {
       const a = ApiError.from(e);
-      this.failMsg.set(a.code === 'DoorUnit.OrderCancelled' ? this.i18n.t('door.cancelled') : a.status === 429 ? this.i18n.t('door.rate') : this.i18n.t('door.fail'));
+      this.failMsg.set(a.code === 'DoorUnit.OrderCancelled' ? this.i18n.t('door.cancelled') : a.code === 'DoorUnit.Inactive' ? this.i18n.t('door.inactiveText') : a.status === 429 ? this.i18n.t('door.rate') : this.i18n.t('door.fail'));
     } finally { this.sending.set(false); }
   }
 }

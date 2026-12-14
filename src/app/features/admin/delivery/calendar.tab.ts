@@ -10,6 +10,7 @@ import {
   CALENDAR_KINDS, CALENDAR_STATUSES, CalendarDay, CalendarEntry, CalendarKind, CalendarLane, CalendarLoad, dropRefusal, dropWarnings, entriesAt, entriesOn, entryStatusKey, entryTone, loadAt,
 } from '../../../domain/delivery/calendar';
 import { Job, JobStatus } from '../../../domain/delivery/delivery';
+import { onTimeTone } from '../../../domain/delivery/team-performance';
 import { Alert, Confirm, Empty, FDatePipe, MATERIAL_UI, Modal, Pill, TPipe } from '../../../shared/ui';
 import { CalendarFacade } from './calendar.facade';
 import { MESSAGES } from './calendar.i18n';
@@ -71,6 +72,9 @@ export class CalendarTab {
 
   // ---- reading ----
   protected laneName(l: { name: string; nameEn?: string }): string { return this.i18n.pick(l.name, l.nameEn); }
+  /** spec 16 R18: the part 24 on-time share of the lane for the shown period, in the colours of the team performance tab */
+  protected onTimeTone = onTimeTone;
+  protected pct(n: number): string { return this.i18n.number(n, 1) + '%'; }
   protected laneOf(id: string): CalendarLane | undefined { return this.lanes().find((l) => l.id === id); }
   protected cell(teamId: string, date: string): CalendarEntry[] { return entriesAt(this.data()?.entries ?? [], teamId, date); }
   protected dayEntries(date: string): CalendarEntry[] { return entriesOn(this.data()?.entries ?? [], date); }

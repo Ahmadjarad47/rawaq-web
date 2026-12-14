@@ -8,7 +8,7 @@ describe('part 16 mapping', () => {
     const d = calendarFromDto({
       from: '2026-12-13', to: '2026-12-19', today: '2026-12-13', visitsVisible: true,
       days: [{ date: '2026-12-15', weekend: false, workDay: false, holiday: { id: 'h', name: 'عطلة', nameEn: null } }],
-      teams: [{ id: 't', name: 'فريق', nameEn: 'Team', kind: 'delivery', active: true, capacity: 3, members: ['أ'] }],
+      teams: [{ id: 't', name: 'فريق', nameEn: 'Team', kind: 'delivery', active: true, capacity: 3, members: ['أ'], jobsDone: 4, onTime: 3, onTimePct: 75 }, { id: 't2', name: 'فريق 2', kind: 'installation', active: true, capacity: 2, members: [] }],
       entries: [
         { type: 'job', id: 'j', teamId: 't', date: '2026-12-15', window: 'am', kind: 'delivery', status: 'on-the-way', orderId: 'o', orderNo: 'ORD-1', customerName: 'c', address: 'a', doors: 2, version: 7 },
         { type: 'visit', id: 'v', teamId: 't', date: '2026-12-16', window: 'pm', kind: 'service', status: 'scheduled', orderId: 'o', orderNo: 'ORD-1', customerName: 'c', address: 'a', version: 9, ticketNo: 'SRV-1', inWarranty: false },
@@ -20,6 +20,9 @@ describe('part 16 mapping', () => {
     expect(d.entries[1]).toMatchObject({ status: 'scheduled', ticketNo: 'SRV-1', inWarranty: false });
     expect(d.days[0].holiday).toEqual({ id: 'h', name: 'عطلة' });
     expect(d.teams[0]).toMatchObject({ nameEn: 'Team', capacity: 3 });
+    // spec 16 R18: the part 24 on-time share of the lane; an older answer without it means none
+    expect(d.teams[0]).toMatchObject({ jobsDone: 4, onTime: 3, onTimePct: 75 });
+    expect(d.teams[1]).toMatchObject({ jobsDone: 0, onTime: 0, onTimePct: null });
     expect(holidayFromDto({ id: 'h', date: '2027-02-25', name: 'الوطني', version: 3 }, '"4"').version).toBe('"4"');
   });
   it('a team keeps its capacity and user links both ways; plain names still go as names', () => {

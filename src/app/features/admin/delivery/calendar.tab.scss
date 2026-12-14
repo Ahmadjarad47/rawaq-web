@@ -25,6 +25,7 @@
 .lane.stopped { opacity: .65; }
 .lane small { font-size: .74rem; }
 .lane .stop { color: var(--bad); }
+.lane .ontime { justify-self: start; margin-block-start: .15rem; }
 .cell { min-block-size: 96px; display: flex; flex-direction: column; gap: .3rem; }
 .wknd { background: var(--line-soft); }
 .hol { background: var(--warn-s); }

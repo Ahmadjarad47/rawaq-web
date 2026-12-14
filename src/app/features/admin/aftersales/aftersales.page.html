@@ -78,6 +78,13 @@
                 <mat-option value="expired">{{ 'asf.filter.doorExpired' | t }}</mat-option>
               </mat-select>
             </mat-form-field>
+            <mat-form-field class="narrow" subscriptSizing="dynamic">
+              <mat-select [value]="doorActive()" (selectionChange)="setDoorActive($event.value)" [attr.aria-label]="'asf.filter.doorState' | t">
+                <mat-option value="">{{ 'asf.filter.doorStateAll' | t }}</mat-option>
+                <mat-option value="yes">{{ 'asf.filter.doorInService' | t }}</mat-option>
+                <mat-option value="no">{{ 'asf.filter.doorOut' | t }}</mat-option>
+              </mat-select>
+            </mat-form-field>
             @if (doorFiltered()) { <button matButton="text" type="button" (click)="clearDoors()">{{ 'common.all' | t }}</button> }
           </div>
 
@@ -88,7 +95,7 @@
             } @else {
               <div class="tbl">
                 <table mat-table [dataSource]="doors.rows()">
-                  <ng-container matColumnDef="code"><th mat-header-cell *matHeaderCellDef>{{ 'asf.col.code' | t }}</th><td mat-cell *matCellDef="let d"><b class="mono">{{ d.code }}</b></td></ng-container>
+                  <ng-container matColumnDef="code"><th mat-header-cell *matHeaderCellDef>{{ 'asf.col.code' | t }}</th><td mat-cell *matCellDef="let d"><b class="mono">{{ d.code }}</b>@if (!d.active) { <app-pill kind="bad">{{ 'asf.door.inactive' | t }}</app-pill> }</td></ng-container>
                   <ng-container matColumnDef="order"><th mat-header-cell *matHeaderCellDef>{{ 'asf.col.order' | t }}</th><td mat-cell *matCellDef="let d"><span class="mono">{{ d.orderNo }}</span></td></ng-container>
                   <ng-container matColumnDef="customer"><th mat-header-cell *matHeaderCellDef>{{ 'asf.col.customer' | t }}</th><td mat-cell *matCellDef="let d">{{ d.customerName }}</td></ng-container>
                   <ng-container matColumnDef="product"><th mat-header-cell *matHeaderCellDef>{{ 'asf.col.product' | t }}</th><td mat-cell *matCellDef="let d">{{ i18n.pick(d.productName, d.productNameEn) }}</td></ng-container>

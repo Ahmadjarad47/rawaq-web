@@ -40,10 +40,11 @@ export default class AftersalesPage {
   protected readonly ticketTeam = computed(() => this.tickets.query().teamId);
   protected readonly ticketWarranty = computed(() => this.tickets.query().inWarranty);
   protected readonly doorWarranty = computed(() => this.doors.query().warranty);
+  protected readonly doorActive = computed(() => this.doors.query().active);
   protected readonly ticketCols = ['no', 'door', 'customer', 'contact', 'visit', 'team', 'warranty', 'status'];
   protected readonly doorCols = ['code', 'order', 'customer', 'product', 'installed', 'ends', 'maintenance', 'tickets'];
   protected readonly ticketFiltered = computed(() => { const f = this.tickets.query(); return !!(f.teamId || f.inWarranty || f.q.trim() || f.status !== 'all'); });
-  protected readonly doorFiltered = computed(() => { const f = this.doors.query(); return !!(f.warranty || f.q.trim()); });
+  protected readonly doorFiltered = computed(() => { const f = this.doors.query(); return !!(f.warranty || f.active || f.q.trim()); });
   /** the ticket dialog: an existing ticket, or a new one for an order and a door */
   protected readonly openTicketId = signal<string | null>(null);
   protected readonly newTicket = signal<{ orderId: string; orderLabel: string; doorId: string } | null>(null);
@@ -79,8 +80,9 @@ export default class AftersalesPage {
   protected clearTickets(): void { this.tq.set(''); void this.tickets.setQuery({ status: 'all', teamId: '', inWarranty: '', q: '' }); }
   protected setDoorQ(e: Event): void { const v = (e.target as HTMLInputElement).value; this.dq.set(v); this.searchDoors(v); }
   protected setDoorWarranty(v: '' | 'active' | 'expired'): void { void this.doors.setQuery({ warranty: v }); }
+  protected setDoorActive(v: '' | 'yes' | 'no'): void { void this.doors.setQuery({ active: v }); }
   protected onDoorPage(e: PageEvent): void { void this.doors.setPage(e.pageIndex, e.pageSize); }
-  protected clearDoors(): void { this.dq.set(''); void this.doors.setQuery({ q: '', warranty: '' }); }
+  protected clearDoors(): void { this.dq.set(''); void this.doors.setQuery({ q: '', warranty: '', active: '' }); }
 
   protected showTicket(t: TicketRow): void { this.openTicketId.set(t.id); }
   protected showDoor(d: DoorUnitRow): void { this.openDoorId.set(d.id); }
