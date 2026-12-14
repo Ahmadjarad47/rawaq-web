@@ -1,0 +1,124 @@
+<div class="t-top">
+  <a class="t-back" routerLink="/tech/surveys" [attr.aria-label]="'tech.back' | t"><app-icon name="back" [size]="20" /></a>
+  <h1>{{ (id() ? 'tech.survey.title' : 'tech.survey.newTitle') | t }} @if (server(); as s) { <span class="mono no">{{ s.no }}</span> }</h1>
+</div>
+
+@if (loading()) {
+  <p class="t-empty">{{ 'tech.loading' | t }}</p>
+} @else if (missing()) {
+  <p class="t-error">{{ 'tech.noCache' | t }}</p>
+} @else if (draft(); as d) {
+  @if (server(); as s) { <app-tech-queue [target]="target()" [onlyProblems]="true" /> }
+  @if (readonly()) { <p class="t-note">{{ 'tech.survey.readonly' | t }}</p> }
+
+  <fieldset class="t-card" [disabled]="readonly()">
+    <label class="t-field" [class.bad]="has('name')">{{ 'tech.survey.contact' | t }}
+      <input type="text" autocomplete="off" [value]="d.contactName" (input)="set('contactName', val($event))" />
+    </label>
+    <div class="t-grid2">
+      <label class="t-field" [class.bad]="has('phone')">{{ 'tech.survey.phone' | t }}
+        <input type="tel" dir="ltr" inputmode="tel" [value]="d.phone" (input)="set('phone', val($event))" />
+      </label>
+      <label class="t-field" [class.bad]="has('visitDate')">{{ 'tech.survey.visitDate' | t }}
+        <input type="date" dir="ltr" [value]="d.visitDate" (input)="set('visitDate', val($event))" />
+      </label>
+    </div>
+    <label class="t-field" [class.bad]="has('address')">{{ 'tech.survey.address' | t }}
+      <input type="text" [value]="d.address" (input)="set('address', val($event))" />
+    </label>
+    <div class="t-grid2">
+      <label class="t-field">{{ 'tech.survey.city' | t }}
+        <input type="text" [value]="d.city" (input)="set('city', val($event))" />
+      </label>
+      <label class="t-field">{{ 'tech.survey.team' | t }}
+        <select [value]="d.teamId ?? ''" (change)="set('teamId', val($event) || null)">
+          @for (t of teams(); track t.id) { <option [value]="t.id" [selected]="t.id === d.teamId">{{ i18n.pick(t.name, t.nameEn ?? undefined) }}</option> }
+        </select>
+      </label>
+    </div>
+    <label class="t-field">{{ 'tech.survey.surveyor' | t }}
+      <input type="text" [value]="d.surveyor" (input)="set('surveyor', val($event))" />
+    </label>
+    <label class="t-field">{{ 'tech.survey.notes' | t }}
+      <textarea maxlength="500" [value]="d.notes" (input)="set('notes', val($event))"></textarea>
+    </label>
+  </fieldset>
+
+  <div class="t-sec">
+    <h2>{{ 'tech.survey.openingsTitle' | t }}</h2>
+    <span class="t-muted">{{ 'tech.surveys.openings' | t: { n: d.openings.length } }} · {{ 'tech.job.doorCount' | t: { n: doors() } }}</span>
+  </div>
+  @if (has('openings')) { <p class="t-error">{{ 'tech.survey.errors' | t }}</p> }
+
+  @for (o of d.openings; track o.clientId; let i = $index) {
+    <fieldset class="t-card opening" [disabled]="readonly()" [class.warn]="outOfRange(o)">
+      <div class="t-row between">
+        <b>#{{ i + 1 }}</b>
+        @if (outOfRange(o)) { <span class="t-pill warn">{{ 'tech.survey.outOfRange' | t }}</span> }
+      </div>
+      <label class="t-field" [class.bad]="bad(o, 'label')">{{ 'tech.survey.label' | t }}
+        <input type="text" [attr.maxlength]="L.labelMax" [value]="o.label" (input)="setText(i, 'label', val($event))" />
+      </label>
+      <div class="t-grid3">
+        <label class="t-field" [class.bad]="bad(o, 'width')">{{ 'tech.survey.width' | t }}
+          <input type="number" inputmode="numeric" dir="ltr" [value]="num(o.width)" (input)="setNum(i, 'width', val($event))" />
+        </label>
+        <label class="t-field" [class.bad]="bad(o, 'height')">{{ 'tech.survey.height' | t }}
+          <input type="number" inputmode="numeric" dir="ltr" [value]="num(o.height)" (input)="setNum(i, 'height', val($event))" />
+        </label>
+        <label class="t-field" [class.bad]="bad(o, 'wall')">{{ 'tech.survey.wall' | t }}
+          <input type="number" inputmode="numeric" dir="ltr" [value]="num(o.wallDepth)" (input)="setNum(i, 'wallDepth', val($event))" />
+        </label>
+      </div>
+      @if (presets.length && !readonly()) {
+        <div class="presets">
+          @for (p of presets; track p.w + 'x' + p.h) {
+            <button type="button" class="chip" [class.on]="o.width === p.w && o.height === p.h" (click)="preset(i, p.w, p.h)">{{ p.w }}×{{ p.h }}</button>
+          }
+        </div>
+      }
+      <div class="t-muted lbl">{{ 'tech.survey.direction' | t }}</div>
+      <div class="t-seg">
+        @for (dir of dirs; track dir) {
+          <button type="button" [class.on]="o.direction === dir" (click)="setDir(i, dir)">{{ 'tech.dir.' + dir | t }}</button>
+        }
+      </div>
+      <div class="t-grid2">
+        <label class="t-field">{{ 'tech.survey.product' | t }}
+          <select (change)="setProduct(i, val($event))">
+            <option value="" [selected]="!o.productId">{{ 'tech.survey.none' | t }}</option>
+            @for (p of products(); track p.id) { <option [value]="p.id" [selected]="p.id === o.productId">{{ productName(p) }}</option> }
+          </select>
+        </label>
+        <label class="t-field">{{ 'tech.survey.color' | t }}
+          <select (change)="setColor(i, val($event))" [disabled]="!colorsOf(o).length">
+            <option value="" [selected]="!o.color">{{ 'tech.survey.none' | t }}</option>
+            @for (c of colorsOf(o); track c) { <option [value]="c" [selected]="c === o.color">{{ colorName(c) }}</option> }
+          </select>
+        </label>
+      </div>
+      <div class="t-grid2">
+        <label class="t-field" [class.bad]="bad(o, 'qty')">{{ 'tech.survey.qty' | t }}
+          <input type="number" inputmode="numeric" dir="ltr" [attr.min]="L.minQty" [attr.max]="L.maxQty" [value]="num(o.qty)" (input)="setNum(i, 'qty', val($event))" />
+        </label>
+        <label class="t-field" [class.bad]="bad(o, 'notes')">{{ 'tech.survey.openingNotes' | t }}
+          <input type="text" [attr.maxlength]="L.notesMax" [value]="o.notes ?? ''" (input)="setText(i, 'notes', val($event))" />
+        </label>
+      </div>
+      @if (!readonly()) {
+        <div class="t-actions">
+          <button type="button" class="t-btn small" (click)="copy(i)"><app-icon name="copy" [size]="16" />{{ 'tech.survey.copy' | t }}</button>
+          <button type="button" class="t-btn small" (click)="remove(i)"><app-icon name="trash" [size]="16" />{{ 'tech.survey.remove' | t }}</button>
+        </div>
+      }
+    </fieldset>
+  }
+
+  @if (!readonly()) {
+    <button type="button" class="t-btn block add" (click)="addOpening()"><app-icon name="plus" [size]="18" />{{ 'tech.survey.addOpening' | t }}</button>
+    <div class="t-actions bar">
+      <button type="button" class="t-btn" (click)="save()">{{ 'tech.survey.save' | t }}</button>
+      <button type="button" class="t-btn primary" (click)="submit()">{{ 'tech.survey.submit' | t }}</button>
+    </div>
+  }
+}

@@ -69,6 +69,9 @@ export const ICON_PATHS: Record<string, string> = {
   paperclip: 'M21.4 11.1l-9.2 9.2a6 6 0 0 1-8.5-8.5l9.2-9.2a4 4 0 0 1 5.7 5.7l-9.2 9.2a2 2 0 0 1-2.8-2.8l8.5-8.5',
   'chevron-left': 'M15 18l-6-6 6-6',
   'chevron-right': 'M9 18l6-6-6-6',
+  // part 17 (technician app)
+  'map-pin': 'M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21zM12 7a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z',
+  'cloud-off': 'M3 3l18 18M8 8a5 5 0 0 0-1 0 4 4 0 0 0 0 8h10M13.5 6.3A6 6 0 0 1 20 12a3.5 3.5 0 0 1-.6 5.9',
 };
 
 @Component({

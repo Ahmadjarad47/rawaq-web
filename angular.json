@@ -37,7 +37,8 @@
                 "bundleName": "admin-material",
                 "inject": false
               }
-            ]
+            ],
+            "serviceWorker": "ngsw-config.json"
           },
           "configurations": {
             "production": {

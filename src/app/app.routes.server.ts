@@ -42,5 +42,8 @@ export const serverRoutes: ServerRoute[] = [
   { path: 'configurator', renderMode: RenderMode.Prerender },
   { path: 'projects', renderMode: RenderMode.Prerender },
   { path: 'contact', renderMode: RenderMode.Prerender },
+  // the technician app (part 17): signed in, client rendered (the service worker serves its shell offline)
+  { path: 'tech', renderMode: RenderMode.Client },
+  { path: 'tech/**', renderMode: RenderMode.Client },
   { path: '**', renderMode: RenderMode.Client },
 ];
