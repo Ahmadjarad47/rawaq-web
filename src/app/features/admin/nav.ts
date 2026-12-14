@@ -29,9 +29,12 @@ export const NAV: NavItem[] = [
   setup('defect-categories', 'quality'), setup('check-items', 'quality'), setup('planning', 'production'), setup('company', 'voucher'), setup('backups', 'shield'), ...[setup('messaging', 'message'), setup('templates', 'file')].map((n) => ({ ...n, httpOnly: true })),
   ...[setup('quotes', 'catalog'), setup('lost-reasons', 'catalog')].map((n) => ({ ...n, httpOnly: true })),
   { ...setup('aftersales', 'wrench'), httpOnly: true },
+  { ...setup('tracking', 'orders'), httpOnly: true },
   // Public website content — "محتوى الموقع"
   setup('sectors', 'site', 'site'), setup('projects', 'site', 'site'), setup('contact', 'contacts', 'site'),
   { path: 'users', key: 'nav.users', icon: 'users', group: 'admin' },
+  // part 15: attachments settings (the customer signature on a done job, the public photo limit)
+  { ...setup('files', 'paperclip'), httpOnly: true },
 ];
 /** the permission module a nav item is guarded by */
 export const permOf = (n: NavItem): PermModule => n.perm ?? (n.path as PermModule);

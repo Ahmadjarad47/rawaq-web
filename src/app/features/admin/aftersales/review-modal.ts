@@ -12,9 +12,10 @@ import { ReviewsFacade } from './reviews.facade';
  * One review. It shows what the customer wrote (the stars and the words are never edited), whether they agreed to publish, and the private link. The office publishes a submitted or hidden review (only with the
  * customer's consent) or hides a submitted or published one, with an internal note; a review whose link was not answered yet can have its request sent again (up to three messages). Every moderation carries the ETag.
  */
+import { Attachments } from '../shared/attachments/attachments';
 @Component({
   selector: 'app-review-modal',
-  imports: [...MATERIAL_UI, TextFieldModule, Alert, FDatePipe, Modal, Pill, TPipe],
+  imports: [...MATERIAL_UI, TextFieldModule, Alert, Attachments, FDatePipe, Modal, Pill, TPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `.stars { font-size: 1.4rem; letter-spacing: .1em; color: var(--brass); } .stars.low { color: var(--bad); } .quote { white-space: pre-wrap; margin: 0; padding: .8rem 1rem; border-inline-start: 3px solid var(--line); } .link { display: flex; gap: .5rem; align-items: center; } .link code { overflow-wrap: anywhere; flex: 1; }`,
   template: `
@@ -47,6 +48,7 @@ import { ReviewsFacade } from './reviews.facade';
           <h3 class="sec">{{ 'rv.f.comment' | t }}</h3>
           @if (r.comment) { <blockquote class="quote">{{ r.comment }}</blockquote> } @else { <p class="muted">{{ 'rv.noComment' | t }}</p> }
         }
+        <app-attachments ownerType="review" [ownerId]="r.id" [kinds]="['photo']" [heading]="'files.photos' | t" />
         <h3 class="sec">{{ 'rv.f.link' | t }}</h3>
         <div class="link"><code dir="ltr">{{ r.publicUrl }}</code><button matButton="outlined" type="button" (click)="copy()">{{ 'rv.copy' | t }}</button></div>
 

@@ -17,6 +17,9 @@ export const SITE_ROUTES: Routes = [
       { path: 'd/:token', loadComponent: () => import('./door/door.page') },
       // the review page a customer opens from the message after the installation (part 25): no sign-in, never indexed, no tab bar
       { path: 'review/:token', loadComponent: () => import('./review/review.page') },
+      // order tracking (part 27): the lookup by order number + phone, and the private page a customer opens from the message; no sign-in, never indexed
+      { path: 'track', loadComponent: () => import('./track/track-lookup.page') },
+      { path: 'track/:token', loadComponent: () => import('./track/track.page') },
       // dev only: renders the marketing stills (never registered in a production build)
       ...(isDevMode() ? [{ path: 'dev/renders', loadComponent: () => import('./dev/render-studio.page') }] : []),
     ],

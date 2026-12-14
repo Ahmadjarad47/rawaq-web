@@ -34,11 +34,16 @@ export const serverRoutes: ServerRoute[] = [
   { path: 'dev/**', renderMode: RenderMode.Client },
   { path: 'd/:token', renderMode: RenderMode.Client },
   { path: 'review/:token', renderMode: RenderMode.Client },
+  { path: 'track', renderMode: RenderMode.Client },
+  { path: 'track/:token', renderMode: RenderMode.Client },
   { path: 'doors/:id', renderMode: RenderMode.Prerender, getPrerenderParams: doorParams },
   { path: '', renderMode: RenderMode.Prerender },
   { path: 'doors', renderMode: RenderMode.Prerender },
   { path: 'configurator', renderMode: RenderMode.Prerender },
   { path: 'projects', renderMode: RenderMode.Prerender },
   { path: 'contact', renderMode: RenderMode.Prerender },
+  // the technician app (part 17): signed in, client rendered (the service worker serves its shell offline)
+  { path: 'tech', renderMode: RenderMode.Client },
+  { path: 'tech/**', renderMode: RenderMode.Client },
   { path: '**', renderMode: RenderMode.Client },
 ];

@@ -15,8 +15,8 @@ const HTTP = DATA_MODE === 'http';
 
 /** what the ticket list sends: the status button, the team, the in-warranty filter and the search text */
 export interface TicketPageQuery { status: TicketStatus | 'all'; teamId: string; inWarranty: '' | 'yes' | 'no'; q: string }
-/** what the door list sends: the search text, the warranty state and the installing team */
-export interface DoorPageQuery { q: string; warranty: '' | 'active' | 'expired'; teamId: string }
+/** what the door list sends: the search text, the warranty state, the installing team and in service / taken out (R22) */
+export interface DoorPageQuery { q: string; warranty: '' | 'active' | 'expired'; teamId: string; active: '' | 'yes' | 'no' }
 
 /**
  * After-sales (spec 19). The demo builds have no backend (`available` false): the screens say so. http: both lists are SERVER paged (`GET /service-tickets`, `GET /door-units`), the status counters are
@@ -42,8 +42,8 @@ export class AftersalesFacade {
     { pageSize: 10 },
   );
   readonly doors = new ServerPager<DoorUnitRow, DoorPageQuery>(
-    async (q, page, size) => this.api ? this.api.doors({ q: q.q, warranty: q.warranty, teamId: q.teamId || undefined }, page, size) : { items: [], total: 0 },
-    { q: '', warranty: '', teamId: '' },
+    async (q, page, size) => this.api ? this.api.doors({ q: q.q, warranty: q.warranty, teamId: q.teamId || undefined, active: q.active === '' ? null : q.active === 'yes' }, page, size) : { items: [], total: 0 },
+    { q: '', warranty: '', teamId: '', active: '' },
     { pageSize: 10 },
   );
 
@@ -82,6 +82,8 @@ export class AftersalesFacade {
   async removeTicket(t: ServiceTicket): Promise<void> { await this.need().removeTicket(t); void this.refresh(); }
   async correctDoor(d: DoorUnit, c: DoorCorrection): Promise<DoorUnit> { const r = await this.need().correctDoor(d, c); void this.refresh(); return r; }
   async rotateToken(d: DoorUnit): Promise<DoorUnit> { await this.need().rotateToken(d); const r = await this.need().door(d.id); void this.refresh(); return r; }
+  async deactivateDoor(d: DoorUnit, reason: string): Promise<DoorUnit> { const r = await this.need().deactivateDoor(d, reason); void this.refresh(); return r; }
+  async reactivateDoor(d: DoorUnit): Promise<DoorUnit> { const r = await this.need().reactivateDoor(d); void this.refresh(); return r; }
   openStickers(order: { id: string; no: string }, layout: StickerLayout, unitIds: string[] = []): Promise<'opened' | 'downloaded'> { return this.need().openStickers(order, layout, unitIds); }
 
   errorText(e: unknown): string { return asfErrorText(e, this.i18n); }

@@ -35,59 +35,71 @@
               </dl>
             </article>
 
-            <article class="card-s warranty" [class.on]="d.warranty.active" [class.off]="!d.warranty.active">
-              <span class="badge"><app-sicon [name]="d.warranty.active ? 'check' : 'clock'" /></span>
-              <div>
-                @if (d.warranty.active) {
-                  <h2>{{ 'door.warrantyActive' | t: { date: (d.warranty.endsOn | fdate) } }}</h2>
-                  <p class="muted">{{ 'door.warrantyLeft' | t: { n: d.warranty.daysLeft } }} · {{ 'door.warrantyMonths' | t: { n: d.warranty.months } }}</p>
-                } @else {
-                  <h2>{{ 'door.warrantyEnded' | t: { date: (d.warranty.endsOn | fdate) } }}</h2>
-                  <p class="muted">{{ 'door.warrantyEndedText' | t }}</p>
-                }
-              </div>
-            </article>
-
-            <article class="card-s plain">
-              <h3>{{ 'door.maintenance' | t }}</h3>
-              <p>{{ d.nextMaintenanceOn ? (d.nextMaintenanceOn | fdate) : ('door.maintenanceNone' | t) }}</p>
-            </article>
-
-            @if (d.openTicket; as t) {
-              <article class="card-s plain ticket">
-                <h3>{{ 'door.ticket' | t }}</h3>
-                <dl class="facts">
-                  <div><dt>{{ 'door.ticketNo' | t }}</dt><dd class="mono" dir="ltr">{{ t.no }}</dd></div>
-                  <div><dt>{{ 'door.ticketStatus' | t }}</dt><dd>{{ 'door.status.' + t.status | t }}</dd></div>
-                  @if (t.visitDate) { <div><dt>{{ 'door.visit' | t }}</dt><dd>{{ t.visitDate | fdate }}@if (t.visitWindow) { · {{ 'door.window.' + t.visitWindow | t }} }</dd></div> }
-                </dl>
+            @if (d.active === false) {
+              <!-- spec 19 R22: the door was removed or replaced; the page stays (the sticker may still be on a frame) but takes no service request -->
+              <article class="card-s warranty off inactive" role="status">
+                <span class="badge"><app-sicon name="clock" /></span>
+                <div>
+                  <h2>{{ 'door.inactive' | t }}</h2>
+                  <p class="muted">{{ 'door.inactiveText' | t }}</p>
+                </div>
               </article>
-            }
-
-            @if (d.canRequest) {
-              <form class="card-s plain form" (submit)="send($event)" novalidate>
-                <h3>{{ 'door.requestTitle' | t }}</h3>
-                <p class="muted">{{ (d.openTicket ? 'door.requestMore' : 'door.requestSub') | t }}</p>
-                @if (sent(); as s) { <p class="alert ok" role="status">{{ (s.existing ? 'door.sentExisting' : 'door.sent') | t: { no: s.no } }}</p> }
-                @if (failMsg()) { <p class="alert bad" role="alert">{{ failMsg() }}</p> }
-                <label class="field">{{ 'door.name' | t }}
-                  <input type="text" autocomplete="name" [value]="name()" (input)="on(name, $event)" [attr.aria-invalid]="err('name') ? 'true' : null" />
-                  @if (err('name')) { <small class="err">{{ err('name') | t }}</small> }
-                </label>
-                <label class="field">{{ 'door.phone' | t }}
-                  <input type="tel" autocomplete="tel" inputmode="tel" dir="ltr" [value]="phone()" (input)="on(phone, $event)" [attr.aria-invalid]="err('phone') ? 'true' : null" />
-                  @if (err('phone')) { <small class="err">{{ err('phone') | t }}</small> }
-                </label>
-                <label class="field">{{ 'door.desc' | t }}
-                  <textarea rows="4" [value]="desc()" (input)="on(desc, $event)" [attr.aria-invalid]="err('description') ? 'true' : null"></textarea>
-                  @if (err('description')) { <small class="err">{{ err('description') | t }}</small> }
-                </label>
-                <!-- the bot trap: a human never sees it, the API drops a request that fills it -->
-                <input class="hp" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" />
-                <button class="btn brass lg" type="submit" [disabled]="sending()">{{ 'door.send' | t }}</button>
-              </form>
             } @else {
-              <p class="alert bad" role="alert">{{ 'door.cancelled' | t }}</p>
+              <article class="card-s warranty" [class.on]="d.warranty.active" [class.off]="!d.warranty.active">
+                <span class="badge"><app-sicon [name]="d.warranty.active ? 'check' : 'clock'" /></span>
+                <div>
+                  @if (d.warranty.active) {
+                    <h2>{{ 'door.warrantyActive' | t: { date: (d.warranty.endsOn | fdate) } }}</h2>
+                    <p class="muted">{{ 'door.warrantyLeft' | t: { n: d.warranty.daysLeft } }} · {{ 'door.warrantyMonths' | t: { n: d.warranty.months } }}</p>
+                  } @else {
+                    <h2>{{ 'door.warrantyEnded' | t: { date: (d.warranty.endsOn | fdate) } }}</h2>
+                    <p class="muted">{{ 'door.warrantyEndedText' | t }}</p>
+                  }
+                </div>
+              </article>
+  
+              <article class="card-s plain">
+                <h3>{{ 'door.maintenance' | t }}</h3>
+                <p>{{ d.nextMaintenanceOn ? (d.nextMaintenanceOn | fdate) : ('door.maintenanceNone' | t) }}</p>
+              </article>
+  
+              @if (d.openTicket; as t) {
+                <article class="card-s plain ticket">
+                  <h3>{{ 'door.ticket' | t }}</h3>
+                  <dl class="facts">
+                    <div><dt>{{ 'door.ticketNo' | t }}</dt><dd class="mono" dir="ltr">{{ t.no }}</dd></div>
+                    <div><dt>{{ 'door.ticketStatus' | t }}</dt><dd>{{ 'door.status.' + t.status | t }}</dd></div>
+                    @if (t.visitDate) { <div><dt>{{ 'door.visit' | t }}</dt><dd>{{ t.visitDate | fdate }}@if (t.visitWindow) { · {{ 'door.window.' + t.visitWindow | t }} }</dd></div> }
+                  </dl>
+                </article>
+              }
+  
+              @if (d.canRequest) {
+                <form class="card-s plain form" (submit)="send($event)" novalidate>
+                  <h3>{{ 'door.requestTitle' | t }}</h3>
+                  <p class="muted">{{ (d.openTicket ? 'door.requestMore' : 'door.requestSub') | t }}</p>
+                  @if (sent(); as s) { <p class="alert ok" role="status">{{ (s.existing ? 'door.sentExisting' : 'door.sent') | t: { no: s.no } }}</p> }
+                  @if (failMsg()) { <p class="alert bad" role="alert">{{ failMsg() }}</p> }
+                  <label class="field">{{ 'door.name' | t }}
+                    <input type="text" autocomplete="name" [value]="name()" (input)="on(name, $event)" [attr.aria-invalid]="err('name') ? 'true' : null" />
+                    @if (err('name')) { <small class="err">{{ err('name') | t }}</small> }
+                  </label>
+                  <label class="field">{{ 'door.phone' | t }}
+                    <input type="tel" autocomplete="tel" inputmode="tel" dir="ltr" [value]="phone()" (input)="on(phone, $event)" [attr.aria-invalid]="err('phone') ? 'true' : null" />
+                    @if (err('phone')) { <small class="err">{{ err('phone') | t }}</small> }
+                  </label>
+                  <label class="field">{{ 'door.desc' | t }}
+                    <textarea rows="4" [value]="desc()" (input)="on(desc, $event)" [attr.aria-invalid]="err('description') ? 'true' : null"></textarea>
+                    @if (err('description')) { <small class="err">{{ err('description') | t }}</small> }
+                  </label>
+                  @if (photoLimit() > 0) { <app-photo-picker [limit]="photoLimit()" [maxBytes]="photoMax()" /> }
+                  <!-- the bot trap: a human never sees it, the API drops a request that fills it -->
+                  <input class="hp" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" />
+                  <button class="btn brass lg" type="submit" [disabled]="sending()">{{ 'door.send' | t }}</button>
+                </form>
+              } @else {
+                <p class="alert bad" role="alert">{{ 'door.cancelled' | t }}</p>
+              }
             }
 
             <article class="card-s plain contact">

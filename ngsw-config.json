@@ -1,0 +1,39 @@
+{
+  "$schema": "./node_modules/@angular/service-worker/config/schema.json",
+  "index": "/index.csr.html",
+  "assetGroups": [
+    {
+      "name": "tech-shell",
+      "installMode": "prefetch",
+      "updateMode": "prefetch",
+      "resources": {
+        "files": [
+          "/index.csr.html",
+          "/main-*.js",
+          "/polyfills-*.js",
+          "/styles-*.css",
+          "/manifest-tech.webmanifest",
+          "/favicon.svg",
+          "/favicon.ico",
+          "/tech-icon-*.png"
+        ]
+      }
+    },
+    {
+      "name": "tech-lazy",
+      "installMode": "lazy",
+      "updateMode": "prefetch",
+      "resources": {
+        "files": [
+          "/chunk-*.js",
+          "/fonts/**"
+        ]
+      }
+    }
+  ],
+  "navigationUrls": [
+    "/tech",
+    "/tech/**"
+  ],
+  "navigationRequestStrategy": "freshness"
+}

@@ -1,0 +1,140 @@
+<div class="cal-bar">
+  <mat-button-toggle-group [value]="f.view()" (change)="setView($event.value)" hideSingleSelectionIndicator [attr.aria-label]="'delivery.tab.calendar' | t">
+    <mat-button-toggle value="week">{{ 'cal.week' | t }}</mat-button-toggle>
+    <mat-button-toggle value="month">{{ 'cal.month' | t }}</mat-button-toggle>
+  </mat-button-toggle-group>
+  <div class="nav">
+    <button matIconButton type="button" [attr.aria-label]="'cal.prev' | t" [matTooltip]="'cal.prev' | t" (click)="step(-1)"><mat-icon svgIcon="chevron-down" class="prev" /></button>
+    <button matButton="outlined" type="button" (click)="goToday()">{{ 'cal.today' | t }}</button>
+    <button matIconButton type="button" [attr.aria-label]="'cal.next' | t" [matTooltip]="'cal.next' | t" (click)="step(1)"><mat-icon svgIcon="chevron-down" class="next" /></button>
+    <h2>{{ title() }}</h2>
+    @if (f.loading()) { <mat-progress-bar mode="indeterminate" class="busy" /> }
+  </div>
+  <span class="grow"></span>
+  <mat-form-field subscriptSizing="dynamic" class="flt"><mat-label>{{ 'cal.team' | t }}</mat-label>
+    <mat-select [value]="f.filters().teamId ?? ''" (selectionChange)="filter('teamId', $event.value)">
+      <mat-option value="">{{ 'cal.allTeams' | t }}</mat-option>
+      @for (l of lanes(); track l.id) { <mat-option [value]="l.id">{{ laneName(l) }}</mat-option> }
+    </mat-select></mat-form-field>
+  <mat-form-field subscriptSizing="dynamic" class="flt"><mat-label>{{ 'cal.kind' | t }}</mat-label>
+    <mat-select [value]="f.filters().kind ?? ''" (selectionChange)="filter('kind', $event.value)">
+      <mat-option value="">{{ 'cal.allKinds' | t }}</mat-option>
+      @for (k of kinds; track k) { <mat-option [value]="k">{{ kindKey(k) | t }}</mat-option> }
+    </mat-select></mat-form-field>
+  <mat-form-field subscriptSizing="dynamic" class="flt"><mat-label>{{ 'cal.status' | t }}</mat-label>
+    <mat-select [value]="f.filters().status ?? ''" (selectionChange)="filter('status', $event.value)">
+      <mat-option value="">{{ 'cal.allStatuses' | t }}</mat-option>
+      @for (s of statuses; track s) { <mat-option [value]="s">{{ 'delivery.status.' + s | t }}</mat-option> }
+    </mat-select></mat-form-field>
+  <button matButton="outlined" type="button" (click)="holidaysOpen.set(true)"><mat-icon svgIcon="calendar" /> {{ 'cal.holidays' | t }}</button>
+</div>
+
+<div class="legend">
+  <span class="lg delivery">{{ 'cal.legend.delivery' | t }}</span>
+  <span class="lg installation">{{ 'cal.legend.installation' | t }}</span>
+  <span class="lg service">{{ 'cal.legend.service' | t }}</span>
+  @if (can('delivery.edit')) { <small class="muted">{{ 'cal.dragHint' | t }}</small> }
+  @if (data() && !data()!.visitsVisible) { <small class="muted">· {{ 'cal.visitsHidden' | t }}</small> }
+</div>
+
+@if (data(); as d) {
+  @if (f.view() === 'week') {
+    @if (lanes().length === 0) {
+      <app-empty icon="calendar" [title]="'cal.noTeams' | t" />
+    } @else {
+      <div class="week" cdkDropListGroup role="grid">
+        <div class="head corner">{{ 'cal.team' | t }}</div>
+        @for (day of days(); track day.date) {
+          <div class="head" [class.wknd]="day.weekend" [class.hol]="day.holiday" [class.today]="day.date === d.today" role="columnheader">
+            <b>{{ dayLabel(day.date) }}</b>
+            @if (day.holiday) { <small class="hol-name" [matTooltip]="i18n.pick(day.holiday.name, day.holiday.nameEn)">{{ i18n.pick(day.holiday.name, day.holiday.nameEn) }}</small> }
+            @else if (day.weekend) { <small>{{ 'cal.weekend' | t }}</small> }
+          </div>
+        }
+        @for (lane of lanes(); track lane.id) {
+          <div class="lane" [class.stopped]="!lane.active" role="rowheader">
+            <b>{{ laneName(lane) }}</b>
+            <small class="muted">{{ 'delivery.kind.' + lane.kind | t }} · {{ lane.members.length }} · {{ 'teams.perDay' | t: { n: lane.capacity } }}</small>
+            @if (!lane.active) { <small class="stop">{{ 'cal.inactive' | t }}</small> }
+            @if (lane.onTimePct !== null && lane.onTimePct !== undefined) {
+              <app-pill class="ontime" [kind]="onTimeTone(lane.onTimePct)" [matTooltip]="'cal.onTimeTip' | t: { on: lane.onTime ?? 0, done: lane.jobsDone ?? 0 }">{{ 'cal.onTime' | t: { pct: pct(lane.onTimePct) } }}</app-pill>
+            }
+          </div>
+          @for (day of days(); track day.date) {
+            @let ld = load(lane.id, day.date);
+            <div class="cell" cdkDropList [cdkDropListData]="spot(lane.id, day.date)" (cdkDropListDropped)="dropped($event)"
+              [class.wknd]="day.weekend" [class.hol]="day.holiday" [class.today]="day.date === d.today" [class.over]="ld?.over" role="gridcell">
+              @for (e of cell(lane.id, day.date); track e.id) {
+                <button type="button" class="chip" [class]="'chip ' + e.kind + ' ' + tone(e)" cdkDrag [cdkDragData]="e" [cdkDragDisabled]="!canMove(e) || moving()" (click)="show(e)">
+                  <span class="top"><b>{{ e.type === 'visit' ? e.ticketNo : e.orderNo }}</b><small>{{ 'delivery.window.' + e.window | t }}</small></span>
+                  <span class="sub">{{ e.customerName }}</span>
+                  <span class="sub">{{ statusKey(e) | t }}@if (e.doors) { · {{ e.doors }} {{ 'cal.doors' | t }} }</span>
+                </button>
+              }
+              @if (ld) {
+                <div class="foot">
+                  <span class="cap" [class.bad]="ld.over" [matTooltip]="ld.over ? ('cal.over' | t) : ''">{{ 'cal.load' | t: { count: ld.count, capacity: ld.capacity } }}</span>
+                  <button matIconButton type="button" class="print" [attr.aria-label]="'cal.daySheet' | t" [matTooltip]="'cal.daySheet' | t" (click)="daySheet(lane.id, day.date)"><mat-icon svgIcon="print" /></button>
+                </div>
+              }
+            </div>
+          }
+        }
+      </div>
+    }
+  } @else {
+    <div class="month" cdkDropListGroup>
+      @for (day of weeks()[0] ?? []; track day.date) { <div class="mhead">{{ weekdayLabel(day.date) }}</div> }
+      @for (week of weeks(); track $index) {
+        @for (day of week; track day.date) {
+          <div class="mday" cdkDropList [cdkDropListData]="spot(null, day.date)" (cdkDropListDropped)="dropped($event)"
+            [class.wknd]="day.weekend" [class.hol]="day.holiday" [class.today]="day.date === d.today" [class.out]="day.date.slice(0, 7) !== monthOf()">
+            <div class="num">
+              <button type="button" class="link" (click)="showDay(day.date)">{{ dayNumber(day.date) }}</button>
+              @if (day.holiday) { <small class="hol-name">{{ i18n.pick(day.holiday.name, day.holiday.nameEn) }}</small> }
+            </div>
+            @for (e of monthChips(day.date); track e.id) {
+              <button type="button" class="mchip" [class]="'mchip ' + e.kind + ' ' + tone(e)" cdkDrag [cdkDragData]="e" [cdkDragDisabled]="!canMove(e) || moving()" (click)="show(e)"
+                [matTooltip]="(laneOf(e.teamId) ? laneName(laneOf(e.teamId)!) : '') + ' · ' + e.customerName">
+                <b>{{ e.type === 'visit' ? e.ticketNo : e.orderNo }}</b> <small>{{ 'delivery.window.' + e.window | t }}</small>
+              </button>
+            }
+            @if (moreCount(day.date) > 0) { <button type="button" class="link more" (click)="showDay(day.date)">{{ 'cal.more' | t: { n: moreCount(day.date) } }}</button> }
+          </div>
+        }
+      }
+    </div>
+  }
+} @else if (f.error()) {
+  <app-alert kind="bad">{{ 'crm.err.generic' | t }}</app-alert>
+}
+
+@if (open(); as e) {
+  <app-modal [heading]="(e.type === 'visit' ? e.ticketNo : e.orderNo) ?? ''" size="sm" (closed)="open.set(null)">
+    <div class="kv">
+      <span>{{ 'cal.kind' | t }}</span><b>{{ kindKey(e.kind) | t }}</b>
+      <span>{{ 'delivery.order' | t }}</span><b class="mono">{{ e.orderNo }}</b>
+      <span>{{ 'common.name' | t }}</span><b>{{ e.customerName }}</b>
+      <span>{{ 'delivery.address' | t }}</span><b>{{ e.address }}</b>
+      <span>{{ 'delivery.date' | t }}</span><b>{{ e.date | fdate }} · {{ 'delivery.window.' + e.window | t }}</b>
+      <span>{{ 'cal.team' | t }}</span><b>{{ laneOf(e.teamId) ? laneName(laneOf(e.teamId)!) : '—' }}</b>
+      <span>{{ 'cal.status' | t }}</span><b><app-pill [kind]="tone(e)">{{ statusKey(e) | t }}</app-pill></b>
+      @if (e.doors) { <span>{{ 'cal.doors' | t }}</span><b>{{ e.doors }}</b> }
+      @if (e.doorCode) { <span>{{ 'cal.doorCode' | t }}</span><b class="mono">{{ e.doorCode }}</b> }
+      @if (e.type === 'visit') { <span>{{ 'cal.inWarranty' | t }}</span><b>{{ (e.inWarranty ? 'cal.yes' : 'cal.no') | t }}</b> }
+      @if (e.notes) { <span>{{ 'delivery.notes' | t }}</span><b>{{ e.notes }}</b> }
+    </div>
+    <ng-container foot>
+      @if (e.type === 'job') {
+        <button matButton="outlined" type="button" (click)="card(e)"><mat-icon svgIcon="qr" /> {{ 'cal.card' | t }}</button>
+        @if (can('delivery.edit') && e.status !== 'done') { <button matButton="outlined" type="button" (click)="edit(e)">{{ 'cal.editJob' | t }}</button> }
+      } @else if (can('aftersales.view')) {
+        <button matButton="outlined" type="button" (click)="openTicket(e)">{{ 'cal.openTicket' | t }}</button>
+      }
+      <span class="grow"></span>
+      @if (can('orders.view')) { <button matButton="filled" type="button" (click)="openOrder(e)">{{ 'cal.openOrder' | t }}</button> }
+    </ng-container>
+  </app-modal>
+}
+
+@if (holidaysOpen()) { <app-holidays-modal (closed)="holidaysOpen.set(false)" /> }

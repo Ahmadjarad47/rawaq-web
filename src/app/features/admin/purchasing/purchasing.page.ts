@@ -16,6 +16,7 @@ import { PurchasingFacade } from './purchasing.facade';
 import { MESSAGES } from './purchasing.i18n';
 import { PoEditor } from './po-editor';
 import { permChecker } from '../../../core/auth/can';
+import { onQueryParam } from '../shared/deep-link';
 
 const HTTP = DATA_MODE === 'http';
 type Tab = 'all' | PoStatus;
@@ -64,6 +65,12 @@ export default class Page {
   constructor() {
     inject(I18n).add(MESSAGES);
     for (const f of [this.pos, this.stock, this.orders, this.boms]) void f.load();
+    // part 14: `?open={id}` (the command palette) opens that purchase order in its editor
+    onQueryParam('open', async (id) => {
+      await this.pos.load();
+      const p = this.pos.byId(id);
+      if (p) { this.tab.set('all'); await this.openPo(p); }
+    });
   }
 
   protected count(t: Tab): number { return t === 'all' ? this.pos.count() : this.pos.items().filter((p) => p.status === t).length; }

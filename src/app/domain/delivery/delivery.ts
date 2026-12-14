@@ -2,7 +2,30 @@ import { IsoDate, addDays } from '../shared/dates';
 import { Order } from '../orders/order';
 
 export type TeamKind = 'delivery' | 'installation';
-export interface Team { id: string; name: string; nameEn?: string; kind: TeamKind; members: string[]; active?: boolean; /** http: ETag (If-Match) */ version?: string; }
+export interface Team {
+  id: string; name: string; nameEn?: string; kind: TeamKind; members: string[]; active?: boolean; /** http: ETag (If-Match) */ version?: string;
+  /** part 16: the jobs a day the team takes (absent = 4) and the members with their user accounts (same order as `members`) */
+  capacity?: number; memberDetails?: TeamMember[];
+}
+/** part 16: a member of a team, optionally linked to a user account (the technician app shows that user the team's jobs) */
+export interface TeamMember { name: string; userId?: string; userName?: string; userNameEn?: string }
+/** part 16: a user a member can be linked to (GET /teams/linkable-users) */
+export interface LinkableUser { id: string; name: string; nameEn: string; email: string; roleName: string; roleNameEn: string; teams: { id: string; name: string; nameEn?: string }[] }
+export const DEFAULT_TEAM_CAPACITY = 4;
+/** the members of a team as editable rows (the details when the server sent them, else the names) */
+export const teamMembers = (t: Pick<Team, 'members' | 'memberDetails'>): TeamMember[] => t.memberDetails?.length ? t.memberDetails.map((m) => ({ ...m })) : t.members.map((name) => ({ name }));
+/** part 16 R1-R4: a team needs a name, at least one named member, a capacity 1..20 and each user once */
+export type TeamRule = 'name' | 'members' | 'capacity' | 'duplicateUser';
+export const teamErrors = (t: Pick<Team, 'name' | 'capacity'>, members: TeamMember[]): TeamRule[] => {
+  const e: TeamRule[] = [];
+  if (!t.name.trim()) e.push('name');
+  if (!members.some((m) => m.name.trim())) e.push('members');
+  const c = t.capacity ?? DEFAULT_TEAM_CAPACITY;
+  if (!Number.isInteger(c) || c < 1 || c > 20) e.push('capacity');
+  const users = members.map((m) => m.userId).filter((u): u is string => !!u);
+  if (new Set(users).size !== users.length) e.push('duplicateUser');
+  return e;
+};
 export type JobKind = TeamKind;
 export type JobWindow = 'am' | 'pm';
 export type JobStatus = 'planned' | 'on_the_way' | 'done' | 'failed';

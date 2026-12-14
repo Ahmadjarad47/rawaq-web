@@ -9,6 +9,11 @@ const KEYS: Record<string, string> = {
   'DoorUnit.NotInOrder': 'asf.err.notInOrder',
   'DoorUnit.Invalid': 'asf.err.doorInvalid',
   'DoorUnit.NoneForOrder': 'asf.err.noneForOrder',
+  'DoorUnit.Inactive': 'asf.err.doorInactive',
+  'DoorUnit.ReasonRequired': 'asf.err.doorReason',
+  'DoorUnit.AlreadyInactive': 'asf.err.doorAlreadyInactive',
+  'DoorUnit.AlreadyActive': 'asf.err.doorAlreadyActive',
+  'DoorUnit.HasLiveTicket': 'asf.err.doorLiveTicket',
   'ServiceTicket.NotFound': 'asf.err.ticketNotFound',
   'ServiceTicket.Invalid': 'asf.err.invalid',
   'ServiceTicket.ChargeInWarranty': 'asf.err.chargeInWarranty',
@@ -58,6 +63,8 @@ export const ASF_ERR_MESSAGES: Messages = {
     'asf.err.alreadyOpen': 'لهذا الباب طلب صيانة قائم. عدّله أو أنهِه أولاً', 'asf.err.teamInactive': 'الفريق معطّل، اختر فريقاً فعّالاً',
     'asf.err.layout': 'شكل الورقة: ورقة A4 أو ستيكر حراري', 'asf.err.settings': 'مدة الضمان من 0 إلى 120 شهراً وفترة الصيانة من 0 إلى 60',
     'asf.err.familyWarranty': 'مدة ضمان العائلة من 0 إلى 120 شهراً', 'asf.err.stale': 'تم تعديل هذا السجل من مكان آخر. أُعيد تحميله، حاول مرة أخرى.',
+    'asf.err.doorInactive': 'هذا الباب موقوف (أُزيل أو استُبدل)، فلا يُفتح عليه طلب صيانة', 'asf.err.doorReason': 'اكتب سبب إيقاف الباب من 3 إلى 200 حرف',
+    'asf.err.doorAlreadyInactive': 'هذا الباب موقوف أصلاً', 'asf.err.doorAlreadyActive': 'هذا الباب فعّال أصلاً', 'asf.err.doorLiveTicket': 'لهذا الباب طلب صيانة قائم. أنهِه أو ألغِه قبل إيقاف الباب',
   },
   en: {
     'asf.err.doorNotFound': 'Door not found', 'asf.err.orderCancelled': 'The order of this door is cancelled, so no service request can be opened', 'asf.err.notInOrder': 'The chosen door does not belong to this order',
@@ -70,5 +77,7 @@ export const ASF_ERR_MESSAGES: Messages = {
     'asf.err.alreadyOpen': 'This door already has a live service request. Edit or finish it first', 'asf.err.teamInactive': 'The team is inactive, choose an active one',
     'asf.err.layout': 'The paper is an A4 sheet or a thermal label', 'asf.err.settings': 'The warranty is 0 to 120 months and the maintenance interval is 0 to 60',
     'asf.err.familyWarranty': 'The warranty of a family is 0 to 120 months', 'asf.err.stale': 'This record was changed elsewhere. It was reloaded, please try again.',
+    'asf.err.doorInactive': 'This door is out of service (removed or replaced), so no service request can be opened on it', 'asf.err.doorReason': 'Write why the door is taken out of service, 3 to 200 characters',
+    'asf.err.doorAlreadyInactive': 'This door is already out of service', 'asf.err.doorAlreadyActive': 'This door is already in service', 'asf.err.doorLiveTicket': 'This door has a live service request. Finish or cancel it before taking the door out of service',
   },
 };

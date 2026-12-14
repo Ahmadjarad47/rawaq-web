@@ -1,0 +1,95 @@
+<div class="t-top">
+  <a class="t-back" routerLink="/tech" [attr.aria-label]="'tech.back' | t"><app-icon name="back" [size]="20" /></a>
+  <h1>{{ 'tech.job.title' | t }}</h1>
+</div>
+
+@if (state(); as s) {
+  @if (job(); as j) {
+    @if (!s.fresh && s.at) { <p class="t-stamp"><app-icon name="cloud-off" [size]="14" />{{ 'tech.cached' | t }} · {{ 'tech.lastUpdated' | t: { t: when(s.at) } }}</p> }
+
+    <section class="t-card head">
+      <div class="t-row between">
+        <b class="mono">{{ j.orderNo }}</b>
+        <span [class]="'t-pill ' + tone(j.status)">{{ 'tech.status.' + j.status | t }}@if (statusPending()) { · {{ 'tech.pending' | t }} }</span>
+      </div>
+      <div class="t-row t-muted">
+        <span>{{ 'tech.kind.' + j.kind | t }}</span>
+        <span>{{ day(j.date) }}</span>
+        <span>{{ 'tech.window.' + j.window | t }}</span>
+        <span>{{ i18n.pick(j.team.name, j.team.nameEn ?? undefined) }}</span>
+      </div>
+      @if (j.completedAt) { <div class="t-muted">{{ 'tech.job.completedAt' | t: { t: when(j.completedAt) } }}</div> }
+    </section>
+
+    <section class="t-card">
+      <div class="t-muted">{{ 'tech.job.customer' | t }}</div>
+      <div class="name">{{ j.customer.name }}</div>
+      @if (j.customer.phone) { <div class="mono t-muted">{{ j.customer.phone }}</div> }
+      <div class="t-muted addr-l">{{ 'tech.job.address' | t }}</div>
+      <div>{{ j.address }}</div>
+      <div class="t-quick">
+        <a class="t-btn" [attr.href]="tel()" [class.off]="!tel()"><app-icon name="phone" [size]="22" />{{ 'tech.job.call' | t }}</a>
+        <a class="t-btn" [attr.href]="j.customer.whatsappUrl" [class.off]="!j.customer.whatsappUrl" target="_blank" rel="noopener"><app-icon name="message" [size]="22" />{{ 'tech.job.whatsapp' | t }}</a>
+        <a class="t-btn" [attr.href]="map()" [class.off]="!map()" target="_blank" rel="noopener"><app-icon name="map-pin" [size]="22" />{{ 'tech.job.map' | t }}</a>
+      </div>
+    </section>
+
+    <app-tech-queue [target]="target()" [onlyProblems]="true" />
+    @if (signatureRefused()) { <p class="t-note">{{ 'tech.job.signatureFirst' | t }}</p> }
+
+    <div class="t-sec"><h2>{{ 'tech.job.status' | t }}</h2></div>
+    @if (buttons().length && canEdit()) {
+      <div class="t-actions status">
+        @for (st of buttons(); track st) {
+          <button type="button" class="t-btn" [class.primary]="st === 'on-the-way'" [class.ok]="st === 'done'" [class.danger]="st === 'failed'" (click)="move(st)">
+            {{ 'tech.job.to.' + st | t }}
+          </button>
+        }
+      </div>
+    } @else if (j.status === 'done') {
+      <p class="t-muted">{{ 'tech.job.final' | t }}</p>
+    }
+
+    <div class="t-sec"><h2>{{ 'tech.sign.title' | t }}</h2></div>
+    <div class="t-card">
+      @if (j.signature) {
+        <p class="ok-line"><app-icon name="check" [size]="18" />{{ 'tech.sign.done' | t: { name: j.signature.name, t: when(j.signature.signedAt) } }}@if (pendingSignature()) { · {{ 'tech.pending' | t }} }</p>
+      } @else {
+        @if (j.signatureRequired) { <p class="t-muted">{{ 'tech.sign.required' | t }}</p> }
+        @if (canEdit() && j.status !== 'done') {
+          <button type="button" class="t-btn block" (click)="signing.set(true)"><app-icon name="pen" [size]="18" />{{ 'tech.sign.open' | t }}</button>
+        }
+      }
+    </div>
+
+    @if (j.doors.length) {
+      <div class="t-sec"><h2>{{ 'tech.job.doors' | t }}</h2><span class="t-muted">{{ 'tech.job.doorCount' | t: { n: j.doorCount } }}</span></div>
+      @for (d of j.doors; track d.lineNo) {
+        <div class="t-card door">
+          <div class="t-row between"><b>{{ i18n.pick(d.product, d.productEn ?? undefined) }}</b><span class="qty">× {{ d.qty }}</span></div>
+          <div class="t-row t-muted">
+            @if (d.color) { <span>{{ i18n.pick(d.color, d.colorEn ?? undefined) }}</span> }
+            @if (d.size) { <span class="mono">{{ d.size }}</span> }
+          </div>
+          @if (d.unitCodes.length) { <div class="codes mono">{{ d.unitCodes.join(' · ') }}</div> }
+        </div>
+      }
+    }
+
+    @if (j.notes || j.orderNotes) {
+      <div class="t-card">
+        @if (j.notes) { <div class="t-muted">{{ 'tech.job.notes' | t }}</div><p class="pre">{{ j.notes }}</p> }
+        @if (j.orderNotes) { <div class="t-muted">{{ 'tech.job.orderNotes' | t }}</div><p class="pre">{{ j.orderNotes }}</p> }
+      </div>
+    }
+
+    <app-tech-photos ownerType="job" [ownerId]="j.id" [canAdd]="canEdit() && j.status !== 'done'" [count]="j.photos" [queued]="queuedPhotos()" />
+    <app-tech-notes [notes]="j.fieldNotes" [canAdd]="canEdit()" [pendingIds]="pendingNoteIds()" (add)="note($event)" />
+
+    @if (signing()) { <app-tech-sign [defaultName]="j.customer.name" (signed)="signed($event)" (cancel)="signing.set(false)" /> }
+  } @else if (s.error) {
+    <p class="t-error">{{ (s.error.status === 404 ? 'tech.job.notFound' : s.error.status === 0 ? 'tech.noCache' : 'tech.loadFailed') | t }}</p>
+  }
+} @else {
+  <p class="t-empty">{{ 'tech.loading' | t }}</p>
+}

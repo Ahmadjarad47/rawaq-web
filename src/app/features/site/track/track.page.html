@@ -1,0 +1,134 @@
+<section class="page-head night glow">
+  <div class="container">
+    <span class="eyebrow">{{ 'tp.eyebrow' | t }}</span>
+    <h1>@if (page(); as p) { {{ 'tp.orderWord' | t }} <bdi class="order-no" dir="ltr">{{ p.orderNo }}</bdi> } @else { {{ 'tp.title' | t }} }</h1>
+    @if (page(); as p) { <p class="hello">{{ 'tp.hello' | t: { name: p.firstName } }} · {{ company() }}</p> }
+  </div>
+</section>
+
+<section class="sec linen">
+  <div class="container narrow">
+    <p class="sr-only" aria-live="polite">{{ updated() ? ('tp.updated' | t) : '' }}</p>
+    @switch (state()) {
+      @case ('loading') { <p class="muted center" role="status">{{ 'tp.loading' | t }}</p> }
+      @case ('unavailable') { <div class="card-s msg" role="alert"><p>{{ 'tp.unavailable' | t }}</p></div> }
+      @case ('notfound') {
+        <div class="card-s msg" role="alert">
+          <h2>{{ 'tp.notFound' | t }}</h2>
+          <p class="muted">{{ 'tp.notFoundText' | t }}</p>
+          <a class="btn brass" routerLink="/track">{{ 'tp.findOrder' | t }}</a>
+        </div>
+      }
+      @case ('error') {
+        <div class="card-s msg" role="alert">
+          <p>{{ 'tp.error' | t }}</p>
+          <button class="btn brass" type="button" (click)="load()">{{ 'tp.retry' | t }}</button>
+        </div>
+      }
+      @case ('ok') {
+        @if (page(); as p) {
+          <div class="stack">
+            <!-- the headline: the expected day, or where the order ended up -->
+            @if (p.state === 'cancelled') {
+              <article class="card-s hero off" role="status">
+                <span class="badge"><app-sicon name="close" /></span>
+                <div><h2>{{ 'tp.cancelled' | t }}</h2><p class="muted">{{ 'tp.cancelledText' | t }}</p></div>
+              </article>
+            } @else if (p.stage >= 4) {
+              <article class="card-s hero on" role="status">
+                <span class="badge"><app-sicon name="check" /></span>
+                <div>
+                  <h2>{{ (p.stage === 5 ? 'tp.installed' : 'tp.delivered') | t }}</h2>
+                  @if (lastDate(); as d) { <p class="muted">{{ 'tp.on' | t: { date: (d | fdate) } }}</p> }
+                </div>
+              </article>
+            } @else {
+              <article class="card-s hero eta">
+                <span class="badge"><app-sicon name="truck" /></span>
+                <div>
+                  <small>{{ (eta()?.kind === 'confirmed' ? 'tp.confirmed' : 'tp.expected') | t }}</small>
+                  <h2>{{ (eta()?.date ?? p.promisedOn) | fdate }}</h2>
+                  @if (eta()?.kind !== 'confirmed') { <p class="muted small">{{ 'tp.estimateNote' | t }}</p> }
+                </div>
+              </article>
+            }
+
+            <article class="card-s plain">
+              <h3>{{ 'tp.steps' | t }}</h3>
+              <ol class="timeline">
+                @for (s of p.timeline; track s.stage) {
+                  <li [class]="s.status" [attr.aria-current]="s.status === 'current' ? 'step' : null">
+                    <span class="dot" aria-hidden="true">@if (s.status === 'done') { <app-sicon name="check" [size]="14" /> }</span>
+                    <span class="txt">
+                      <b>{{ 'stage.' + s.key | t }}</b>
+                      <small class="muted">@if (s.on) { {{ s.on | fdate }} } @else { {{ (s.status === 'done' ? 'tp.stepDone' : s.status === 'current' ? 'tp.stepNow' : 'tp.stepNext') | t }} }</small>
+                    </span>
+                  </li>
+                }
+              </ol>
+            </article>
+
+            @if (p.nextVisit; as v) {
+              <article class="card-s plain visit">
+                <h3>{{ 'tp.visit' | t }}</h3>
+                <p class="big">{{ 'tp.visit.' + v.kind | t }} · {{ v.date | fdate }} · {{ 'tp.window.' + v.window | t }}</p>
+                <p class="muted">{{ 'tp.team' | t: { name: teamName(v.teamName, v.teamNameEn) } }}</p>
+                @if (v.status === 'on-the-way') { <p class="alert ok">{{ 'tp.onTheWay' | t }}</p> }
+              </article>
+            }
+
+            <article class="card-s plain">
+              <h3>{{ 'tp.doors' | t }} <small class="muted">· {{ 'tp.doorCount' | t: { n: p.doorCount } }}</small></h3>
+              <ul class="lines">
+                @for (l of p.lines; track $index) {
+                  <li>
+                    <b>{{ lineName(l) }}</b>
+                    <span class="muted">@if (l.color) { {{ colorName(l.color) }} · }@if (l.width && l.height) { <span dir="ltr">{{ l.width }} × {{ l.height }}</span> · }{{ 'tp.qty' | t: { n: l.qty } }}</span>
+                  </li>
+                }
+              </ul>
+            </article>
+
+            @if (p.payment; as pay) {
+              <article class="card-s plain pay">
+                <h3>{{ 'tp.payment' | t }}</h3>
+                <p><span class="tag" [class]="'tag ' + pay.state">{{ 'pay.' + pay.state | t }}</span></p>
+                @if (pay.remaining > 0.0005) {
+                  <p>{{ 'tp.remaining' | t }}: <b class="num">{{ pay.remaining | kwd }}</b></p>
+                } @else { <p class="muted">{{ 'tp.paidAll' | t }}</p> }
+              </article>
+            }
+
+            @if (p.doors.length) {
+              <article class="card-s plain">
+                <h3>{{ 'tp.warranty' | t }}</h3>
+                <p class="muted">{{ 'tp.warrantyText' | t }}</p>
+                <ul class="doors">
+                  @for (d of p.doors; track d.token) {
+                    <li><a [routerLink]="['/d', d.token]"><span>{{ i18n.pick(d.nameAr, d.nameEn) }}</span> <small class="mono" dir="ltr">{{ d.code }}</small></a></li>
+                  }
+                </ul>
+              </article>
+            }
+
+            @if (p.reviewToken; as rt) {
+              <article class="card-s plain review">
+                <h3>{{ 'tp.review' | t }}</h3>
+                <p class="muted">{{ 'tp.reviewText' | t }}</p>
+                <a class="btn brass" [routerLink]="['/review', rt]">{{ 'tp.reviewBtn' | t }}</a>
+              </article>
+            }
+
+            <article class="card-s plain contact">
+              <h3>{{ 'tp.contact' | t }}</h3>
+              <div class="btns">
+                @if (p.contact.phone) { <a class="btn" [href]="tel()"><app-sicon name="phone" /> {{ 'tp.call' | t }} <b dir="ltr">{{ p.contact.phone }}</b></a> }
+                @if (p.contact.whatsapp) { <a class="btn" [href]="wa()" target="_blank" rel="noopener"><app-sicon name="whatsapp" /> {{ 'tp.whatsapp' | t }}</a> }
+              </div>
+            </article>
+          </div>
+        }
+      }
+    }
+  </div>
+</section>

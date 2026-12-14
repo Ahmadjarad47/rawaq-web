@@ -8,7 +8,8 @@ import { DocumentService } from './document.service';
 import { PagedList } from './http-repository';
 
 /** the filters of `GET /door-units`: one order, a text (code, customer, phone), the warranty state and the installing team */
-export interface DoorQuery { orderId?: string; q?: string; warranty?: 'active' | 'expired' | ''; teamId?: string }
+/** `active`: true the doors in service, false the ones taken out (R22), unset both */
+export interface DoorQuery { orderId?: string; q?: string; warranty?: 'active' | 'expired' | ''; teamId?: string; active?: boolean | null }
 /** the filters of `GET /service-tickets` (dates are the visit date) */
 export interface TicketQuery { status?: TicketStatus | 'all'; teamId?: string; from?: string; to?: string; inWarranty?: boolean | null; q?: string }
 export interface NewTicket { orderId: string; doorUnitId?: string | null; contactName?: string; contactPhone?: string; description: string }
@@ -26,7 +27,7 @@ export class AftersalesApi {
   private readonly documents = inject(DocumentService);
 
   async doors(f: DoorQuery, page: number, pageSize: number): Promise<Paged<DoorUnitRow>> {
-    const r = await this.api.get<PagedList<DoorUnitRow>>('/door-units', { orderId: f.orderId || undefined, q: f.q?.trim() || undefined, warranty: f.warranty || undefined, teamId: f.teamId || undefined, page, pageSize: Math.min(pageSize, 200) });
+    const r = await this.api.get<PagedList<DoorUnitRow>>('/door-units', { orderId: f.orderId || undefined, q: f.q?.trim() || undefined, warranty: f.warranty || undefined, teamId: f.teamId || undefined, active: f.active === null || f.active === undefined ? undefined : f.active, page, pageSize: Math.min(pageSize, 200) });
     return { items: r.items, total: r.total };
   }
   /** every door of an order (the order page) */
@@ -44,6 +45,16 @@ export class AftersalesApi {
   async rotateToken(d: Pick<DoorUnit, 'id' | 'version'>): Promise<{ publicUrl: string; version: string }> {
     const r = await this.api.request<{ publicUrl: string; version: number }>('POST', `/door-units/${d.id}/rotate-token`, { ifMatch: d.version });
     return { publicUrl: r.body.publicUrl, version: r.etag ?? String(r.body.version) };
+  }
+  /** R22: take the door out of service (removed or replaced) with a reason of 3 to 200 characters */
+  async deactivateDoor(d: Pick<DoorUnit, 'id' | 'version'>, reason: string): Promise<DoorUnit> {
+    const r = await this.api.request<WithVersion<DoorUnit>>('POST', `/door-units/${d.id}/deactivate`, { body: { reason: reason.trim() }, ifMatch: d.version });
+    return withVersion<DoorUnit>(r.body, r.etag);
+  }
+  /** R23: put a door taken out by mistake back in service */
+  async reactivateDoor(d: Pick<DoorUnit, 'id' | 'version'>): Promise<DoorUnit> {
+    const r = await this.api.request<WithVersion<DoorUnit>>('POST', `/door-units/${d.id}/reactivate`, { ifMatch: d.version });
+    return withVersion<DoorUnit>(r.body, r.etag);
   }
   /** the sticker sheet of an order in a new tab (`unitIds` prints only some of the doors) */
   openStickers(order: { id: string; no: string }, layout: StickerLayout, unitIds: string[] = []): Promise<'opened' | 'downloaded'> {

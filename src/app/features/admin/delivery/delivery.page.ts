@@ -18,6 +18,10 @@ import { DeliveryFacade } from './delivery.facade';
 import { MESSAGES, logPair } from './delivery.i18n';
 import { JobModal, OrderOption } from './job-modal';
 import { TeamPerformanceTab } from './team-performance.tab';
+import { CalendarTab } from './calendar.tab';
+import { CalendarFacade } from './calendar.facade';
+import { MESSAGES as CALENDAR_MESSAGES } from './calendar.i18n';
+import { TeamsTab } from './teams.tab';
 import { TeamPerformanceFacade } from './team-performance.facade';
 import { MESSAGES as PERFORMANCE_MESSAGES } from './team-performance.i18n';
 import { ProductsFacade } from '../catalog/products.facade';
@@ -29,7 +33,7 @@ const HTTP = DATA_MODE === 'http';
 
 @Component({
   selector: 'app-delivery-page',
-  imports: [...MATERIAL_UI, NgTemplateOutlet, PageHead, TPipe, Empty, Pill, FDatePipe, JobModal, Door3dModal, TeamPerformanceTab],
+  imports: [...MATERIAL_UI, NgTemplateOutlet, PageHead, TPipe, Empty, Pill, FDatePipe, JobModal, Door3dModal, TeamPerformanceTab, CalendarTab, TeamsTab],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './delivery.page.html',
   styleUrl: './delivery.page.scss',
@@ -50,6 +54,8 @@ export default class Page {
   protected readonly view3d = signal<Door3dRequest | null>(null);
   /** part 24: the team performance tab (http only, delivery.view) */
   protected readonly perf = inject(TeamPerformanceFacade).available;
+  /** part 16: the calendar tab (http only); the teams tab works in both builds */
+  protected readonly calendar = inject(CalendarFacade).available;
 
   protected readonly days = computed(() => weekDays(weekStart(this.now, this.weekOffset())));
   /** http: the server's counts over all jobs; mock: derived from the jobs in the store */
@@ -79,6 +85,7 @@ export default class Page {
   constructor() {
     inject(I18n).add(MESSAGES);
     inject(I18n).add(PERFORMANCE_MESSAGES);
+    inject(I18n).add(CALENDAR_MESSAGES);
     registerDoor3dI18n();
     void this.products.load();
     void this.orders.load(); void this.customers.load();
@@ -128,7 +135,10 @@ export default class Page {
   }
   /** Escape/overlay closes only the top modal while the 3D viewer is open */
   protected closeJob(): void { if (!this.view3d()) this.editing.set(null); }
-  protected edit(j: Job): void { this.editing.set({ job: j, isNew: false }); }
+  protected edit(j: Job): void {
+    // a job opened from the calendar may belong to an order outside the loaded working set: read it so the order list of the form has it
+    void this.orders.ensure([j.orderId]).finally(() => this.editing.set({ job: j, isNew: false }));
+  }
 
   protected async save(job: Job): Promise<void> {
     const prev = this.d.byId(job.id);

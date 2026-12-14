@@ -18,7 +18,7 @@ export const DEFAULT_AFTERSALES: AftersalesSettings = { warrantyDefaultMonths: 1
 /** one row of the door list */
 export interface DoorUnitRow {
   id: string; code: string; orderId: string; orderNo: string; customerName: string; productName: string; productNameEn: string;
-  installedOn: string; warrantyEndsOn: string; warrantyActive: boolean; nextMaintenanceOn: string | null; openTickets: number;
+  installedOn: string; warrantyEndsOn: string; warrantyActive: boolean; nextMaintenanceOn: string | null; openTickets: number; active: boolean;
 }
 export interface DoorTicketRef { id: string; no: string; status: TicketStatus; inWarranty: boolean; createdAt: string }
 /** one door unit with its public URL (the QR code carries it) and its latest tickets; `version` is the ETag */
@@ -26,8 +26,12 @@ export interface DoorUnit {
   id: string; code: string; orderId: string; orderNo: string; customerId: string; customerName: string; customerPhone: string | null;
   lineNo: number; unitNo: number; productId: string; productName: string; productNameEn: string; family: string; color: string | null; width: number | null; height: number | null;
   installedOn: string; installedByTeamId: string | null; installedByTeamName: string | null; warrantyMonths: number; warrantyEndsOn: string; warrantyActive: boolean; warrantyDaysLeft: number;
-  nextMaintenanceOn: string | null; maintenanceCycles: number; active: boolean; publicUrl: string; tickets: DoorTicketRef[]; version: string;
+  nextMaintenanceOn: string | null; maintenanceCycles: number; active: boolean; inactiveReason: string | null; inactiveSince: string | null; publicUrl: string; tickets: DoorTicketRef[]; version: string;
 }
+/** R22: the reason a door is taken out of service (removed, replaced...) */
+export const DOOR_REASON_MIN = 3;
+export const DOOR_REASON_MAX = 200;
+export const doorReasonOk = (reason: string): boolean => reason.trim().length >= DOOR_REASON_MIN && reason.trim().length <= DOOR_REASON_MAX;
 /** what a correction sends (R16) */
 export interface DoorCorrection { installedOn: string; warrantyMonths: number; nextMaintenanceOn: string | null }
 
@@ -102,6 +106,8 @@ export interface PublicDoor {
   nextMaintenanceOn: string | null;
   openTicket: { no: string; status: TicketStatus; visitDate: string | null; visitWindow: VisitWindow | null } | null;
   canRequest: boolean;
+  /** R22: false when the door was removed or replaced (no maintenance day, no request) */
+  active: boolean;
   contact: { phone: string; whatsapp: string };
 }
 /** the answer of a public service request: 201 a new ticket, 200 the live ticket of the door the request was added to */

@@ -42,10 +42,21 @@ const KEYS: Record<string, string> = {
   'Job.StatusInvalid': 'ops.err.status',
   'Job.AddressInvalid': 'ops.err.address',
   'Job.NotesInvalid': 'ops.err.notes',
+  // part 15 R14 (the text is registered by the attachments i18n, which the job dialog loads)
+  'Job.SignatureRequired': 'files.err.signatureRequired',
   'Conflict.Duplicate': 'ops.err.duplicate',
   'Concurrency.Stale': 'ops.err.stale',
   'RateLimit.Exceeded': 'crm.err.rate',
   'Network.Unreachable': 'crm.err.network',
+  // part 16: teams with capacity and user links, the calendar, the holidays
+  'Team.CapacityInvalid': 'ops.err.teamCapacity',
+  'Team.UserDuplicate': 'ops.err.userDuplicate',
+  'Team.UserNotFound': 'ops.err.userNotFound',
+  'Calendar.RangeInvalid': 'ops.err.calendarRange',
+  'Holiday.Duplicate': 'ops.err.holidayDuplicate',
+  'Holiday.NameInvalid': 'ops.err.holidayName',
+  'Holiday.DateInvalid': 'ops.err.holidayDate',
+  'Holiday.NotFound': 'ops.err.holidayNotFound',
 };
 
 /** a stale version (412/428): the caller re-reads its rows and shows `ops.err.stale` */
@@ -93,6 +104,9 @@ export const OPS_ERR_MESSAGES: Messages = {
     'ops.err.jobNotDeletable': 'لا تُحذف إلا المهام المجدولة أو الفاشلة', 'ops.err.kindMismatch': 'نوع المهمة لا يطابق نوع الفريق',
     'ops.err.teamInactive': 'الفريق معطّل: اختر فريقاً نشطاً', 'ops.err.jobDate': 'تاريخ المهمة غير صالح', 'ops.err.window': 'الفترة غير صالحة',
     'ops.err.status': 'الحالة غير صالحة', 'ops.err.address': 'العنوان مطلوب (حتى 200 حرف)',
+    'ops.err.teamCapacity': 'طاقة الفريق اليومية من 1 إلى 20 مهمة', 'ops.err.userDuplicate': 'نفس المستخدم مربوط بعضوين في الفريق', 'ops.err.userNotFound': 'المستخدم المربوط غير موجود',
+    'ops.err.calendarRange': 'فترة التقويم غير صالحة (حتى 42 يوماً)', 'ops.err.holidayDuplicate': 'يوجد عطلة مسجّلة في هذا اليوم', 'ops.err.holidayName': 'اسم العطلة مطلوب (حتى 80 حرفاً)',
+    'ops.err.holidayDate': 'تاريخ العطلة مطلوب', 'ops.err.holidayNotFound': 'العطلة غير موجودة',
   },
   en: {
     'ops.err.stale': 'This record was changed elsewhere. The data was reloaded, please try again.', 'ops.err.notFound': 'Record not found (it may have been deleted)',
@@ -111,5 +125,8 @@ export const OPS_ERR_MESSAGES: Messages = {
     'ops.err.jobNotDeletable': 'Only planned or failed jobs can be deleted', 'ops.err.kindMismatch': 'The job type does not match the team type',
     'ops.err.teamInactive': 'The team is inactive: pick an active one', 'ops.err.jobDate': 'The job date is not valid', 'ops.err.window': 'The time window is not valid',
     'ops.err.status': 'The status is not valid', 'ops.err.address': 'The address is required (up to 200 characters)',
+    'ops.err.teamCapacity': 'The daily capacity of a team is 1 to 20 jobs', 'ops.err.userDuplicate': 'The same user is linked to two members of the team', 'ops.err.userNotFound': 'The linked user does not exist',
+    'ops.err.calendarRange': 'The calendar period is not valid (up to 42 days)', 'ops.err.holidayDuplicate': 'There is already a holiday on this day', 'ops.err.holidayName': 'The holiday name is required (up to 80 characters)',
+    'ops.err.holidayDate': 'The holiday date is required', 'ops.err.holidayNotFound': 'Holiday not found',
   },
 };

@@ -17,6 +17,8 @@ import { MESSAGES } from './stock.i18n';
 import { MESSAGES as MARGIN_MESSAGES } from '../accounting/margin.i18n';
 import { StockFacade } from './stock.facade';
 import { permChecker } from '../../../core/auth/can';
+import { STOCK_ITEMS } from '../../../data/ports/tokens';
+import { entityById, onQueryParam } from '../shared/deep-link';
 
 type Tab = 'all' | 'low' | 'out';
 
@@ -74,7 +76,18 @@ export default class Page {
     },
   });
 
-  constructor() { inject(I18n).add(MESSAGES); inject(I18n).add(MARGIN_MESSAGES); void this.facade.load(); }
+  constructor() {
+    inject(I18n).add(MESSAGES); inject(I18n).add(MARGIN_MESSAGES); void this.facade.load();
+    // part 14: `?open={id}` (the command palette) shows that item: the list filtered to its name, and its form for an editor
+    const repo = inject(STOCK_ITEMS);
+    onQueryParam('open', async (id) => {
+      await this.facade.load();
+      const k = await entityById(this.facade, repo, id);
+      if (!k) return;
+      this.tab.set('all'); this.cat.set(''); this.q.set(k.name);
+      if (this.can('stock.edit')) this.openEdit(k);
+    });
+  }
 
   protected level(k: StockItem): StockLevel { return stockLevel(k); }
   protected kind(k: StockItem): PillKind { const l = stockLevel(k); return l === 'out' ? 'bad' : l === 'low' ? 'warn' : 'ok'; }

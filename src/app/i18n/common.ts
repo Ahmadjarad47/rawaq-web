@@ -26,6 +26,8 @@ export const COMMON: Messages = {
     'level.ok': 'متوفر', 'level.low': 'منخفض', 'level.out': 'نفد',
     'color.white': 'أبيض', 'color.lightgrey': 'رمادي فاتح', 'color.beige': 'بيج', 'color.walnut': 'جوزي', 'color.oak': 'بلوط', 'color.black': 'أسود',
     'family.plain': 'سادة', 'family.engraved': 'محفور', 'family.modern': 'مودرن', 'family.decorative': 'ديكور', 'family.concealed': 'مخفي', 'family.sliding': 'سحاب', 'family.luxury': 'فاخر', 'family.glass': 'زجاج',
+    'setup.nav.tracking': 'تتبّع الطلبات',
+    'setup.nav.files': 'المرفقات والتوقيعات',
   },
   en: {
     'common.kwd': 'KWD', 'common.save': 'Save', 'common.cancel': 'Cancel', 'common.confirm': 'Confirm', 'common.delete': 'Delete', 'common.edit': 'Edit',
@@ -52,5 +54,7 @@ export const COMMON: Messages = {
     'level.ok': 'In stock', 'level.low': 'Low', 'level.out': 'Out',
     'color.white': 'White', 'color.lightgrey': 'Light grey', 'color.beige': 'Beige', 'color.walnut': 'Walnut', 'color.oak': 'Oak', 'color.black': 'Black',
     'family.plain': 'Plain', 'family.engraved': 'Engraved', 'family.modern': 'Modern', 'family.decorative': 'Decorative', 'family.concealed': 'Concealed', 'family.sliding': 'Sliding', 'family.luxury': 'Luxury', 'family.glass': 'Glass',
+    'setup.nav.tracking': 'Order tracking',
+    'setup.nav.files': 'Attachments & signatures',
   },
 };

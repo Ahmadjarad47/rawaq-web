@@ -1,0 +1,69 @@
+<section class="att" [class.compact]="compact()" [class.over]="dragOver()" (dragover)="onDragOver($event)" (dragleave)="dragOver.set(false)" (drop)="onDrop($event)">
+  @if (!compact() || canPhoto() || canDocument() || canSign()) {
+    <header class="att-head">
+      @if (!compact()) { <h4><mat-icon svgIcon="paperclip" /> {{ heading() || ('files.title' | t) }} @if (visible().length) { <span class="count">{{ visible().length }}</span> }</h4> }
+      <span class="grow"></span>
+      @if (canPhoto()) {
+        <button matButton="outlined" type="button" (click)="pick('photo')"><mat-icon svgIcon="image" /> {{ 'files.addPhoto' | t }}</button>
+        @if (touch) { <button matButton="outlined" type="button" (click)="pick('camera')"><mat-icon svgIcon="camera" /> {{ 'files.camera' | t }}</button> }
+      }
+      @if (canDocument()) { <button matButton="outlined" type="button" (click)="pick('document')"><mat-icon svgIcon="file" /> {{ 'files.addDocument' | t }}</button> }
+      @if (canSign()) { <button matButton="outlined" type="button" (click)="signing.set(true)"><mat-icon svgIcon="pen" /> {{ 'files.sign' | t }}</button> }
+      <input #photoInput type="file" hidden multiple [accept]="photoAccept + ',image/heic,image/heif'" (change)="picked($event, 'photo')" />
+      <input #cameraInput type="file" hidden accept="image/*" capture="environment" (change)="picked($event, 'photo')" />
+      <input #documentInput type="file" hidden multiple [accept]="documentAccept" (change)="picked($event, kinds().includes('document') ? 'document' : 'photo')" />
+    </header>
+  }
+
+  @if (!http) { <p class="muted att-empty">{{ 'files.noServer' | t }}</p> }
+  @if (loadError()) { <p class="att-error">{{ loadError() }}</p> }
+  @if (loading() && !visible().length) { <mat-progress-bar mode="indeterminate" /> }
+
+  @for (u of uploads(); track u.key) {
+    <div class="up" [class.failed]="u.phase === 'failed'">
+      <span class="up-name" dir="auto">{{ u.name }}</span>
+      @if (u.phase === 'failed') {
+        <span class="up-err">{{ u.error }}</span>
+        <button matButton="text" type="button" (click)="retry(u)">{{ 'files.retry' | t }}</button>
+        <button matIconButton type="button" (click)="dismiss(u)" [attr.aria-label]="'files.dismiss' | t"><mat-icon svgIcon="close" /></button>
+      } @else {
+        <small class="muted">{{ (u.phase === 'preparing' ? 'files.preparing' : 'files.uploading') | t }} @if (u.phase === 'uploading') { <span dir="ltr">{{ u.pct }}%</span> }</small>
+        <mat-progress-bar [mode]="u.phase === 'preparing' ? 'indeterminate' : 'determinate'" [value]="u.pct" />
+      }
+    </div>
+  }
+
+  <div class="grid">
+    @for (a of visible(); track a.id) {
+      <figure class="item" [class.sig]="a.kind === 'signature'">
+        <button type="button" class="thumb" (click)="open(a)" [attr.aria-label]="('files.open' | t) + ': ' + a.originalName">
+          @if (thumbs()[a.id]; as src) { <img [src]="src" [alt]="a.originalName" loading="lazy" decoding="async" /> }
+          @else if (isPdf(a)) { <span class="pdf"><mat-icon svgIcon="file" /><b>{{ 'files.pdf' | t }}</b></span> }
+          @else { <span class="pdf"><mat-icon svgIcon="image" /></span> }
+        </button>
+        <figcaption>
+          @if (a.signer; as s) {
+            <b>{{ 'files.role.' + s.role | t }}: {{ s.name }}</b>
+            <small class="muted" dir="ltr">{{ s.signedAt | date: 'yyyy-MM-dd HH:mm' }}</small>
+          } @else {
+            <span class="name" dir="auto" [title]="a.originalName">{{ a.originalName }}</span>
+            <small class="muted">{{ formatBytes(a.size) }} @if (uploaderText(a); as by) { · {{ by }} }</small>
+          }
+        </figcaption>
+        @if (canDelete(a)) {
+          <button matIconButton type="button" class="del" (click)="remove(a)" [matTooltip]="'files.delete' | t" [attr.aria-label]="'files.delete' | t"><mat-icon svgIcon="trash" /></button>
+        }
+      </figure>
+    } @empty {
+      @if (http && !loading() && !uploads().length) {
+        <p class="muted att-empty">{{ (canPhoto() || canDocument() ? 'files.emptyDrop' : 'files.empty') | t }}</p>
+      }
+    }
+  </div>
+  @if (dragOver()) { <div class="drop-hint"><mat-icon svgIcon="upload" /> {{ 'files.drop' | t }}</div> }
+</section>
+
+@if (viewing(); as id) { <app-attachment-viewer [items]="viewerItems()" [start]="id" (closed)="viewing.set(null)" /> }
+@if (signing()) {
+  <app-signature-dialog [owner]="{ type: ownerType(), id: ownerId() }" [signerName]="signerName()" [signerRole]="signerRole()" (signed)="onSigned($event)" (closed)="signing.set(false)" />
+}

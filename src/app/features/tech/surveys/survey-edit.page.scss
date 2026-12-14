@@ -1,0 +1,14 @@
+fieldset { margin: 0 0 10px; min-width: 0; }
+.mono { font-variant-numeric: tabular-nums; direction: ltr; unicode-bidi: isolate; }
+.no { font-size: 14px; color: var(--mut); margin-inline-start: 6px; }
+.opening.warn { border-color: var(--warn); }
+.opening > .t-row { margin-bottom: 8px; }
+.lbl { margin-bottom: 4px; }
+.presets { display: flex; flex-wrap: wrap; gap: 6px; margin: -4px 0 12px; }
+.chip { min-height: 34px; padding: 0 10px; border-radius: 999px; border: 1px solid var(--line); background: var(--card); color: var(--ink); font: 13px var(--fb); direction: ltr; cursor: pointer; }
+.chip.on { background: var(--dark); color: var(--on-dark); border-color: var(--dark); }
+.add { margin-block: 4px 14px; }
+.bar {
+  position: sticky; bottom: calc(var(--t-tab-h, 64px) + 8px + env(safe-area-inset-bottom));
+  padding: 8px; border-radius: 14px; background: var(--card); border: 1px solid var(--line); box-shadow: var(--sh);
+}

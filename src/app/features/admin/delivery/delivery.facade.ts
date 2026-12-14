@@ -13,6 +13,7 @@ import { jobsWindow } from '../../../data/http/operations.providers';
 import { Job, JobStatus, Team, ToScheduleRow, stageForStatus } from '../../../domain/delivery/delivery';
 import { IsoDate, addDays } from '../../../domain/shared/dates';
 import { OrdersFacade } from '../orders/orders.facade';
+import { CalendarFacade } from './calendar.facade';
 
 const HTTP = DATA_MODE === 'http';
 
@@ -31,6 +32,7 @@ export class DeliveryFacade extends EntityStore<Job> {
   private readonly teamRepo = inject(TEAMS);
   private readonly orders = inject(OrdersFacade);
   private readonly i18n = inject(I18n);
+  private readonly calendar = inject(CalendarFacade);
   private readonly _teams = signal<Team[]>([]);
   readonly teams = this._teams.asReadonly();
   readonly teamsById = computed(() => new Map(this._teams().map((t) => [t.id, t])));
@@ -99,8 +101,8 @@ export class DeliveryFacade extends EntityStore<Job> {
         saved = await api.createJob(job);
         this.removeLocal(job.id);
       } else {
-        const prev = this.byId(job.id) ?? job;
-        saved = jobFieldsChanged(prev, job) ? await api.updateJob({ ...job, version: prev.version }) : prev;
+        const prev = this.byId(job.id); // part 16: a job opened from the calendar may be outside the loaded board range: then its fields are sent as they are
+        saved = !prev || jobFieldsChanged(prev, job) ? await api.updateJob({ ...job, version: prev?.version ?? job.version }) : prev;
         if (status !== saved.status) {
           const r = await api.setJobStatus(saved, status);
           saved = r.job;
@@ -157,6 +159,7 @@ export class DeliveryFacade extends EntityStore<Job> {
   }
   /** http: re-reads the loaded job range(s), the teams and the waiting list (live events from other users); no-op in mock or before the first load */
   async refreshLoaded(): Promise<void> {
+    void this.calendar.refreshIfOpen(); // part 16: the calendar tab, when open, follows the same live events (jobs, teams, orders)
     const api = this.api;
     if (!api || !this.window) return;
     try {

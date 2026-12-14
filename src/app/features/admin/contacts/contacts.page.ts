@@ -12,6 +12,8 @@ import { ContactsFacade } from './contacts.facade';
 import { MESSAGES } from './contacts.i18n';
 import { contactsCsv, initials, telHref, waHref } from './contacts.util';
 import { permChecker } from '../../../core/auth/can';
+import { CONTACTS } from '../../../data/ports/tokens';
+import { entityById, onQueryParam } from '../shared/deep-link';
 
 @Component({
   selector: 'app-contacts-page',
@@ -45,7 +47,17 @@ export default class Page {
   protected readonly telHref = telHref;
   protected readonly waHref = waHref;
 
-  constructor() { inject(I18n).add(MESSAGES); inject(I18n).add(CRM_ERR_MESSAGES); void this.facade.load(); }
+  constructor() {
+    inject(I18n).add(MESSAGES); inject(I18n).add(CRM_ERR_MESSAGES); void this.facade.load();
+    // part 14: `?open={id}` (the command palette) shows that contact: its form for an editor, else the list filtered to its name
+    const repo = inject(CONTACTS);
+    onQueryParam('open', async (id) => {
+      await this.facade.load();
+      const c = await entityById(this.facade, repo, id);
+      if (!c) return;
+      if (this.can('contacts.edit')) this.openEdit(c); else this.q.set(c.name);
+    });
+  }
 
   protected openNew(): void { this.editing.set(null); this.saveError.set(''); this.formOpen.set(true); }
   protected openEdit(c: Contact): void { this.editing.set(c); this.saveError.set(''); this.formOpen.set(true); }

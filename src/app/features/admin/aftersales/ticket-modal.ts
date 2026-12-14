@@ -9,6 +9,7 @@ import {
 } from '../../../domain/aftersales/aftersales';
 import { dateOf, isoOfDate } from '../orders/order-ui';
 import { AftersalesFacade } from './aftersales.facade';
+import { Attachments } from '../shared/attachments/attachments';
 
 export const TICKET_KIND: Record<TicketStatus, PillKind> = { open: 'warn', scheduled: 'info', done: 'ok', closed: 'neutral', cancelled: 'bad' };
 
@@ -18,7 +19,7 @@ export const TICKET_KIND: Record<TicketStatus, PillKind> = { open: 'warn', sched
  */
 @Component({
   selector: 'app-ticket-modal',
-  imports: [...MATERIAL_UI, TextFieldModule, Alert, FDatePipe, KwdPipe, Modal, Pill, TPipe],
+  imports: [...MATERIAL_UI, TextFieldModule, Alert, Attachments, FDatePipe, KwdPipe, Modal, Pill, TPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-modal [heading]="heading()" [wide]="true" (closed)="closed.emit()">
@@ -96,6 +97,10 @@ export const TICKET_KIND: Record<TicketStatus, PillKind> = { open: 'warn', sched
           <mat-form-field class="full"><mat-label>{{ 'asf.f.note' | t }}</mat-label>
             <textarea matInput cdkTextareaAutosize cdkAutosizeMinRows="2" [attr.maxlength]="noteMax" [value]="note()" (input)="note.set(val($event))"></textarea></mat-form-field>
         }
+      }
+
+      @if (!creating() && ticket(); as t) {
+        <app-attachments ownerType="service-ticket" [ownerId]="t.id" [kinds]="['photo', 'document', 'signature']" [signerName]="t.contactName" />
       }
 
       <ng-container foot>

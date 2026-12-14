@@ -64,6 +64,7 @@
                   <small class="muted">{{ 'rvp.nameHint' | t }}</small>
                   @if (err('displayName')) { <small class="err">{{ err('displayName') | t }}</small> }
                 </label>
+                @if (photoLimit() > 0) { <app-photo-picker [limit]="photoLimit()" [maxBytes]="photoMax()" /> }
                 <!-- never ticked for the customer: the consent is theirs to give -->
                 <label class="consent"><input type="checkbox" [checked]="consent()" (change)="consent.set(!consent())" /> <span>{{ 'rvp.consent' | t }}</span></label>
               }

@@ -57,6 +57,8 @@
 
     <app-order-doors [orderId]="order().id" [orderNo]="no()" [cancelled]="cancelled()" />
     <app-order-review [orderId]="order().id" [orderNo]="no()" [stage]="order().stage" [cancelled]="cancelled()" />
+    <app-order-tracking [orderId]="order().id" [orderNo]="no()" [cancelled]="cancelled()" />
+    <app-attachments ownerType="order" [ownerId]="order().id" [kinds]="['photo', 'document', 'signature']" [signerName]="customer()" />
     <div>
       <h3 class="sec">{{ 'orders.detail.items' | t }}</h3>
       <div class="tbl">

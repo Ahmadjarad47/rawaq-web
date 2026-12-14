@@ -84,12 +84,41 @@ describe('AftersalesApi', () => {
     expect(await rotate).toEqual({ publicUrl: 'https://rawaqkw.com/d/abc', version: '5' });
   });
 
+  it('takes a door out of service with a trimmed reason and puts it back, both with If-Match, and filters the list by active', async () => {
+    const off = api.deactivateDoor({ id: 'u1', version: '5' }, '  استُبدل الباب  ');
+    const post = await nextRequest(ctrl, (r) => r.method === 'POST' && r.url.endsWith('/door-units/u1/deactivate'));
+    expect(post.request.headers.get('If-Match')).toBe('"5"');
+    expect(post.request.body).toEqual({ reason: 'استُبدل الباب' });
+    post.flush({ id: 'u1', active: false, inactiveReason: 'استُبدل الباب', version: 6 }, { headers: { ETag: '"6"' } });
+    const d = await off;
+    expect(d.active).toBe(false);
+    expect(d.version).toBe('6');
+
+    const on = api.reactivateDoor(d);
+    const back = await nextRequest(ctrl, (r) => r.method === 'POST' && r.url.endsWith('/door-units/u1/reactivate'));
+    expect(back.request.headers.get('If-Match')).toBe('"6"');
+    back.flush({ id: 'u1', active: true, inactiveReason: null, version: 7 }, { headers: { ETag: '"7"' } });
+    expect((await on).active).toBe(true);
+
+    const list = api.doors({ active: false }, 1, 10);
+    const get = await nextRequest(ctrl, (r) => r.url.endsWith('/door-units'));
+    expect(get.request.params.get('active')).toBe('false');
+    get.flush({ items: [], page: 1, pageSize: 10, total: 0 });
+    await list;
+    const all = api.doors({ active: null }, 1, 10);
+    const get2 = await nextRequest(ctrl, (r) => r.url.endsWith('/door-units'));
+    expect(get2.request.params.has('active')).toBe(false);
+    get2.flush({ items: [], page: 1, pageSize: 10, total: 0 });
+    await all;
+  });
+
   it('turns the error codes into Arabic texts and tells a conflict from a failure', () => {
     const i18n = TestBed.inject(I18n);
     i18n.add(ASF_ERR_MESSAGES);
     const e = (status: number, code: string) => new ApiError(status, code, '', '');
     expect(asfErrorText(e(409, 'ServiceTicket.ChargeInWarranty'), i18n)).toBe('لا يُسجَّل مبلغ على زيارة ضمن الضمان');
     expect(asfErrorText(e(412, 'Concurrency.Stale'), i18n)).toContain('تم تعديل');
+    expect(asfErrorText(e(409, 'DoorUnit.HasLiveTicket'), i18n)).toContain('طلب صيانة قائم');
     expect(isAftersalesConflict(e(412, 'x'))).toBe(true);
     expect(isAftersalesConflict(e(400, 'x'))).toBe(false);
   });

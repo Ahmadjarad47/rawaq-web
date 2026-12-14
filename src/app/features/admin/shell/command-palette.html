@@ -1,0 +1,82 @@
+<div class="pal" [attr.dir]="i18n.dir()">
+  <div class="pal-bar">
+    <mat-icon svgIcon="search" class="pal-lead" aria-hidden="true" />
+    <input
+      class="pal-input"
+      type="text"
+      role="combobox"
+      aria-autocomplete="list"
+      aria-expanded="true"
+      aria-controls="pal-list"
+      [attr.aria-activedescendant]="activeId()"
+      [attr.aria-label]="'search.title' | t"
+      [placeholder]="'search.ph' | t"
+      [value]="q()"
+      (input)="onInput($event)"
+      (keydown)="onKey($event)"
+      autocomplete="off"
+      autocapitalize="off"
+      spellcheck="false"
+      enterkeyhint="go"
+      maxlength="100"
+    />
+    <kbd class="pal-esc">Esc</kbd>
+    <button matIconButton type="button" class="pal-x" (click)="close()" [attr.aria-label]="'common.close' | t"><mat-icon svgIcon="close" /></button>
+  </div>
+  <div class="pal-prog">@if (loading()) { <mat-progress-bar mode="indeterminate" /> }</div>
+
+  <div id="pal-list" class="pal-list" role="listbox" [attr.aria-label]="'search.results' | t">
+    @if (note(); as n) { <p class="pal-note" role="status">{{ n }}</p> }
+    @for (s of sections(); track s.key) {
+      <div class="pal-sec" role="group" [attr.aria-labelledby]="'pal-h-' + s.key">
+        <div class="pal-head" [id]="'pal-h-' + s.key">
+          @if (s.icon) { <mat-icon [svgIcon]="s.icon" aria-hidden="true" /> }
+          <span>{{ s.title }}</span>
+          @if (s.clearable) { <button type="button" class="pal-clear" (click)="clearRecent()">{{ 'search.clear' | t }}</button> }
+        </div>
+        @for (it of s.rows; track it.row.id) {
+          @let r = it.row;
+          <div class="pal-row" role="option" [id]="r.id" [class.on]="activeId() === r.id" [attr.aria-selected]="activeId() === r.id" (click)="choose(r)" (mousemove)="hover(it.index)">
+            @switch (r.kind) {
+              @case ('hit') {
+                <span class="pal-txt">
+                  <b class="pal-t" [class.code]="code(r.hit)">{{ title(r.hit) }}</b>
+                  @if (r.hit.subtitle) { <small class="pal-s">{{ r.hit.subtitle }}</small> }
+                </span>
+                @if (r.hit.match === 'exact') { <span class="pal-exact">{{ 'search.exact' | t }}</span> }
+                @if (r.hit.status) { <app-pill [kind]="tone(r.hit.status)">{{ statusText(r.hit.status) }}</app-pill> }
+              }
+              @case ('more') {
+                <span class="pal-txt pal-more">{{ more(r.group) }}</span>
+                <mat-icon svgIcon="back" class="pal-go" aria-hidden="true" />
+              }
+              @case ('query') {
+                <mat-icon svgIcon="search" class="pal-ico" aria-hidden="true" />
+                <span class="pal-txt"><b class="pal-t">{{ r.q }}</b></span>
+              }
+              @case ('recent') {
+                <mat-icon [svgIcon]="iconOf(r.hit)" class="pal-ico" aria-hidden="true" />
+                <span class="pal-txt">
+                  <b class="pal-t" [class.code]="code(r.hit)">{{ title(r.hit) }}</b>
+                  @if (r.hit.subtitle) { <small class="pal-s">{{ r.hit.subtitle }}</small> }
+                </span>
+              }
+              @case ('link') {
+                <mat-icon [svgIcon]="r.link.icon" class="pal-ico" aria-hidden="true" />
+                <span class="pal-txt"><b class="pal-t">{{ label(r.link) }}</b></span>
+                <mat-icon svgIcon="back" class="pal-go" aria-hidden="true" />
+              }
+            }
+          </div>
+        }
+      </div>
+    }
+  </div>
+
+  <footer class="pal-foot" aria-hidden="true">
+    <span><kbd>↑</kbd><kbd>↓</kbd> {{ 'search.hint.nav' | t }}</span>
+    <span><kbd>↵</kbd> {{ 'search.hint.open' | t }}</span>
+    <span><kbd>Esc</kbd> {{ 'search.hint.close' | t }}</span>
+    <span class="pal-k"><kbd>{{ isMac ? '⌘' : 'Ctrl' }}</kbd><kbd>K</kbd></span>
+  </footer>
+</div>

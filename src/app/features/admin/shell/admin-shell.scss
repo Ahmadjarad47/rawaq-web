@@ -48,3 +48,17 @@
 @media (max-width: 1180px) { .top .demo { display: none; } }
 /* solid, so cards scrolling underneath never show through (the translucent version let the dark KPI card bleed in as a dark strip) */
 .top { background: var(--bg); backdrop-filter: none; }
+
+// part 14: the search button of the top bar (opens the command palette)
+.sbtn {
+  display: flex; align-items: center; gap: .55rem; min-inline-size: 15rem; block-size: 38px; padding-inline: .8rem .45rem;
+  border: 1px solid var(--line); background: var(--card); color: var(--mut); border-radius: 10px; cursor: pointer; font: 500 .86rem var(--fb);
+  .mat-icon { inline-size: 18px; block-size: 18px; }
+  .sl { flex: 1; text-align: start; }
+  .kb { font: 600 .68rem var(--fb); border: 1px solid var(--line); border-radius: 6px; padding: .05rem .35rem; background: var(--bg); direction: ltr; }
+  &:hover, &:focus-visible { border-color: var(--brass); color: var(--ink); }
+}
+@media (max-width: 900px) {
+  .sbtn { min-inline-size: 0; inline-size: 40px; block-size: 40px; padding: 0; justify-content: center; border-radius: 50%; }
+  .sbtn .sl, .sbtn .kb { display: none; }
+}

@@ -4,14 +4,15 @@ import { permChecker } from '../../../core/auth/can';
 import { Toast } from '../../../core/toast.service';
 import { documentErrorText } from '../../../data/http/document.service';
 import { Alert, Confirm, FDatePipe, MATERIAL_UI, Modal, Pill, TPipe } from '../../../shared/ui';
-import { DoorUnit, StickerLayout, WARRANTY_MAX_MONTHS } from '../../../domain/aftersales/aftersales';
+import { DOOR_REASON_MAX, DoorUnit, StickerLayout, WARRANTY_MAX_MONTHS, doorReasonOk } from '../../../domain/aftersales/aftersales';
 import { dateOf, isoOfDate } from '../orders/order-ui';
 import { AftersalesFacade } from './aftersales.facade';
 import { TICKET_KIND } from './ticket-modal';
 
 /**
  * One installed door: its snapshot, the warranty and the maintenance day, the public page (the QR code carries its URL), the latest tickets, a correction of the dates (aftersales.edit, R16), a new QR code for
- * a lost or misused sticker (R17, the old one stops at once), and the sticker of this one door. A change carries the ETag of the unit read.
+ * a lost or misused sticker (R17, the old one stops at once), taking the door out of service with a reason and putting it back (R22, R23, each behind a confirm), and the sticker of this one door.
+ * A change carries the ETag of the unit read.
  */
 @Component({
   selector: 'app-door-modal',
@@ -21,6 +22,7 @@ import { TICKET_KIND } from './ticket-modal';
     <app-modal [heading]="heading()" [wide]="true" (closed)="closed.emit()">
       @if (door(); as d) {
         <div sub class="row">
+          <app-pill [kind]="d.active ? 'info' : 'bad'">{{ (d.active ? 'asf.door.activeNow' : 'asf.door.inactive') | t }}</app-pill>
           <app-pill [kind]="d.warrantyActive ? 'ok' : 'neutral'">{{ (d.warrantyActive ? 'asf.warranty.active' : 'asf.warranty.expired') | t }}</app-pill>
           @if (d.warrantyActive) { <span class="muted">{{ 'asf.door.daysLeft' | t: { n: d.warrantyDaysLeft } }}</span> }
         </div>
@@ -28,6 +30,11 @@ import { TICKET_KIND } from './ticket-modal';
       @if (loading()) { <p class="muted" role="status">{{ 'common.loading' | t }}</p> }
       @if (error()) { <app-alert kind="bad">{{ error() }}</app-alert> }
       @if (door(); as d) {
+        @if (!d.active) {
+          <app-alert kind="warn">
+            <b>{{ 'asf.door.inactiveSince' | t: { date: (d.inactiveSince | fdate) } }}</b>@if (d.inactiveReason) { — {{ d.inactiveReason }} }
+          </app-alert>
+        }
         <dl class="kv">
           <dt>{{ 'asf.f.order' | t }}</dt><dd class="mono">{{ d.orderNo }} · {{ d.customerName }}</dd>
           <dt>{{ 'asf.col.product' | t }}</dt><dd>{{ i18n.pick(d.productName, d.productNameEn) }} · {{ 'asf.door.line' | t: { l: d.lineNo, u: d.unitNo } }}</dd>
@@ -55,6 +62,19 @@ import { TICKET_KIND } from './ticket-modal';
               <mat-hint>{{ 'asf.door.nextMaintHint' | t }}</mat-hint></mat-form-field>
           </div>
           <div><button matButton="filled" type="button" [disabled]="busy()" (click)="correct()">{{ 'asf.door.save' | t }}</button></div>
+
+          @if (d.active) {
+            <h3 class="sec">{{ 'asf.door.deactivate' | t }}</h3>
+            <p class="muted hint">{{ 'asf.door.deactivateHint' | t }}</p>
+            <div class="reasonrow">
+              <mat-form-field class="grow-field"><mat-label>{{ 'asf.door.reason' | t }}</mat-label>
+                <input matInput [attr.maxlength]="reasonMax" [value]="reason()" (input)="reason.set(val($event))" />
+                <mat-hint>{{ 'asf.door.reasonHint' | t }}</mat-hint></mat-form-field>
+              <button matButton="outlined" class="danger" type="button" [disabled]="busy()" (click)="deactivate()"><mat-icon svgIcon="close" /> {{ 'asf.door.deactivate' | t }}</button>
+            </div>
+          } @else {
+            <div><button matButton="filled" type="button" [disabled]="busy()" (click)="reactivate()"><mat-icon svgIcon="check" /> {{ 'asf.door.reactivate' | t }}</button></div>
+          }
         }
 
         <h3 class="sec">{{ 'asf.door.recent' | t }}</h3>
@@ -79,7 +99,7 @@ import { TICKET_KIND } from './ticket-modal';
             <button mat-menu-item type="button" (click)="sticker('a4-24')">{{ 'asf.order.a4' | t }}</button>
             <button mat-menu-item type="button" (click)="sticker('label-100x60')">{{ 'asf.order.thermal' | t }}</button>
           </mat-menu>
-          @if (can('aftersales.create')) { <button matButton="filled" type="button" (click)="newTicket.emit(d)">{{ 'asf.door.newTicket' | t }}</button> }
+          @if (can('aftersales.create') && d.active) { <button matButton="filled" type="button" (click)="newTicket.emit(d)">{{ 'asf.door.newTicket' | t }}</button> }
         }
       </ng-container>
     </app-modal>`,
@@ -88,6 +108,10 @@ import { TICKET_KIND } from './ticket-modal';
     .url { overflow-wrap: anywhere; font-size: .8rem; }
     .tk { list-style: none; margin: 0; padding: 0; display: grid; gap: .4rem; }
     .tk li { display: flex; align-items: center; gap: .6rem; flex-wrap: wrap; }
+    .reasonrow { display: flex; align-items: flex-start; gap: .75rem; flex-wrap: wrap; }
+    .reasonrow .grow-field { flex: 1 1 18rem; }
+    .reasonrow button { margin-block-start: .5rem; }
+    .hint { margin: 0 0 .5rem; }
     .link { background: none; border: 0; padding: 0; color: inherit; cursor: pointer; text-decoration: underline; }
   `,
 })
@@ -115,6 +139,9 @@ export class DoorModal implements OnInit {
   protected readonly installedOn = signal('');
   protected readonly months = signal(12);
   protected readonly nextMaint = signal('');
+  /** R22: why the door is taken out of service */
+  protected readonly reason = signal('');
+  protected readonly reasonMax = DOOR_REASON_MAX;
   protected readonly heading = computed(() => `${this.i18n.t('asf.door')} ${this.door()?.code ?? ''}`.trim());
   protected dateOf = dateOf;
   protected iso = isoOfDate;
@@ -156,6 +183,20 @@ export class DoorModal implements OnInit {
   protected async rotate(): Promise<void> {
     const d = this.door(); if (!d || !(await this.confirm.ask(this.i18n.t('asf.door.rotateConfirm')))) return;
     await this.run(async () => { this.fill(await this.facade.rotateToken(d)); this.toast.show(this.i18n.t('asf.toast.rotated'), 5000); this.changed.emit(); });
+  }
+
+  /** R22: a reason of 3 to 200 characters, then a confirm; the server refuses a door with a live ticket (the message says so) */
+  protected async deactivate(): Promise<void> {
+    const d = this.door(); if (!d) return;
+    if (!doorReasonOk(this.reason())) { this.error.set(this.i18n.t('asf.door.errReason')); return; }
+    if (!(await this.confirm.ask(this.i18n.t('asf.door.deactivateConfirm', { code: d.code })))) return;
+    await this.run(async () => { this.fill(await this.facade.deactivateDoor(d, this.reason())); this.reason.set(''); this.toast.show(this.i18n.t('asf.toast.deactivated')); this.changed.emit(); });
+  }
+
+  /** R23 */
+  protected async reactivate(): Promise<void> {
+    const d = this.door(); if (!d || !(await this.confirm.ask(this.i18n.t('asf.door.reactivateConfirm', { code: d.code })))) return;
+    await this.run(async () => { this.fill(await this.facade.reactivateDoor(d)); this.toast.show(this.i18n.t('asf.toast.reactivated')); this.changed.emit(); });
   }
 
   protected async sticker(layout: StickerLayout): Promise<void> {

@@ -16,6 +16,8 @@ import { MESSAGES } from './customers.i18n';
 import { CustomerForm } from './customer-form';
 import { CustomerDetail } from './customer-detail';
 import { permChecker } from '../../../core/auth/can';
+import { CUSTOMERS } from '../../../data/ports/tokens';
+import { entityById, onQueryParam } from '../shared/deep-link';
 
 @Component({
   selector: 'app-customers-page',
@@ -68,6 +70,10 @@ export default class CustomersPage {
       void this.orders.load().then(() => this.pager.reload());
     }
     void this.facade.openList();
+    // part 14: the command palette opens a customer (`?open={id}`) or the new-customer form (`?new=1`)
+    const repo = inject(CUSTOMERS);
+    onQueryParam('open', async (id) => { if (await entityById(this.facade, repo, id)) this.detailId.set(id); });
+    onQueryParam('new', () => { if (this.can('customers.create')) this.form.set('new'); });
   }
 
   protected val(e: Event): string { return (e.target as HTMLInputElement).value; }
