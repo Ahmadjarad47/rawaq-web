@@ -46,8 +46,9 @@
 .chip.ok { background: var(--ok-s); }
 .chip.info { background: var(--info-s); }
 .chip.bad { background: var(--bad-s); text-decoration: line-through; }
-.chip .top { display: flex; justify-content: space-between; gap: .3rem; }
-.chip .top b { overflow-wrap: anywhere; }
+.chip .top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0 .3rem; }
+.chip .top b { white-space: nowrap; direction: ltr; unicode-bidi: isolate; font-size: .74rem; }
+.chip .top small { white-space: nowrap; }
 .chip .sub { color: var(--mut); font-size: .72rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .chip.cdk-drag-disabled { cursor: pointer; }
 
