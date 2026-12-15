@@ -1,0 +1,17 @@
+@if (current(); as p) {
+  <picture class="main">
+    <source type="image/webp" [attr.srcset]="srcset(p)" [attr.sizes]="sizes" />
+    <img [src]="p.src.jpg" [width]="p.width" [height]="p.height" [alt]="alt(p)" loading="eager" fetchpriority="high" decoding="async" />
+  </picture>
+}
+
+@if (photos().length > 1) {
+  <div class="thumbs" role="group" [attr.aria-label]="'site.doors.photos' | t" (keydown)="onKey($event)">
+    @for (t of photos(); track t.id; let i = $index) {
+      <button #thumb type="button" class="thumb" [class.on]="i === index()" [attr.aria-current]="i === index() ? 'true' : null" [tabIndex]="i === index() ? 0 : -1"
+              [attr.aria-label]="'site.doors.photoN' | t: { i: i + 1, n: photos().length }" (click)="select(i)">
+        <img [src]="t.src['480']" [width]="t.width" [height]="t.height" alt="" loading="lazy" decoding="async" />
+      </button>
+    }
+  </div>
+}

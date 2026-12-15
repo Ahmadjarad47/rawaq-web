@@ -1,0 +1,25 @@
+/* the page gives the host its block size (the same frame as the 3D viewer), the large photo takes what the strip leaves */
+:host { display: flex; flex-direction: column; inline-size: 100%; min-block-size: 240px; background: var(--bg); }
+
+.main { position: relative; display: block; flex: 1 1 auto; min-block-size: 0; }
+/* the whole door stays in view: contained, never cropped */
+.main img { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; object-fit: contain; }
+
+.thumbs {
+  display: flex; gap: .5rem; flex: none; padding: .6rem; overflow-x: auto; scrollbar-width: thin; overscroll-behavior-x: contain;
+  border-block-start: 1px solid var(--line-soft);
+}
+.thumb {
+  flex: none; inline-size: 64px; block-size: 64px; padding: 0; border-radius: 10px; overflow: hidden; cursor: pointer;
+  background: var(--card); border: 2px solid var(--line); opacity: .72;
+  transition: border-color var(--d-fast) var(--ease-out), opacity var(--d-fast) var(--ease-out);
+}
+.thumb img { display: block; inline-size: 100%; block-size: 100%; object-fit: cover; }
+.thumb:hover { opacity: 1; }
+.thumb.on { border-color: var(--brass); opacity: 1; }
+.thumb:focus-visible { outline: 2px solid var(--brass); outline-offset: 2px; }
+
+@media (max-width: 640px) {
+  .thumbs { padding: .45rem; gap: .4rem; }
+  .thumb { inline-size: 52px; block-size: 52px; border-radius: 8px; }
+}

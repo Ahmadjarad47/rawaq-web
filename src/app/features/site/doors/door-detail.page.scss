@@ -1,6 +1,20 @@
 :host { display: block; }
 .detail { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 2rem; align-items: start; }
-.show { overflow: hidden; padding: 0; }
+.show { overflow: hidden; padding: 0; position: relative; }
+/* the photos take the viewer's frame, so switching between them never moves the page */
+.show app-door-gallery { block-size: min(72vh, 580px); }
+/* «عرض 3D»: top-end, the corner the viewer leaves free (its view presets sit top-start, its toolbar bottom-end) */
+.to3d {
+  position: absolute; inset-block-start: .7rem; inset-inline-end: .7rem; z-index: 2;
+  display: inline-flex; align-items: center; gap: .4rem; min-block-size: 40px; padding-inline: .95rem; border-radius: 999px; cursor: pointer;
+  font: inherit; font-size: .86rem; font-weight: 700; color: var(--ink);
+  background: color-mix(in srgb, var(--card) 84%, transparent); backdrop-filter: blur(10px); border: 1px solid var(--line);
+  transition: background var(--d-fast) var(--ease-out), border-color var(--d-fast) var(--ease-out), color var(--d-fast) var(--ease-out);
+}
+.to3d svg { inline-size: 18px; block-size: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; }
+.to3d:hover { border-color: var(--brass); }
+.to3d.on { background: var(--brass); border-color: var(--brass); color: var(--on-brass); }
+.to3d:focus-visible { outline: 2px solid var(--brass); outline-offset: 2px; }
 .info { display: grid; gap: 1rem; align-content: start; }
 .info h1 { font-size: clamp(1.6rem, 3.5vw, 2.4rem); }
 .info h3 { margin-block-start: .4rem; }
@@ -24,6 +38,7 @@
 @media (max-width: 860px) {
   .detail { grid-template-columns: 1fr; gap: 1.4rem; }
   .show app-door-viewer { block-size: clamp(300px, 52svh, 460px) !important; }
+  .show app-door-gallery { block-size: clamp(300px, 52svh, 460px); }
 }
 @media (max-width: 640px) {
   .info { gap: .8rem; }

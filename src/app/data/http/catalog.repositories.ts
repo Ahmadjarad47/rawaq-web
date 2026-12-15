@@ -31,7 +31,16 @@ export class ProductsHttpRepository implements Repository<Product> {
       throw e;
     }
   }
-  get(id: string): Promise<Product | undefined> { return this.admin.get(id); }
+  /** one product with its full media (photos cover first, the model); anonymous: `GET /public/products/{idOrSlug}` (active only, R14 photos), undefined when not found */
+  async get(id: string): Promise<Product | undefined> {
+    if (this.tokens.token()) return this.admin.get(id);
+    try {
+      return productFromDto(await this.api.get<PublicProductDto>(`/public/products/${encodeURIComponent(id)}`));
+    } catch (e) {
+      if (e instanceof ApiError && e.status === 404) return undefined;
+      throw e;
+    }
+  }
   save(p: Product): Promise<Product> { return this.admin.save(p); }
   remove(id: string): Promise<void> { return this.admin.remove(id); }
   replaceAll(items: Product[]): Promise<void> { return this.admin.replaceAll(items); }
