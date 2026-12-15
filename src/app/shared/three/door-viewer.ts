@@ -10,6 +10,16 @@ import { DoorSpec } from './door-spec';
 import { INSTALL_STEPS, SPEEDS, totalDuration } from './install-sim';
 import { THREE_MESSAGES } from './three.i18n';
 
+/** how long the skeleton waits for the first uploaded model before the generated door shows (a model that lands later still swaps in) */
+export const FIRST_MODEL_WAIT_MS = 10_000;
+
+/** resolves when `p` settles (either way) or after `ms`, whichever comes first */
+const settleWithin = (p: Promise<unknown>, ms: number): Promise<void> => new Promise((resolve) => {
+  const timer = setTimeout(resolve, ms);
+  const done = (): void => { clearTimeout(timer); resolve(); };
+  p.then(done, done);
+});
+
 const hasWebgl = (): boolean => {
   try {
     const c = document.createElement('canvas');
@@ -58,7 +68,10 @@ export class DoorViewer {
   readonly label = input('');
   /** start with the size annotations on, and show the measuring tools in the toolbar */
   readonly dimensions = input(false, { transform: booleanAttribute });
-  /** the product's uploaded GLB (same origin or a local `blob:`); null = the generated door. A model that fails to load leaves the generated door. */
+  /**
+   * the product's uploaded GLB (same origin or a local `blob:`); null = the generated door. A model that fails to load leaves the generated door; one still loading after
+   * FIRST_MODEL_WAIT_MS lets the generated door show meanwhile and swaps in when it lands.
+   */
   readonly modelUrl = input<string | null>(null);
   /** the model material recoloured with `spec.colorId`; null = the model keeps its own colours */
   readonly tintMaterial = input<string | null>(null);
@@ -141,20 +154,8 @@ export class DoorViewer {
       // near the viewport and the page is idle so it never competes with first paint
       await this.whenNearViewport(wrap);
       if (this.destroyed) return;
-      const { DoorEngine } = await import('./door-engine');
-      if (this.destroyed) return;
-      this.engine = new DoorEngine(canvas, this.spec(), {
-        reducedMotion: () => this.motion.reduced(),
-        wall: this.wall(),
-        autoRotate: this.autoRotate(),
-        unit: this.i18n.t('three.unit.cm'),
-        labels: this.dimLabels(),
-      }, {
-        onInstall: (s) => this.inst.set(s),
-        onInteract: () => this.hint.set(false),
-        onContextLost: () => this.fallback(),
-        onOpen: (o) => this.opened.set(o),
-      });
+      this.engine = await this.createEngine(canvas);
+      if (!this.engine) return;
       if (this.mode() === 'install') this.engine.setMode('install');
       this.engine.setDimensions(this.dimsOn()); this.engine.setPerson(this.personOn());
     } catch (e) {
@@ -173,11 +174,30 @@ export class DoorViewer {
     this.io.observe(this.host.nativeElement);
     this.mo = new MutationObserver(() => this.engine?.applyTheme());
     this.mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class'] });
-    // the skeleton stays up while the first model loads, so the generated door never flashes before it
-    await this.showModel(this.modelUrl(), this.tintMaterial());
+    // the skeleton stays up while the first model loads, so the generated door never flashes before it; after FIRST_MODEL_WAIT_MS (a slow
+    // network, a huge file) the generated door shows instead, and the model still swaps in when it lands (showModel goes on)
+    await settleWithin(this.showModel(this.modelUrl(), this.tintMaterial()), FIRST_MODEL_WAIT_MS);
     if (this.destroyed || !this.engine) return;
     this.status.set('ready');
     this.ready.emit();
+  }
+
+  /** the engine on the canvas: `three` and the engine come in a lazy chunk; null when the viewer was destroyed meanwhile */
+  protected async createEngine(canvas: HTMLCanvasElement): Promise<DoorEngine | null> {
+    const { DoorEngine } = await import('./door-engine');
+    if (this.destroyed) return null;
+    return new DoorEngine(canvas, this.spec(), {
+      reducedMotion: () => this.motion.reduced(),
+      wall: this.wall(),
+      autoRotate: this.autoRotate(),
+      unit: this.i18n.t('three.unit.cm'),
+      labels: this.dimLabels(),
+    }, {
+      onInstall: (s) => this.inst.set(s),
+      onInteract: () => this.hint.set(false),
+      onContextLost: () => this.fallback(),
+      onOpen: (o) => this.opened.set(o),
+    });
   }
 
   /** puts the uploaded model on screen; on any failure the engine keeps the generated door (and logs why) */
