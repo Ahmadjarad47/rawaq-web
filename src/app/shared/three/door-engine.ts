@@ -1,9 +1,11 @@
 import * as THREE from 'three';
 import { CSS2DRenderer } from 'three/addons/renderers/CSS2DRenderer.js';
+import { colorHexOf } from '../../domain/catalog/product';
 import { DimLabels, DimensionRig } from './dimensions';
 import { GulfCharacter } from './character';
 import { DoorRig, updateDoor } from './door-factory';
 import { DoorSpec, normalizeSpec, roughOpening } from './door-spec';
+import { applyTint, disposeModel, fitToDoor, loadGlb, materialsOf } from './glb-model';
 import { InstallScene } from './install-scene';
 import { InstallSim, poseToVectors, stepIndexAt } from './install-sim';
 import { DoorAssets } from './procedural-textures';
@@ -86,6 +88,16 @@ export class DoorEngine {
   private width = 1;
   private height = 1;
 
+  /** the uploaded GLB shown instead of the generated door in the 3D view (the install simulation keeps the generated one) */
+  private model: THREE.Group | null = null;
+  private modelUrl: string | null = null;
+  /** the model's own colours, so a new tint (or none) starts from them */
+  private readonly modelColors = new Map<THREE.Material, THREE.Color>();
+  private tintMaterial: string | null = null;
+  /** bumped by every setModel call: an older load that settles late is dropped */
+  private modelToken = 0;
+  private modelLoad: { url: string; done: Promise<boolean> } | null = null;
+
   private readonly camK = new Tween(1);
   private readonly camFrom = { p: new THREE.Vector3(), t: new THREE.Vector3() };
   private readonly camTo = { p: new THREE.Vector3(), t: new THREE.Vector3() };
@@ -163,11 +175,17 @@ export class DoorEngine {
 
   get currentMode(): ViewerMode { return this.mode; }
   get isOpen(): boolean { return this.opened; }
+  /** true while an uploaded model stands in for the generated door */
+  get hasModel(): boolean { return !!this.model; }
 
   setSpec(spec: DoorSpec, animate = true): void {
     const next = normalizeSpec(spec);
     const dimsChanged = next.widthCm !== this.spec.widthCm || next.heightCm !== this.spec.heightCm;
     this.spec = next;
+    if (this.model) {
+      if (dimsChanged) fitToDoor(this.model, next.widthCm, next.heightCm);
+      this.applyModelTint();
+    }
     if (this.mode === 'install') {
       updateDoor(this.rig, { ...next, frame: true }, false);
       this.install.rebuild();
@@ -197,7 +215,9 @@ export class DoorEngine {
       this.stage.controls.minAzimuthAngle = -2.6; this.stage.controls.maxAzimuthAngle = 2.6;
       this.applyInstall(true);
       this.applyOverlays();
+      this.syncModelVisibility();
     } else {
+      this.syncModelVisibility();
       this.install.exit();
       this.sim.pause();
       updateDoor(this.rig, this.spec, false);
@@ -241,6 +261,78 @@ export class DoorEngine {
     const p = new THREE.Vector3(h.target.x + dist * Math.sin(az) * Math.cos(el), h.target.y + dist * Math.sin(el), h.target.z + dist * Math.cos(az) * Math.cos(el));
     this.interacted = true; this.swayStart = -1;
     this.moveCamera(p, h.target, !this.reduced());
+    this.request();
+  }
+
+  /**
+   * Shows an uploaded GLB in place of the generated door (`url` null = back to the generated door); `tintMaterial` is the material
+   * recoloured with the spec colour (null = the model keeps its own colours). Never rejects: resolves false when the model cannot be
+   * shown (load or parse error, a model with nothing in it, or a newer call or dispose overtook it), and the generated door stays.
+   */
+  setModel(url: string | null, tintMaterial: string | null): Promise<boolean> {
+    if (this.disposed) return Promise.resolve(false);
+    this.tintMaterial = tintMaterial;
+    // the same model already on its way picks up the new tint when it lands
+    if (url && this.modelLoad?.url === url) return this.modelLoad.done;
+    const token = ++this.modelToken;
+    this.modelLoad = null;
+    if (url && url === this.modelUrl && this.model) { this.applyModelTint(); this.request(); return Promise.resolve(true); }
+    if (!url) { this.dropModel(); return Promise.resolve(true); }
+    const done = this.loadModel(url, token);
+    this.modelLoad = { url, done };
+    return done;
+  }
+
+  private async loadModel(url: string, token: number): Promise<boolean> {
+    const current = (): boolean => !this.disposed && token === this.modelToken;
+    let root: THREE.Group | null = null;
+    try {
+      root = await loadGlb(url);
+      if (!current()) { disposeModel(root); return false; }
+      fitToDoor(root, this.spec.widthCm, this.spec.heightCm);
+      root.name = 'uploaded-model';
+      root.traverse((o) => { if ((o as THREE.Mesh).isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+      this.dropModel();
+      for (const m of materialsOf(root)) {
+        const c = (m as THREE.MeshStandardMaterial).color;
+        if (c?.isColor) this.modelColors.set(m, c.clone());
+      }
+      this.model = root; this.modelUrl = url;
+      this.stage.scene.add(root);
+      this.applyModelTint();
+      this.syncModelVisibility();
+      this.request();
+      return true;
+    } catch (err) {
+      console.warn('[door-viewer] 3D model unavailable, showing the generated door', err);
+      if (root && root !== this.model) disposeModel(root);
+      if (current()) this.dropModel();
+      return false;
+    } finally {
+      if (token === this.modelToken) this.modelLoad = null;
+    }
+  }
+
+  /** back to the model's own colours, then the spec colour on the tint material (an unknown colour leaves the model as it is) */
+  private applyModelTint(): void {
+    if (!this.model) return;
+    for (const [m, c] of this.modelColors) (m as THREE.MeshStandardMaterial).color.copy(c);
+    const hex = colorHexOf(this.spec.colorId);
+    if (this.tintMaterial && hex) applyTint(this.model, this.tintMaterial, hex);
+  }
+
+  /** the model stands in for the door in the 3D view only; the install simulation builds the generated door part by part */
+  private syncModelVisibility(): void {
+    const show = !!this.model && this.mode === 'orbit';
+    if (this.model) this.model.visible = show;
+    this.rig.group.visible = !show;
+  }
+
+  private dropModel(): void {
+    if (this.model) disposeModel(this.model);
+    this.model = null; this.modelUrl = null;
+    this.modelColors.clear();
+    this.syncModelVisibility();
     this.request();
   }
 
@@ -452,6 +544,10 @@ export class DoorEngine {
     this.dims.dispose();
     this.css.domElement.remove();
     this.guest?.dispose();
+    // a model still loading is dropped when it lands (loadModel checks `disposed`)
+    if (this.model) disposeModel(this.model);
+    this.model = null; this.modelLoad = null;
+    this.modelColors.clear();
     this.rig.dispose();
     this.assets.dispose();
     this.stage.dispose();

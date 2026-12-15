@@ -58,6 +58,10 @@ export class DoorViewer {
   readonly label = input('');
   /** start with the size annotations on, and show the measuring tools in the toolbar */
   readonly dimensions = input(false, { transform: booleanAttribute });
+  /** the product's uploaded GLB (same origin or a local `blob:`); null = the generated door. A model that fails to load leaves the generated door. */
+  readonly modelUrl = input<string | null>(null);
+  /** the model material recoloured with `spec.colorId`; null = the model keeps its own colours */
+  readonly tintMaterial = input<string | null>(null);
 
   readonly ready = output<void>();
   readonly fellBack = output<void>();
@@ -76,6 +80,8 @@ export class DoorViewer {
   protected readonly pseudoFs = signal(false);
   protected readonly dimsOn = signal(false);
   protected readonly personOn = signal(false);
+  /** the uploaded model is on screen: it is one static piece, so there is no open/close */
+  protected readonly modelShown = signal(false);
   protected readonly view = signal<ViewPreset>('angle');
   protected readonly views: ViewPreset[] = ['front', 'angle', 'side'];
   protected readonly inst = signal<InstallState>({ time: 0, total: totalDuration(), playing: false, step: 0, speed: 1 });
@@ -114,6 +120,7 @@ export class DoorViewer {
     effect(() => { const u = this.i18n.t('three.unit.cm'); untracked(() => this.engine?.setUnit(u)); });
     effect(() => { const l = this.dimLabels(); untracked(() => this.engine?.setLabels(l)); });
     effect(() => { const d = this.dimensions(); untracked(() => { this.dimsOn.set(d); this.engine?.setDimensions(d); }); });
+    effect(() => { const url = this.modelUrl(), tint = this.tintMaterial(); untracked(() => void this.showModel(url, tint)); });
 
     this.destroyRef.onDestroy(() => this.cleanup());
   }
@@ -166,8 +173,19 @@ export class DoorViewer {
     this.io.observe(this.host.nativeElement);
     this.mo = new MutationObserver(() => this.engine?.applyTheme());
     this.mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class'] });
+    // the skeleton stays up while the first model loads, so the generated door never flashes before it
+    await this.showModel(this.modelUrl(), this.tintMaterial());
+    if (this.destroyed || !this.engine) return;
     this.status.set('ready');
     this.ready.emit();
+  }
+
+  /** puts the uploaded model on screen; on any failure the engine keeps the generated door (and logs why) */
+  private async showModel(url: string | null, tint: string | null): Promise<void> {
+    const engine = this.engine;
+    if (!engine) return;
+    await engine.setModel(url, tint);
+    if (this.engine === engine) this.modelShown.set(engine.hasModel);
   }
 
   private waitIo: IntersectionObserver | null = null;
@@ -197,7 +215,7 @@ export class DoorViewer {
   }
 
   // ------------------------------------------------------------------- actions (template)
-  protected toggleOpen(): void { this.engine?.toggleOpen(); }
+  protected toggleOpen(): void { if (!this.modelShown()) this.engine?.toggleOpen(); }
   protected toggleDims(): void { this.dimsOn.update((d) => !d); this.engine?.setDimensions(this.dimsOn()); }
   protected togglePerson(): void { this.personOn.update((p) => !p); this.engine?.setPerson(this.personOn()); }
   protected setView(v: ViewPreset): void { this.view.set(v); this.hint.set(false); this.engine?.setView(v); }
