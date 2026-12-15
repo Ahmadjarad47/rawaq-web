@@ -9,13 +9,13 @@ type WithVersion<T> = Omit<T, 'version'> & { version: number | string };
 const withVersion = (a: WithVersion<Attachment>, etag?: string | null): Attachment => ({ ...a, version: etag ?? String(a.version) });
 
 /** an upload that may run long (a big photo on a slow line): the timeout restarts with every progress event, this is only the floor */
-const uploadContext = (): HttpContext => new HttpContext().set(REQUEST_TIMEOUT, FILE_TIMEOUT_MS);
+export const uploadContext = (): HttpContext => new HttpContext().set(REQUEST_TIMEOUT, FILE_TIMEOUT_MS);
 
 /** the progress of one upload, 0..100 */
 export type ProgressFn = (pct: number) => void;
 
-/** posts a multipart form with progress (shared by the office and the public uploads) and resolves with the JSON body */
-function postForm<T>(http: HttpClient, url: string, form: FormData, onProgress?: ProgressFn): Promise<HttpResponse<T>> {
+/** posts a multipart form with progress (shared by the office and the public uploads, and the product media) and resolves with the JSON body */
+export function postForm<T>(http: HttpClient, url: string, form: FormData, onProgress?: ProgressFn): Promise<HttpResponse<T>> {
   return new Promise<HttpResponse<T>>((resolve, reject) => {
     http.post<T>(url, form, { observe: 'events', reportProgress: true, context: uploadContext() }).subscribe({
       next: (e: HttpEvent<T>) => {
