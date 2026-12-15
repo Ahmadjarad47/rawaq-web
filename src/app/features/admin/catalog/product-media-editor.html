@@ -1,0 +1,128 @@
+<section class="pm" [class.over]="dragOver()" [attr.aria-label]="'catalog.media.title' | t"
+  (dragover)="onDragOver($event)" (dragleave)="dragOver.set(false)" (drop)="onDrop($event)">
+  <header class="pm-head">
+    <h3>{{ 'catalog.media.title' | t }}</h3>
+    @if (photos().length) { <span class="count" dir="ltr">{{ photos().length }} / {{ limit }}</span> }
+  </header>
+
+  @if (!http) {
+    <app-alert kind="info">{{ 'catalog.media.noServer' | t }}</app-alert>
+  } @else {
+    @if (writable()) {
+      <div class="pm-drop">
+        <mat-icon svgIcon="upload" />
+        <span class="grow">{{ 'catalog.media.dropHint' | t }}</span>
+        <button matButton="outlined" type="button" (click)="photoInput.click()"><mat-icon svgIcon="image" /> {{ 'catalog.media.addPhotos' | t }}</button>
+        <input #photoInput class="pm-photos" type="file" hidden multiple [accept]="photoAccept" (change)="pickedPhotos($event)" />
+      </div>
+      @if (!pid()) { <p class="hint">{{ 'catalog.media.afterSave' | t }}</p> }
+    } @else {
+      <app-alert kind="info">{{ 'catalog.media.noPermission' | t }}</app-alert>
+    }
+
+    @if (loadError()) { <p class="pm-error" role="alert">{{ loadError() }}</p> }
+    @if (loading() && !items().length) { <mat-progress-bar mode="indeterminate" /> }
+
+    @for (u of pending(); track u.key) {
+      <div class="pm-up" [class.failed]="u.phase === 'failed'">
+        @if (u.preview) { <img class="pm-up-img" [src]="u.preview" alt="" /> }
+        @else { <mat-icon class="pm-up-img" [svgIcon]="u.kind === 'model' ? 'cube' : 'image'" /> }
+        <span class="pm-up-name" dir="auto">{{ u.file.name }}</span>
+        @switch (u.phase) {
+          @case ('failed') {
+            <span class="pm-up-err">{{ u.error }}</span>
+            <button matButton="text" class="pm-retry" type="button" [disabled]="!pid()" (click)="retry(u)">{{ 'catalog.media.retry' | t }}</button>
+          }
+          @case ('queued') { <small class="muted">{{ 'catalog.media.queued' | t }}</small> }
+          @default {
+            <small class="muted">{{ (u.phase === 'preparing' ? 'catalog.media.preparing' : 'catalog.media.uploading') | t }}
+              @if (u.phase === 'uploading') { <span dir="ltr">{{ u.pct }}%</span> }</small>
+            <mat-progress-bar [mode]="u.phase === 'preparing' ? 'indeterminate' : 'determinate'" [value]="u.pct" />
+          }
+        }
+        @if (u.phase === 'queued' || u.phase === 'failed') {
+          <button matIconButton type="button" (click)="unqueue(u)" [matTooltip]="'catalog.media.unqueue' | t" [attr.aria-label]="'catalog.media.unqueue' | t"><mat-icon svgIcon="close" /></button>
+        }
+      </div>
+    }
+
+    @if (photos().length) {
+      @if (writable() && photos().length > 1) { <p class="hint">{{ 'catalog.media.orderHint' | t }}</p> }
+      <div class="pm-grid" cdkDropList cdkDropListOrientation="mixed" [cdkDropListData]="photos()" [cdkDropListDisabled]="!writable() || reordering()"
+        (cdkDropListDropped)="drop($event)">
+        @for (m of photos(); track m.id) {
+          <figure class="pm-item" cdkDrag [cdkDragData]="m" cdkDragPreviewContainer="parent">
+            <div class="pm-thumb">
+              @if (thumbs()[m.id]; as src) { <img [src]="src" [alt]="i18n.pick(m.altAr ?? '', m.altEn ?? '') || m.originalName" loading="lazy" decoding="async" /> }
+              @else { <mat-icon svgIcon="image" /> }
+              <button matIconButton type="button" class="pm-star" [class.on]="m.isCover" [disabled]="!writable()" [attr.aria-pressed]="m.isCover" (click)="setCover(m)"
+                [matTooltip]="(m.isCover ? 'catalog.media.cover' : 'catalog.media.makeCover') | t"
+                [attr.aria-label]="(m.isCover ? 'catalog.media.cover' : 'catalog.media.makeCover') | t"><mat-icon svgIcon="star" /></button>
+              @if (writable()) {
+                <button matIconButton type="button" class="pm-grip" cdkDragHandle [matTooltip]="'catalog.media.drag' | t" [attr.aria-label]="'catalog.media.drag' | t"><mat-icon svgIcon="grip" /></button>
+                <button matIconButton type="button" class="pm-del" (click)="remove(m)" [matTooltip]="'catalog.media.delete' | t" [attr.aria-label]="'catalog.media.delete' | t"><mat-icon svgIcon="trash" /></button>
+              }
+              @if (!m.colorOnProduct) { <span class="pm-badge">{{ 'catalog.media.colorGone' | t }}</span> }
+            </div>
+            <mat-form-field subscriptSizing="dynamic">
+              <mat-label>{{ 'catalog.media.color' | t }}</mat-label>
+              <mat-select [value]="m.color ?? ''" [disabled]="!writable()" (selectionChange)="setColor(m, $event.value)">
+                <mat-option value="">{{ 'catalog.media.allColors' | t }}</mat-option>
+                @for (c of choicesFor(m); track c.id) {
+                  <mat-option [value]="c.id" [disabled]="c.state !== 'saved'">{{ 'color.' + c.id | t }}@if (c.state === 'unsaved') { <small class="muted"> · {{ 'catalog.media.saveFirst' | t }}</small> }</mat-option>
+                }
+              </mat-select>
+            </mat-form-field>
+            <mat-form-field subscriptSizing="dynamic">
+              <mat-label>{{ 'catalog.media.altAr' | t }}</mat-label>
+              <input matInput dir="rtl" maxlength="150" [value]="m.altAr ?? ''" [readonly]="!writable()" (change)="setAlt(m, 'altAr', $any($event.target).value)" />
+            </mat-form-field>
+            <mat-form-field subscriptSizing="dynamic">
+              <mat-label>{{ 'catalog.media.altEn' | t }}</mat-label>
+              <input matInput dir="ltr" maxlength="150" [value]="m.altEn ?? ''" [readonly]="!writable()" (change)="setAlt(m, 'altEn', $any($event.target).value)" />
+            </mat-form-field>
+            <figcaption><span class="name" dir="auto" [title]="m.originalName">{{ m.originalName }}</span><small class="muted" dir="ltr">{{ m.width }}×{{ m.height }} · {{ formatBytes(m.size) }}</small></figcaption>
+          </figure>
+        }
+      </div>
+    } @else if (!loading() && !pending().length) {
+      <p class="muted pm-empty">{{ 'catalog.media.empty' | t }}</p>
+    }
+
+    <div class="pm-model">
+      <h4><mat-icon svgIcon="cube" /> {{ 'catalog.media.model' | t }}</h4>
+      @if (model(); as m) {
+        <div class="pm-model-row">
+          <span class="name" dir="auto" [title]="m.originalName">{{ m.originalName }}</span>
+          <small class="muted">{{ formatBytes(m.size) }}@if (m.triangles !== null) { · {{ 'catalog.media.triangles' | t: { n: m.triangles } }} }</small>
+          @if (writable()) {
+            <button matIconButton type="button" (click)="remove(m)" [matTooltip]="'catalog.media.deleteModel' | t" [attr.aria-label]="'catalog.media.deleteModel' | t"><mat-icon svgIcon="trash" /></button>
+          }
+        </div>
+      } @else if (!pendingModel()) {
+        <p class="muted">{{ 'catalog.media.noModel' | t }}</p>
+      }
+      @if (modelUrl()) {
+        <mat-form-field class="pm-tint-field" subscriptSizing="dynamic">
+          <mat-label>{{ 'catalog.media.tint' | t }}</mat-label>
+          <mat-select class="pm-tint" [value]="tint() ?? ''" [disabled]="!writable() || modelBusy() || !materials()?.length" (selectionChange)="setTint($event.value)">
+            <mat-option value="">{{ 'catalog.media.noTint' | t }}</mat-option>
+            @for (n of materials() ?? []; track n) { <mat-option [value]="n" dir="auto">{{ n }}</mat-option> }
+          </mat-select>
+          <mat-hint>{{ tintHint() | t }}</mat-hint>
+        </mat-form-field>
+      }
+      @if (writable()) {
+        <div class="pm-acts">
+          <button matButton="outlined" type="button" [disabled]="modelBusy()" (click)="modelInput.click()">
+            <mat-icon svgIcon="cube" /> {{ (model() || pendingModel() ? 'catalog.media.replaceModel' : 'catalog.media.pickModel') | t }}
+          </button>
+          <input #modelInput class="pm-model-input" type="file" hidden [accept]="modelAccept" (change)="pickedModel($event)" />
+        </div>
+      }
+      <p class="hint">{{ 'catalog.media.modelHint' | t }}</p>
+    </div>
+  }
+
+  @if (dragOver()) { <div class="pm-drop-hint"><mat-icon svgIcon="upload" /> {{ 'catalog.media.drop' | t }}</div> }
+</section>

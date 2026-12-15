@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
 import { MatPaginator } from '@angular/material/paginator';
 import { MatSort } from '@angular/material/sort';
 import { I18n } from '../../../core/i18n/i18n.service';
@@ -14,6 +14,7 @@ import { Door3dRequest, productSpec } from '../shared/door-3d.helpers';
 import { registerDoor3dI18n } from '../shared/door-3d.i18n';
 import { MESSAGES } from './catalog.i18n';
 import { ApiError } from '../../../data/http/api-client';
+import { ProductMediaApi } from '../../../data/http/product-media.api';
 import { setupErrorText, usageOf } from '../setup/setup.errors';
 import { permChecker } from '../../../core/auth/can';
 import { PRODUCTS } from '../../../data/ports/tokens';
@@ -62,6 +63,10 @@ export default class Page {
   protected readonly cols = ['thumb', 'model', 'type', 'family', 'size', 'colors', 'price', 'sold', 'status', 'actions'];
   private readonly sort = viewChild(MatSort);
   private readonly pager = viewChild(MatPaginator);
+  private readonly form = viewChild(ProductForm);
+  /** part 28: the cover thumbnails (480 px) as `blob:` URLs by media id, read through the admin route (an inactive product's public URLs answer 404) */
+  private readonly media = inject(ProductMediaApi);
+  protected readonly covers = signal<Record<string, string>>({});
   protected readonly ds = tableSource(this.list, {
     sort: this.sort, paginator: this.pager,
     accessors: {
@@ -75,6 +80,7 @@ export default class Page {
     registerDoor3dI18n();
     void this.facade.load();
     void this.orders.load();
+    effect(() => { const list = this.all(); untracked(() => this.fetchCovers(list)); });
     // part 14: `?open={id}` (the command palette) shows that product: its form for an editor, else the list filtered to its name
     const repo = inject(PRODUCTS);
     onQueryParam('open', async (id) => {
@@ -86,6 +92,19 @@ export default class Page {
     });
   }
 
+  private fetchCovers(list: Product[]): void {
+    for (const p of list) {
+      const c = p.media?.cover;
+      if (!c || this.covers()[c.id]) continue;
+      this.media.objectUrl(p.id, c.id, '480.webp').then((u) => this.covers.update((m) => ({ ...m, [c.id]: u })), () => undefined);
+    }
+  }
+  /** the cover photo of a product, or null (then the drawn `door-thumb` shows) */
+  protected cover(p: Product): { src: string; alt: string } | null {
+    const c = p.media?.cover;
+    const src = c && this.covers()[c.id];
+    return c && src ? { src, alt: this.i18n.pick(c.alt.ar, c.alt.en) } : null;
+  }
   protected hex(id: string): string { return this.colorsMeta.find((c) => c.id === id)?.hex ?? ''; }
   protected name(p: Product): string { return this.i18n.pick(p.name, p.nameEn); }
   protected soldOf(p: Product): number { return this.sold().get(p.id) ?? 0; }
@@ -95,13 +114,17 @@ export default class Page {
   protected openNew(): void { this.editing.set(null); this.formOpen.set(true); }
   protected openEdit(p: Product): void { this.editing.set(p); this.formOpen.set(true); }
   protected async onSaved(p: Product): Promise<void> {
-    try { await this.facade.save(p); } catch (e) {
+    const isNew = !this.editing();
+    let saved: Product;
+    try { saved = await this.facade.save(p); } catch (e) {
       if (e instanceof ApiError && e.status === 412) await this.facade.refresh().catch(() => undefined);
       this.toast.show(setupErrorText(e, this.i18n), 5000);
       return;
     }
-    this.formOpen.set(false);
     this.toast.show(this.i18n.t('common.saved'));
+    // part 28: the photos and model picked for a new product go up now; a failed file keeps the dialog open, as an edit of the saved product, for a retry
+    if (isNew && !(await (this.form()?.uploadQueued(saved.id) ?? true))) { this.editing.set(saved); return; }
+    this.formOpen.set(false);
   }
   protected async remove(p: Product): Promise<void> {
     const used = this.orders.items().filter((o) => o.items.some((i) => i.productId === p.id)).length;

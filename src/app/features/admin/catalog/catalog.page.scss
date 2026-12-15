@@ -9,6 +9,9 @@
 .acts-row { margin-block-start: .3rem; }
 .tth { inline-size: 56px; padding-block: .5rem; }
 .tth app-door-thumb { block-size: 64px; }
+/* part 28: the product's cover photo instead of the drawing */
+.thumb .cover { inline-size: 100%; block-size: 100%; min-block-size: 0; object-fit: contain; }
+.tth .cover { display: block; inline-size: 48px; block-size: 64px; object-fit: cover; border-radius: 4px; }
 .sm-field { inline-size: 200px; }
 .sm-field.search { inline-size: 280px; }
 .danger { color: var(--bad); }
