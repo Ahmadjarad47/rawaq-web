@@ -45,5 +45,7 @@ figcaption { display: grid; gap: 1px; font-size: 12px; min-inline-size: 0; }
 .pm-model-row { display: flex; align-items: center; gap: 8px; min-inline-size: 0; }
 .pm-model-row .name { flex: 1; font-size: 13px; }
 .pm-tint-field { inline-size: min(100%, 320px); }
+/* the GLB could not be read here: its materials are unknown, not absent */
+.pm-tint-hint.pm-warn { color: var(--warn); }
 .pm-acts { display: flex; flex-wrap: wrap; gap: 8px; }
 .pm-model .hint { font-size: .8rem; }

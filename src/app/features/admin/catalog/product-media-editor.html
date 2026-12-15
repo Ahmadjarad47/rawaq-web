@@ -109,7 +109,7 @@
             <mat-option value="">{{ 'catalog.media.noTint' | t }}</mat-option>
             @for (n of materials() ?? []; track n) { <mat-option [value]="n" dir="auto">{{ n }}</mat-option> }
           </mat-select>
-          <mat-hint>{{ tintHint() | t }}</mat-hint>
+          <mat-hint class="pm-tint-hint" [class.pm-warn]="readFailed()">{{ tintHint() | t }}</mat-hint>
         </mat-form-field>
       }
       @if (writable()) {

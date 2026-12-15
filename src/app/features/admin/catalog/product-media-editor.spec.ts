@@ -3,6 +3,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MatSelect } from '@angular/material/select';
 import { By } from '@angular/platform-browser';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { I18n } from '../../../core/i18n/i18n.service';
 import { Toast } from '../../../core/toast.service';
 import { registerRawaqIcons } from '../../../core/ui/icons';
 import { ApiError } from '../../../data/http/api-client';
@@ -174,5 +175,29 @@ describe('ProductMediaEditor (spec 28 section 11)', () => {
     // the uploaded model keeps the local preview: no second download of the same bytes
     expect(api.objectUrl).not.toHaveBeenCalledWith('p1', 'g1', 'model.glb');
     expect(editor.modelPreview()).toEqual({ url: 'blob:local-1', tint: 'Leaf' });
+  });
+
+  it('a GLB with no named materials says so; one that cannot be read says that instead (M6), and either way the tint select stays disabled', async () => {
+    const readNames = vi.spyOn(ProductMediaEditor.prototype as unknown as { readNames(url: string): Promise<string[]> }, 'readNames').mockResolvedValueOnce([]);
+    const { fixture, el } = await mount({ productId: null });
+    const i18n = TestBed.inject(I18n);
+    const hint = (): string => el.querySelector('.pm-tint-hint')?.textContent?.trim() ?? '';
+    const tint = (): MatSelect => fixture.debugElement.query(By.css('.pm-tint')).injector.get(MatSelect);
+
+    pick(el, 'input.pm-model-input', [new File([new Uint8Array(64)], 'plain.glb')]);
+    await settle();
+    fixture.detectChanges();
+    expect(hint()).toBe(i18n.t('catalog.media.noMaterials'));
+    expect(el.querySelector('.pm-tint-hint')?.classList).not.toContain('pm-warn');
+    expect(tint().disabled).toBe(true);
+
+    readNames.mockRejectedValueOnce(new Error('connect-src blocked the blob: URL'));
+    pick(el, 'input.pm-model-input', [new File([new Uint8Array(64)], 'broken.glb')]);
+    await settle();
+    fixture.detectChanges();
+    expect(hint()).toBe(i18n.t('catalog.media.readFailed'));
+    expect(hint()).not.toBe(i18n.t('catalog.media.noMaterials'));
+    expect(el.querySelector('.pm-tint-hint')?.classList).toContain('pm-warn');
+    expect(tint().disabled).toBe(true);
   });
 });

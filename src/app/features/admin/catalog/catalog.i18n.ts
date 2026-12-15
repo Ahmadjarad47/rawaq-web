@@ -57,6 +57,7 @@ const MEDIA_OWN: Messages = {
     'catalog.media.triangles': '{n} مثلث', 'catalog.media.tint': 'مادة التلوين', 'catalog.media.noTint': 'بدون تلوين (ألوان الملف)',
     'catalog.media.tintHint': 'المادة التي تأخذ اللون المختار في الموقع.', 'catalog.media.reading': 'قراءة مواد المجسّم…',
     'catalog.media.noMaterials': 'لا توجد مواد مسمّاة في الملف: يظهر المجسّم بألوانه.',
+    'catalog.media.readFailed': 'تعذّرت قراءة المجسّم هنا، فلا يمكن اختيار مادة التلوين. تأكد من الملف أو أعد المحاولة.',
   },
   en: {
     'catalog.media.title': 'Photos and 3D model', 'catalog.media.addPhotos': 'Add photos',
@@ -78,6 +79,7 @@ const MEDIA_OWN: Messages = {
     'catalog.media.triangles': '{n} triangles', 'catalog.media.tint': 'Tint material', 'catalog.media.noTint': 'No tint (the file’s own colours)',
     'catalog.media.tintHint': 'The material that takes the chosen colour on the site.', 'catalog.media.reading': 'Reading the model’s materials…',
     'catalog.media.noMaterials': 'The file has no named materials: the model shows in its own colours.',
+    'catalog.media.readFailed': 'The model could not be read here, so no tint material can be picked. Check the file or try again.',
   },
 };
 

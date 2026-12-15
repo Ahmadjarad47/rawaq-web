@@ -82,6 +82,8 @@ export class ProductMediaEditor {
   /** the GLB on show, and the material names read from it (null while reading) */
   protected readonly modelUrl = signal<string | null>(null);
   protected readonly materials = signal<string[] | null>(null);
+  /** the GLB on show could not be read in the browser: its materials are unknown, not absent */
+  protected readonly readFailed = signal(false);
   /** the tint chosen for a GLB that is not uploaded yet */
   private readonly localTint = signal<string | null>(null);
   /** the product `flush` uploaded to: from then on the editor works on it */
@@ -102,6 +104,7 @@ export class ProductMediaEditor {
   protected readonly tint = computed(() => (this.pendingModel() || !this.model() ? this.localTint() : this.model()!.tintMaterial));
   protected readonly tintHint = computed(() => {
     const names = this.materials();
+    if (this.readFailed()) return 'catalog.media.readFailed';
     return names === null ? 'catalog.media.reading' : names.length ? 'catalog.media.tintHint' : 'catalog.media.noMaterials';
   });
   readonly modelPreview = computed<ModelPreview | null>(() => {
@@ -366,18 +369,23 @@ export class ProductMediaEditor {
     this.modelSrc = src;
     this.modelUrl.set(src?.url ?? null);
     this.materials.set(null);
+    this.readFailed.set(false);
     const n = ++this.readSeq;
-    if (src) void this.readNames(src.url).then((names) => { if (n === this.readSeq) this.materials.set(names); });
+    if (!src) return;
+    this.readNames(src.url).then(
+      (names) => { if (n === this.readSeq) this.materials.set(names); },
+      () => {
+        if (n !== this.readSeq) return;
+        this.materials.set([]);
+        this.readFailed.set(true);
+      },
+    );
   }
 
-  /** the named materials of a GLB, read in the browser (three is loaded lazily); none when the file cannot be read */
+  /** the named materials of a GLB, read in the browser (three is loaded lazily); rejects when the file cannot be loaded or parsed */
   protected async readNames(url: string): Promise<string[]> {
-    try {
-      const { loadGlb, materialNames, disposeModel } = await import('../../../shared/three/glb-model');
-      const root = await loadGlb(url);
-      try { return materialNames(root); } finally { disposeModel(root); }
-    } catch {
-      return [];
-    }
+    const { loadGlb, materialNames, disposeModel } = await import('../../../shared/three/glb-model');
+    const root = await loadGlb(url);
+    try { return materialNames(root); } finally { disposeModel(root); }
   }
 }
