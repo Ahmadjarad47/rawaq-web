@@ -3,6 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Subject } from 'rxjs';
 import { Attachment, AttachmentKind, AttachmentOwner, PublicFileLimits, SignerRole } from '../../domain/files/files';
 import { API_BASE_URL, ApiClient, ApiError, parseEtag } from './api-client';
+import { cachedBlobUrl } from './blob-url';
 import { FILE_TIMEOUT_MS, REQUEST_TIMEOUT } from './timeout.interceptor';
 
 type WithVersion<T> = Omit<T, 'version'> & { version: number | string };
@@ -71,18 +72,7 @@ export class FilesApi {
 
   /** a `blob:` URL of the content or the thumbnail, fetched once per session */
   objectUrl(id: string, variant: 'content' | 'thumbnail' = 'thumbnail'): Promise<string> {
-    const key = `${id}:${variant}`;
-    let p = this.blobs.get(key);
-    if (!p) {
-      p = new Promise<string>((resolve, reject) => {
-        this.http.get(this.url(`/files/${id}/${variant}`), { responseType: 'blob', context: uploadContext() }).subscribe({
-          next: (b) => resolve(URL.createObjectURL(b)),
-          error: (e: unknown) => { this.blobs.delete(key); reject(ApiError.from(e)); },
-        });
-      });
-      this.blobs.set(key, p);
-    }
-    return p;
+    return cachedBlobUrl(this.http, this.blobs, `${id}:${variant}`, this.url(`/files/${id}/${variant}`), uploadContext());
   }
 
   /** saves the original under its name (a plain link cannot carry the Bearer token) */

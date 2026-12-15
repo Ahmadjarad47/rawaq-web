@@ -1,7 +1,8 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { MediaItem, MediaKind, MediaVariant } from '../../domain/catalog/media';
-import { ApiClient, ApiError, parseEtag } from './api-client';
+import { ApiClient, parseEtag } from './api-client';
+import { cachedBlobUrl } from './blob-url';
 import { ProgressFn, postForm, uploadContext } from './files.api';
 
 /** a MediaResponse as the API sends it: no product id, the version a number */
@@ -80,17 +81,6 @@ export class ProductMediaApi {
 
   /** a `blob:` URL of one stored file (R13), fetched once per session; a failure is not cached */
   objectUrl(productId: string, mediaId: string, variant: MediaVariant): Promise<string> {
-    const key = `${mediaId}:${variant}`;
-    let p = this.blobs.get(key);
-    if (!p) {
-      p = new Promise<string>((resolve, reject) => {
-        this.http.get(this.api.url(this.path(productId, `/${mediaId}/${variant}`)), { responseType: 'blob', context: uploadContext() }).subscribe({
-          next: (b) => resolve(URL.createObjectURL(b)),
-          error: (e: unknown) => { this.blobs.delete(key); reject(ApiError.from(e)); },
-        });
-      });
-      this.blobs.set(key, p);
-    }
-    return p;
+    return cachedBlobUrl(this.http, this.blobs, `${mediaId}:${variant}`, this.api.url(this.path(productId, `/${mediaId}/${variant}`)), uploadContext());
   }
 }
