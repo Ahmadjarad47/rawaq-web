@@ -22,18 +22,21 @@ import { TRACK_PAGE_MESSAGES } from './track.i18n';
     .container.narrow { max-inline-size: 32rem; }
     .form { padding: 1.4rem 1.2rem; display: grid; gap: 1rem; }
     .form p { margin: 0; }
-    .field { font-size: .85rem; color: var(--mut); display: grid; gap: .2rem; }
-    input:not(.hp) { background: transparent; border: 0; border-block-end: 1px solid var(--line); border-radius: 0; padding: .6rem 0; color: var(--ink); font-size: 1.1rem; }
-    input:focus { outline: 0; border-color: var(--brass); box-shadow: 0 1px 0 var(--brass); }
+    /* the same boxed field as the configurator (styles/_base.scss), a touch larger for the phone */
+    input:not(.hp) { font-size: 1.05rem; min-block-size: 48px; color: var(--ink); }
+    input::placeholder { color: var(--mut); opacity: 1; }
+    .req { color: var(--bad); margin-inline-start: .15rem; }
     .err { color: var(--bad); font-weight: 500; }
+    /* a utility page: a short head so the form starts above the fold */
+    .page-head.compact { padding-block: calc(var(--head-h) + clamp(1.2rem, 3vw, 2.4rem)) clamp(1.4rem, 3vw, 2.4rem); }
+    .page-head.compact h1 { font-size: clamp(2rem, 1.3rem + 2.2vw, 3.2rem); }
     [aria-invalid='true'] { border-color: var(--bad); }
     .hp { position: absolute; inset-inline-start: -9999px; inline-size: 1px; block-size: 1px; opacity: 0; pointer-events: none; }
     .btn[type='submit'] { justify-self: stretch; justify-content: center; min-block-size: 52px; }
   `,
   template: `
-    <section class="page-head night glow">
+    <section class="page-head compact night glow">
       <div class="container">
-        <span class="eyebrow">{{ 'tp.eyebrow' | t }}</span>
         <h1>{{ 'tl.title' | t }}</h1>
       </div>
     </section>
@@ -41,12 +44,12 @@ import { TRACK_PAGE_MESSAGES } from './track.i18n';
       <div class="container narrow">
         <form class="card-s form" (submit)="find($event)" novalidate>
           <p class="muted">{{ 'tl.sub' | t }}</p>
-          <label class="field">{{ 'tl.orderNo' | t }}
-            <input type="text" dir="ltr" autocomplete="off" autocapitalize="characters" spellcheck="false" [attr.placeholder]="'tl.orderHint' | t" [value]="orderNo()" (input)="orderNo.set(val($event))" [attr.aria-invalid]="err('orderNo') ? 'true' : null" />
+          <label class="field"><span>{{ 'tl.orderNo' | t }}<span class="req" aria-hidden="true">*</span></span>
+            <input type="text" required dir="ltr" autocomplete="off" autocapitalize="characters" spellcheck="false" [attr.placeholder]="'tl.orderHint' | t" [value]="orderNo()" (input)="orderNo.set(val($event))" [attr.aria-invalid]="err('orderNo') ? 'true' : null" />
             @if (err('orderNo')) { <small class="err">{{ 'tl.errOrder' | t }}</small> }
           </label>
-          <label class="field">{{ 'tl.phone' | t }}
-            <input type="tel" dir="ltr" inputmode="tel" autocomplete="tel" [value]="phone()" (input)="phone.set(val($event))" [attr.aria-invalid]="err('phone') ? 'true' : null" />
+          <label class="field"><span>{{ 'tl.phone' | t }}<span class="req" aria-hidden="true">*</span></span>
+            <input type="tel" required dir="ltr" inputmode="tel" autocomplete="tel" [value]="phone()" (input)="phone.set(val($event))" [attr.aria-invalid]="err('phone') ? 'true' : null" />
             @if (err('phone')) { <small class="err">{{ 'tl.errPhone' | t }}</small> }
           </label>
           @if (failMsg()) { <p class="alert bad" role="alert">{{ failMsg() }}</p> }

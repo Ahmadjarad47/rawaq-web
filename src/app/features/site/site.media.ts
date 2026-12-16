@@ -1,4 +1,4 @@
-import { DOOR_FAMILIES, DoorFamily } from '../../domain/catalog/product';
+import { DOOR_FAMILIES, DoorFamily, FamilyId, shapeOf } from '../../domain/catalog/product';
 
 /**
  * Single manifest for every photographic image on the public site. Today these are renders of our own doors
@@ -33,3 +33,12 @@ export const MEDIA: Record<string, MediaDef> = {
 };
 for (const f of DOOR_FAMILIES) MEDIA['family-' + f] = def(`family/${f}`, 900, 1500, FAMILY_AR[f], `${f} door`);
 for (const id of ['j1', 'j2', 'j3', 'j4', 'j5', 'j6']) MEDIA['project-' + id] = def(`project/${id}`, 960, 1280, 'مشروع منفّذ', 'Delivered project');
+
+/**
+ * The cover of a site project: its own photo when the manifest has one (`project-<id>`), otherwise the render of
+ * the project's door family, so a project added in the admin (server id) never shows an empty frame.
+ */
+export const projectMediaKey = (p: { id: string; family: FamilyId }): string =>
+  MEDIA['project-' + p.id] ? 'project-' + p.id : 'family-' + shapeOf(p.family);
+/** the shared shape of every project cover (the project photos are 3:4) */
+export const PROJECT_RATIO = '3 / 4';

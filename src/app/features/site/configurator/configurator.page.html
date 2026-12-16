@@ -50,7 +50,7 @@
 
       <div class="layout" [class.wide]="viewMode() === 'install'">
         <div class="main card-s">
-          <p class="muted stepno">{{ 'site.cfg.step' | t: { n: step(), total: steps.length } }}</p>
+          <p class="muted stepno">{{ 'site.cfg.step' | t: { n: step(), total: steps.length } }} · <b>{{ stepLabel(steps[step() - 1]) | t }}</b></p>
 
           @for (st of [step()]; track st) {
           <div class="pane" [class.back]="navDir() === 'back'">
@@ -116,7 +116,7 @@
                   <button type="button" role="radio" class="ccard" [class.on]="colorSel() === c.id" [attr.aria-checked]="colorSel() === c.id" (click)="pickColor(c.id)">
                     <i class="swatch" [style.background]="c.hex"></i>
                     <b>{{ 'color.' + c.id | t }}</b>
-                    <span class="pill" [class.ok]="c.ok" [class.bad]="!c.ok">{{ (c.ok ? 'eta.chip.ready' : 'eta.chip.delay') | t: { n: c.days } }}</span>
+                    <span class="pill" [class.ok]="c.ok">{{ (c.ok ? 'eta.chip.ready' : 'eta.chip.delay') | t: { n: c.days } }}</span>
                     <small class="muted">{{ c.date | fdate }}</small>
                   </button>
                 }
@@ -152,7 +152,7 @@
               @if (product(); as p) {
                 <dl class="kv sum">
                   <dt>{{ 'site.cfg.model' | t }}</dt><dd>{{ i18n.pick(p.name, p.nameEn) }}</dd>
-                  <dt>{{ 'site.cfg.size' | t }}</dt><dd dir="ltr" class="start">{{ w() }} × {{ h() }} cm</dd>
+                  <dt>{{ 'site.cfg.size' | t }}</dt><dd><bdi dir="ltr">{{ w() }} × {{ h() }}</bdi> {{ 'site.unit.cm' | t }}</dd>
                   <dt>{{ 'site.cfg.color' | t }}</dt><dd>{{ 'color.' + colorSel() | t }}</dd>
                   <dt>{{ 'site.cfg.unit' | t }}</dt><dd>{{ unitPrice() | kwd }}</dd>
                   <dt>{{ 'site.cfg.accTotal' | t }}</dt><dd>{{ accPerDoor() | kwd }}</dd>
@@ -164,13 +164,13 @@
               <app-eta-panel [request]="etaRequest()" [options]="etaOptions()" (pick)="apply($event)" />
 
               <form class="qform" (submit)="submit($event)" novalidate>
-                <label class="field">{{ 'site.cfg.name' | t }}
-                  <input type="text" autocomplete="name" [value]="name()" (input)="setText(name, $event)" [attr.aria-invalid]="submitted() && errors().name ? 'true' : null" />
+                <label class="field"><span>{{ 'site.cfg.name' | t }}<span class="req" aria-hidden="true">*</span></span>
+                  <input type="text" required autocomplete="name" [value]="name()" (input)="setText(name, $event)" [attr.aria-invalid]="submitted() && errors().name ? 'true' : null" />
                   @if (submitted() && errors().name) { <small class="err">{{ errors().name | t }}</small> }
                 </label>
                 <div class="two">
-                  <label class="field">{{ 'site.cfg.phone' | t }}
-                    <input type="tel" inputmode="tel" autocomplete="tel" dir="ltr" [value]="phone()" (input)="setText(phone, $event)" [attr.aria-invalid]="submitted() && errors().phone ? 'true' : null" />
+                  <label class="field"><span>{{ 'site.cfg.phone' | t }}<span class="req" aria-hidden="true">*</span></span>
+                    <input type="tel" required inputmode="tel" autocomplete="tel" dir="ltr" [value]="phone()" (input)="setText(phone, $event)" [attr.aria-invalid]="submitted() && errors().phone ? 'true' : null" />
                     @if (submitted() && errors().phone) { <small class="err">{{ errors().phone | t }}</small> }
                   </label>
                   <label class="field">{{ 'site.cfg.email' | t }}
@@ -182,7 +182,7 @@
                   <input type="text" autocomplete="address-level2" [value]="city()" (input)="setText(city, $event)" />
                 </label>
                 <label class="field">{{ 'site.cfg.notes' | t }}
-                  <textarea rows="3" [value]="notes()" (input)="setText(notes, $event)"></textarea>
+                  <textarea rows="3" maxlength="2000" [value]="notes()" (input)="setText(notes, $event)"></textarea>
                 </label>
                 <label class="consent">
                   <input type="checkbox" [checked]="consent()" (change)="consent.set(!consent())" [attr.aria-invalid]="submitted() && errors().consent ? 'true' : null" />
@@ -232,7 +232,7 @@
           <div class="sum-side">
             @if (product(); as p) {
               <b>{{ i18n.pick(p.name, p.nameEn) }}</b>
-              <small class="muted" dir="ltr">{{ w() }} × {{ h() }} cm · {{ 'color.' + colorSel() | t }}</small>
+              <small class="muted"><bdi dir="ltr">{{ w() }} × {{ h() }}</bdi> {{ 'site.unit.cm' | t }} · {{ 'color.' + colorSel() | t }}</small>
               <div class="line"><span>{{ 'site.cfg.unit' | t }}</span><b [appCountUp]="unitPrice()" countFormat="money" [countOnView]="false"></b></div>
               @if (accPerDoor()) { <div class="line"><span>{{ 'site.cfg.accTotal' | t }}</span><b [appCountUp]="accPerDoor()" countFormat="money" [countOnView]="false"></b></div> }
               <div class="line"><span>{{ 'common.qty' | t }}</span><b>× {{ qty() }}</b></div>

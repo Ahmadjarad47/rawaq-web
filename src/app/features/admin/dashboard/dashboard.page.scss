@@ -1,5 +1,6 @@
 .pad { padding: 1.2rem 1.4rem 0; }
 .note { margin-block-start: .8rem; font-size: .85rem; }
+.help { inline-size: 15px; block-size: 15px; vertical-align: -2px; cursor: help; color: var(--mut); }
 a.count { text-decoration: none; color: inherit; cursor: pointer; }
 a.count:hover { border-color: var(--brass); }
 .alert-row { display: flex; justify-content: space-between; align-items: center; gap: .6rem; }
@@ -52,3 +53,5 @@ h2 small { font-weight: 400; font-size: .8rem; margin-inline-start: .5rem; }
   .live-chip small { display: none; }
   .dash-tools { inline-size: 100%; justify-content: space-between; }
 }
+/* the digest and margin cards render nothing when they do not apply (demo build, no permission): no empty grid gaps */
+app-digest-card:empty, app-margin-card:empty { display: none; }

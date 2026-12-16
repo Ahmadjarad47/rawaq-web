@@ -54,6 +54,15 @@ html {
   }
 }
 
+// Arabic is cursive: the M3 type scale's letter-spacing (up to .03em on labels) breaks the joins, so Arabic gets none
+html[lang='ar'] {
+  @each $role in display, headline, title, body, label {
+    @each $size in large, medium, small {
+      --mat-sys-#{$role}-#{$size}-tracking: normal;
+    }
+  }
+}
+
 // Rawaq look on top of the M3 defaults: 12px radius cards, brass focus ring, Tajawal everywhere.
 body {
   font-family: var(--fb);
@@ -168,6 +177,14 @@ html[data-theme='dark'] .rq-alert.bad { color: #f09a90; }
 .tbl td.mat-mdc-cell { white-space: nowrap; font-size: .92rem; }
 .tbl td.mat-mdc-cell.wrap { white-space: normal; min-inline-size: 190px; }
 .tbl th.num, .tbl td.num { text-align: end; }
+// a wide table shows a soft shadow on the side that has more columns (the covers scroll with the content and hide it at the ends)
+.tbl {
+  background:
+    linear-gradient(to right, var(--card) 40%, transparent) left center / 2.5rem 100% no-repeat local,
+    linear-gradient(to left, var(--card) 40%, transparent) right center / 2.5rem 100% no-repeat local,
+    radial-gradient(farthest-side at 0 50%, rgba(0, 0, 0, .18), transparent) left center / .9rem 100% no-repeat scroll,
+    radial-gradient(farthest-side at 100% 50%, rgba(0, 0, 0, .18), transparent) right center / .9rem 100% no-repeat scroll;
+}
 .tbl th.num .mat-sort-header-container { justify-content: flex-end; }
 .tbl tr.mat-mdc-row.click { cursor: pointer; }
 .tbl tr.mat-mdc-row.click:hover td { background: var(--th); }

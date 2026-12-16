@@ -6,7 +6,7 @@ export const FOLLOWUP_MESSAGES: Messages = {
     'setup.nav.lost-reasons': 'أسباب خسارة العروض', 'setup.sub.lost-reasons': 'الأسباب التي يختار منها الموظف عند تعليم عرض كخاسر. تظهر في تقرير الربح والخسارة.', 'setup.nav.quotes': 'متابعة العروض',
     // list
     'qfu.view.list': 'العروض', 'qfu.view.winloss': 'الربح والخسارة',
-    'qfu.fu.due': 'بدها متابعة', 'qfu.fu.expiring': 'بتنتهي قريباً', 'qfu.fu.expired': 'منتهية', 'qfu.fu.label': 'فلتر المتابعة',
+    'qfu.fu.due': 'تحتاج متابعة', 'qfu.fu.expiring': 'تنتهي قريبًا', 'qfu.fu.expired': 'منتهية', 'qfu.fu.label': 'فلتر المتابعة',
     'qfu.col.follow': 'المتابعة', 'qfu.col.act': 'إجراءات',
     'qfu.badge.today': 'اليوم', 'qfu.badge.overdue': 'متأخر {n} يوم', 'qfu.badge.upcoming': 'بعد {n} يوم', 'qfu.badge.expiring': 'بينتهي بعد {n} يوم', 'qfu.badge.expiringToday': 'بينتهي اليوم', 'qfu.badge.expired': 'منتهي', 'qfu.badge.none': '—',
     // detail
@@ -20,18 +20,18 @@ export const FOLLOWUP_MESSAGES: Messages = {
     'qfu.err.nextFollowUp': 'موعد المتابعة من اليوم حتى 90 يوم', 'qfu.err.note': 'الملاحظة حتى 300 حرف', 'qfu.err.validUntil': 'الصلاحية من يوم الإنشاء حتى 180 يوم', 'qfu.err.reason': 'اختر سبب الخسارة',
     'qfu.saved': 'تم الحفظ', 'qfu.contacted': 'تم تسجيل التواصل', 'qfu.reminded': 'جهّزنا التذكير ({n} من {max})', 'qfu.extended': 'تم تمديد الصلاحية', 'qfu.markedLost': 'تم تعليم العرض كخاسر',
     'qfu.convertedExpired': 'تم إنشاء الطلب {id} (العرض كان منتهي الصلاحية)',
-    'qfu.errc.Quote.Closed': 'العرض مُغلق (محوَّل أو خاسر) فما بتقدر تتابعه', 'qfu.errc.Quote.ReminderLimit': 'وصل العرض للحد الأقصى من التذكيرات',
+    'qfu.errc.Quote.Closed': 'العرض مُغلق (محوَّل أو خاسر) فلا يمكن متابعته', 'qfu.errc.Quote.ReminderLimit': 'وصل العرض للحد الأقصى من التذكيرات',
     'qfu.errc.Quote.LostReasonRequired': 'اختر سبب الخسارة', 'qfu.errc.Quote.LostReasonUnknown': 'سبب الخسارة غير معروف أو غير مفعّل', 'qfu.errc.Quote.FollowUpInvalid': 'بيانات المتابعة غير صحيحة',
     // win / loss
-    'wl.title': 'الربح والخسارة', 'wl.sub': 'العروض اللي انعملت بالفترة: كم تحوّل وكم خسرنا وليش.', 'wl.from': 'من تاريخ', 'wl.to': 'إلى تاريخ', 'wl.apply': 'عرض', 'wl.range': 'المدى حتى 731 يوم، ومن قبل إلى.', 'wl.loading': 'جارٍ تحميل التقرير…',
+    'wl.title': 'الربح والخسارة', 'wl.sub': 'العروض المنشأة في الفترة: كم منها تحوّل وكم خسرنا ولماذا.', 'wl.from': 'من تاريخ', 'wl.to': 'إلى تاريخ', 'wl.apply': 'عرض', 'wl.range': 'المدى حتى 731 يوم، ومن قبل إلى.', 'wl.loading': 'جارٍ تحميل التقرير…',
     'wl.kpi.rate': 'نسبة الفوز', 'wl.kpi.won': 'قيمة المحوَّل', 'wl.kpi.lost': 'قيمة الخاسر', 'wl.kpi.days': 'متوسط أيام التحويل', 'wl.kpi.rateSub': '{c} محوّل من {n} (بدون المفتوح)', 'wl.kpi.daysSub': 'من إنشاء العرض لتحويله', 'wl.kpi.open': '{n} مفتوح، منها {x} منتهي',
     'wl.reasons': 'أسباب الخسارة', 'wl.byMonth': 'حسب شهر الإنشاء', 'wl.bySource': 'حسب المصدر', 'wl.col.source': 'المصدر', 'wl.col.created': 'العروض', 'wl.col.converted': 'تحوّل', 'wl.col.lost': 'خسرنا', 'wl.col.rate': 'نسبة الفوز',
-    'wl.noReasons': 'ما في عروض خاسرة بالفترة', 'wl.empty': 'ما في عروض بالفترة المختارة', 'wl.unknown': 'غير معروف', 'wl.created': 'عروض', 'wl.converted': 'تحوّل', 'wl.lost': 'خسرنا', 'wl.count': 'العدد',
+    'wl.noReasons': 'لا توجد عروض خاسرة في الفترة', 'wl.empty': 'لا توجد عروض في الفترة المختارة', 'wl.unknown': 'غير معروف', 'wl.created': 'عروض', 'wl.converted': 'تحوّل', 'wl.lost': 'خسرنا', 'wl.count': 'العدد',
     'wl.err': 'تعذّر تحميل التقرير', 'wl.errRange': 'المدى غير صالح',
     // settings
     'qset.title': 'متابعة عروض الأسعار', 'qset.sub': 'صلاحية العرض الجديد، موعد أول متابعة، نافذة «بتنتهي قريباً» وحد تذكيرات العميل. التغيير ما بيمس العروض الموجودة.',
-    'qset.valid': 'صلاحية العرض (أيام)', 'qset.validHint': 'من 1 إلى 90. العرض الجديد بينتهي بعد هالمدة.', 'qset.followup': 'أول متابعة وبين التواصلات (أيام)', 'qset.followupHint': 'من 1 إلى 30.',
-    'qset.expiring': 'التنبيه قبل الانتهاء (أيام)', 'qset.expiringHint': 'من 0 إلى 14. العروض اللي بتنتهي خلالها بتطلع «بتنتهي قريباً».', 'qset.reminder': 'حد تذكيرات العميل لكل عرض', 'qset.reminderHint': 'من 0 إلى 5. صفر يعني ما في تذكيرات.',
+    'qset.valid': 'صلاحية العرض (أيام)', 'qset.validHint': 'من 1 إلى 90. ينتهي العرض الجديد بعد هذه المدة.', 'qset.followup': 'أول متابعة وبين التواصلات (أيام)', 'qset.followupHint': 'من 1 إلى 30.',
+    'qset.expiring': 'التنبيه قبل الانتهاء (أيام)', 'qset.expiringHint': 'من 0 إلى 14. العروض التي تنتهي خلالها تظهر بعلامة «تنتهي قريبًا».', 'qset.reminder': 'حد تذكيرات العميل لكل عرض', 'qset.reminderHint': 'من 0 إلى 5. الصفر يعني بلا تذكيرات.',
     'qset.readonly': 'ما عندك صلاحية تعديل الإعدادات (عرض فقط).', 'qset.err.quoteValidDays': 'الصلاحية من 1 إلى 90', 'qset.err.quoteFollowupDays': 'المتابعة من 1 إلى 30', 'qset.err.quoteExpiringDays': 'التنبيه من 0 إلى 14', 'qset.err.quoteReminderMax': 'التذكيرات من 0 إلى 5',
   },
   en: {

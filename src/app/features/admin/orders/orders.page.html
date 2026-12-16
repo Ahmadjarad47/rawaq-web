@@ -57,10 +57,8 @@
     <div class="page flush">
       <div class="tbl">
         <table mat-table matSort [matSortActive]="sortCol()" [matSortDirection]="sortDir()" matSortDisableClear (matSortChange)="onSort($event)" [dataSource]="rows()">
-          <ng-container matColumnDef="id"><th mat-header-cell *matHeaderCellDef mat-sort-header>{{ 'orders.col.id' | t }}</th><td mat-cell *matCellDef="let o" class="mono"><b>{{ no(o) }}</b></td></ng-container>
-          <ng-container matColumnDef="customer"><th mat-header-cell *matHeaderCellDef>{{ 'orders.col.customer' | t }}</th><td mat-cell *matCellDef="let o">{{ lookup.orderCustomer(o) }}</td></ng-container>
-          <ng-container matColumnDef="project"><th mat-header-cell *matHeaderCellDef>{{ 'orders.project' | t }}</th><td mat-cell *matCellDef="let o">@if (o.projectId) { <a class="mono" [routerLink]="['/admin/projects', o.projectId]" (click)="$event.stopPropagation()"><app-pill kind="info">{{ o.phase || ('orders.project' | t) }}</app-pill></a> } @else { <span class="muted">—</span> }</td></ng-container>
-          <ng-container matColumnDef="site"><th mat-header-cell *matHeaderCellDef>{{ 'orders.col.site' | t }}</th><td mat-cell *matCellDef="let o">{{ o.site }}</td></ng-container>
+          <ng-container matColumnDef="id"><th mat-header-cell *matHeaderCellDef mat-sort-header>{{ 'orders.col.id' | t }}</th><td mat-cell *matCellDef="let o" class="mono"><b>{{ no(o) }}</b>@if (o.projectId) { <a class="proj" [routerLink]="['/admin/projects', o.projectId]" (click)="$event.stopPropagation()"><app-pill kind="info">{{ o.phase || ('orders.project' | t) }}</app-pill></a> }</td></ng-container>
+          <ng-container matColumnDef="customer"><th mat-header-cell *matHeaderCellDef>{{ 'orders.col.customer' | t }}</th><td mat-cell *matCellDef="let o">{{ lookup.orderCustomer(o) }}@if (o.site) { <small class="site muted">{{ o.site }}</small> }</td></ng-container>
           <ng-container matColumnDef="due"><th mat-header-cell *matHeaderCellDef mat-sort-header>{{ 'orders.col.due' | t }}</th><td mat-cell *matCellDef="let o">{{ o.dueDate | fdate }}
             @if (lateDays(o); as d) { <small class="late">{{ 'orders.late' | t: { d } }}</small> }</td></ng-container>
           <ng-container matColumnDef="stage"><th mat-header-cell *matHeaderCellDef>{{ 'orders.col.stage' | t }}</th><td mat-cell *matCellDef="let o">{{ 'stage.' + stages[o.stage] | t }}</td></ng-container>

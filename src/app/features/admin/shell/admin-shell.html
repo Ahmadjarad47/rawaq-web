@@ -15,12 +15,24 @@
     </div>
     <mat-nav-list class="nav">
       @for (g of groups(); track g.key) {
-        <div class="grp" mat-subheader>{{ g.key | t }}</div>
-        @for (n of g.items; track n.path) {
-          <a mat-list-item [routerLink]="n.path" routerLinkActive #rla="routerLinkActive" [activated]="rla.isActive" (click)="mobile() && open.set(false)">
-            <mat-icon matListItemIcon [svgIcon]="n.icon" />
-            <span matListItemTitle>{{ n.key | t }}</span>
-          </a>
+        @let grpOpen = !g.collapsible || isGroupOpen(g);
+        @if (g.collapsible) {
+          <!-- the long setup lists fold away; a group opens by itself when one of its pages is the current one -->
+          <button type="button" class="grp grp-btn" [attr.aria-expanded]="grpOpen" [attr.aria-controls]="'nav-' + g.key" (click)="toggleGroup(g)">
+            <span>{{ g.key | t }}</span><small>{{ g.items.length }}</small><mat-icon svgIcon="chevron-down" [class.up]="grpOpen" />
+          </button>
+        } @else {
+          <div class="grp" mat-subheader>{{ g.key | t }}</div>
+        }
+        @if (grpOpen) {
+          <div class="grp-items" [id]="'nav-' + g.key">
+            @for (n of g.items; track n.path) {
+              <a mat-list-item [routerLink]="n.path" routerLinkActive #rla="routerLinkActive" [activated]="rla.isActive" (click)="mobile() && open.set(false)">
+                <mat-icon matListItemIcon [svgIcon]="n.icon" />
+                <span matListItemTitle>{{ n.key | t }}</span>
+              </a>
+            }
+          </div>
         }
       }
     </mat-nav-list>

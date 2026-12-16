@@ -145,17 +145,30 @@
         <p class="muted">{{ 'qfu.noMessages' | t }}</p>
       }
     }
+    <!-- one primary action, call / WhatsApp as secondary, everything else (and delete, last and apart) in the menu -->
+    @let canConvert = q.status !== 'converted' && !!q.lines.length && can('orders.create');
+    @let canContacted = (q.status === 'new' || (http && q.status === 'lost')) && can('quotes.edit');
+    @let canFollow = http && isOpen(q) && can('quotes.edit');
+    @let canLost = q.status !== 'lost' && q.status !== 'converted' && can('quotes.edit');
+    @let canDel = canDelete(q) && can('quotes.delete');
+    @let contactedFirst = !canConvert && canContacted;
     <div foot>
       <a matButton="outlined" [href]="'tel:' + q.phone">{{ 'quotes.call' | t }}</a>
       <a matButton="outlined" [href]="'https://wa.me/' + digits(q.phone)" target="_blank" rel="noopener">{{ 'quotes.whatsapp' | t }}</a>
-      @if (canDelete(q)) { @if (can('quotes.delete')) { <button matButton="outlined" class="danger" type="button" [disabled]="busy()" (click)="remove(q)">{{ 'common.delete' | t }}</button> } }
-      @if (http && isOpen(q) && can('quotes.edit')) {
-        <button matButton="outlined" type="button" [disabled]="busy() || detailLoading()" (click)="startAction('contact', q)">{{ 'qfu.act.contact' | t }}</button>
-        @if (remindable(q)) { <button matButton="outlined" type="button" [disabled]="busy() || detailLoading()" (click)="remind(q)">{{ 'qfu.act.remind' | t }}</button> }
+      @if (canFollow || (canContacted && !contactedFirst) || canLost || canDel) {
+        <button matButton="outlined" type="button" [matMenuTriggerFor]="footMenu" [disabled]="busy()">{{ 'qfu.act.more' | t }}<mat-icon svgIcon="chevron-down" iconPositionEnd /></button>
+        <mat-menu #footMenu="matMenu">
+          @if (canFollow) {
+            <button mat-menu-item type="button" [disabled]="detailLoading()" (click)="startAction('contact', q)">{{ 'qfu.act.contact' | t }}</button>
+            @if (remindable(q)) { <button mat-menu-item type="button" [disabled]="detailLoading()" (click)="remind(q)">{{ 'qfu.act.remind' | t }}</button> }
+          }
+          @if (canContacted && !contactedFirst) { <button mat-menu-item type="button" (click)="setStatus(q, 'contacted')">{{ 'quotes.markContacted' | t }}</button> }
+          @if (canLost) { <button mat-menu-item type="button" class="danger" (click)="markLost(q)">{{ 'quotes.markLost' | t }}</button> }
+          @if (canDel) { <mat-divider /><button mat-menu-item type="button" class="danger" (click)="remove(q)">{{ 'common.delete' | t }}</button> }
+        </mat-menu>
       }
-      @if (q.status === 'new' || (http && q.status === 'lost')) { @if (can('quotes.edit')) { <button matButton="outlined" type="button" [disabled]="busy()" (click)="setStatus(q, 'contacted')">{{ 'quotes.markContacted' | t }}</button> } }
-      @if (q.status !== 'lost' && q.status !== 'converted') { @if (can('quotes.edit')) { <button matButton="outlined" class="danger" type="button" [disabled]="busy()" (click)="markLost(q)">{{ 'quotes.markLost' | t }}</button> } }
-      @if (q.status !== 'converted' && q.lines.length) { @if (can('orders.create')) { <button matButton="filled" type="button" [disabled]="busy() || detailLoading()" (click)="convert(q)">{{ 'quotes.convert' | t }}</button> } }
+      @if (canConvert) { <button matButton="filled" type="button" [disabled]="busy() || detailLoading()" (click)="convert(q)">{{ 'quotes.convert' | t }}</button> }
+      @else if (contactedFirst) { <button matButton="filled" type="button" [disabled]="busy()" (click)="setStatus(q, 'contacted')">{{ 'quotes.markContacted' | t }}</button> }
     </div>
   </app-modal>
 }

@@ -38,7 +38,8 @@
 }
 
 :root[data-theme='dark'] .site .linen {
-  --bg: #20201E; --card: #282826; --th: #2E2E2B;
+  /* a visible tonal step above Night (#1C1C1A), so the section rhythm survives the dark theme */
+  --bg: #2A2926; --card: #32312D; --th: #383733;
   --ink: #F2EDE4; --ink2: rgba(242, 237, 228, .84); --mut: rgba(242, 237, 228, .64);
   --line: rgba(242, 237, 228, .14); --line-soft: rgba(242, 237, 228, .07);
   --brass: var(--c-lin); --brass-s: rgba(242, 237, 228, .08); --brass-ink: var(--c-lin);

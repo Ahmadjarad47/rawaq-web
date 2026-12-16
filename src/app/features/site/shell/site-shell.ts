@@ -10,6 +10,7 @@ import { TPipe } from '../../../shared/pipes/t.pipe';
 import { AI_MESSAGES } from '../../ai/ai.i18n';
 import { SEO_MESSAGES } from '../seo/seo.i18n';
 import { SITE_MESSAGES } from '../site.i18n';
+import { DATA_MODE } from '../../../data/data.config';
 import { CONTACT } from '../site.data';
 import { SiteIcon } from '../ui/site-icon';
 
@@ -26,6 +27,8 @@ export class SiteShell {
   protected readonly i18n = inject(I18n);
   protected readonly theme = inject(Theme);
   protected readonly contact = CONTACT;
+  /** the mock-data demo build only (as the admin shell): the real site never says «نسخة تجريبية» nor links to the staff system */
+  protected readonly demo = DATA_MODE !== 'http';
   private readonly router = inject(Router);
   /** the pages a customer reaches from a message (the review page, part 25) have no bottom tab bar: one task, nothing to wander off to */
   protected readonly focus = toSignal(

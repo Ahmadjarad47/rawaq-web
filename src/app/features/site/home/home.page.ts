@@ -9,6 +9,7 @@ import { CountUp, Reveal, RevealGroup } from '../../../shared/motion';
 import { TPipe } from '../../../shared/pipes/t.pipe';
 import { CONTACT, PROJECTS, SECTORS } from '../site.data';
 import { Media } from '../ui/media';
+import { PROJECT_RATIO, projectMediaKey } from '../site.media';
 import { SiteIcon } from '../ui/site-icon';
 import { Testimonials } from '../ui/testimonials';
 
@@ -27,6 +28,8 @@ export default class HomePage {
   private readonly site = inject(SITE_URL);
   protected readonly families = DOOR_FAMILIES;
   protected readonly sectors = SECTORS;
+  protected readonly cover = projectMediaKey;
+  protected readonly coverRatio = PROJECT_RATIO;
   protected readonly projects = PROJECTS.slice(0, 3);
   protected readonly whatsapp = `https://wa.me/${CONTACT.whatsapp}`;
   protected readonly facts = ['hinges', 'thickness', 'core', 'lock'] as const;

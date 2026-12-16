@@ -2,6 +2,8 @@ import { Messages } from '../core/i18n/i18n.service';
 
 export const COMMON: Messages = {
   ar: {
+    'pg.size': 'عدد الصفوف:', 'pg.next': 'الصفحة التالية', 'pg.prev': 'الصفحة السابقة', 'pg.first': 'الصفحة الأولى', 'pg.last': 'الصفحة الأخيرة',
+    'pg.range': '{range} من {n}', 'pg.empty': '0 من {n}',
     'common.kwd': 'د.ك', 'common.save': 'حفظ', 'common.cancel': 'إلغاء', 'common.confirm': 'تأكيد', 'common.delete': 'حذف', 'common.edit': 'تعديل',
     'common.add': 'إضافة', 'common.close': 'إغلاق', 'common.search': 'بحث', 'common.all': 'الكل', 'common.none': 'لا يوجد', 'common.print': 'طباعة',
     'common.export': 'تصدير', 'common.excel': 'Excel', 'common.csv': 'CSV', 'common.exportExcel': 'ملف Excel منسّق', 'common.exportCsv': 'ملف CSV خام',
@@ -30,6 +32,8 @@ export const COMMON: Messages = {
     'setup.nav.files': 'المرفقات والتوقيعات',
   },
   en: {
+    'pg.size': 'Rows per page:', 'pg.next': 'Next page', 'pg.prev': 'Previous page', 'pg.first': 'First page', 'pg.last': 'Last page',
+    'pg.range': '{range} of {n}', 'pg.empty': '0 of {n}',
     'common.kwd': 'KWD', 'common.save': 'Save', 'common.cancel': 'Cancel', 'common.confirm': 'Confirm', 'common.delete': 'Delete', 'common.edit': 'Edit',
     'common.add': 'Add', 'common.close': 'Close', 'common.search': 'Search', 'common.all': 'All', 'common.none': 'None', 'common.print': 'Print',
     'common.export': 'Export', 'common.excel': 'Excel', 'common.csv': 'CSV', 'common.exportExcel': 'Formatted Excel file', 'common.exportCsv': 'Plain CSV file',

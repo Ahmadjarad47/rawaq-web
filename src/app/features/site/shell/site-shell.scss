@@ -43,7 +43,7 @@
 
   .tools { display: flex; gap: .25rem; align-items: center; }
   .tool {
-    display: inline-grid; place-items: center; min-inline-size: 40px; block-size: 40px; padding-inline: .5rem; border: 0; border-radius: 999px;
+    display: inline-grid; place-items: center; min-inline-size: 44px; block-size: 44px; padding-inline: .5rem; border: 0; border-radius: 999px;
     background: transparent; color: var(--ink2); cursor: pointer; transition: color var(--d-fast) var(--ease-out), background-color var(--d-fast) var(--ease-out);
   }
   .tool:hover { color: var(--ink); background: rgba(242, 237, 228, .06); }
@@ -111,7 +111,7 @@
   }
   .site-tabbar .tb-tx {
     max-inline-size: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-    font-size: .68rem; font-weight: 500; line-height: 1.1;
+    font-size: .75rem; font-weight: 500; line-height: 1.1;
   }
   .site-tabbar .tb-item.active { color: #F2EDE4; }
   .site-tabbar .tb-item.active .tb-tx { font-weight: 700; }

@@ -8,7 +8,7 @@ export const MESSAGES: Messages = {
     'cal.allTeams': 'كل الفرق', 'cal.allKinds': 'كل الأنواع', 'cal.allStatuses': 'كل الحالات', 'cal.team': 'الفريق', 'cal.kind': 'النوع', 'cal.status': 'الحالة',
     'cal.kind.service': 'صيانة', 'cal.visit.scheduled': 'زيارة مجدولة', 'cal.visit.done': 'زيارة منجزة',
     'cal.holidays': 'العطل', 'cal.holiday': 'عطلة', 'cal.weekend': 'عطلة الأسبوع', 'cal.load': '{count} من {capacity}', 'cal.over': 'أكثر من طاقة الفريق',
-    'cal.noTeams': 'لا توجد فرق بهذا الفلتر', 'cal.empty': 'لا مهام', 'cal.more': '+{n} أخرى', 'cal.inactive': 'موقوف', 'cal.onTime': 'بالموعد {pct}', 'cal.onTimeTip': '{on} من {done} مهمة منجزة بهالفترة خلصت بموعدها',
+    'cal.noTeams': 'لا توجد فرق بهذا الفلتر', 'cal.empty': 'لا مهام', 'cal.more': '+{n} أخرى', 'cal.inactive': 'موقوف', 'cal.onTime': 'بالموعد {pct}', 'cal.onTimeTip': '{on} من {done} مهمة منجزة في هذه الفترة انتهت في موعدها',
     'cal.dragHint': 'اسحب المهمة لنقلها ليوم أو فريق آخر.', 'cal.visitsHidden': 'زيارات الصيانة لا تظهر لأنك لا تملك صلاحية ما بعد البيع.',
     'cal.refuse.weekend': 'لا تُجدول المهام يوم الجمعة أو السبت', 'cal.refuse.kind': 'المهمة تنتقل لفريق من نفس النوع فقط',
     'cal.refuse.final': 'المنجز لا يُنقل', 'cal.refuse.inactive': 'الفريق موقوف', 'cal.refuse.past': 'لا تُجدول الزيارة في يوم مضى',
