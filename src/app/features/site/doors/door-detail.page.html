@@ -40,7 +40,7 @@
             <tbody>
               <tr><th scope="row">{{ 'site.doors.material' | t }}</th><td class="wrap">{{ 'site.doors.mat.' + p.type | t }}</td></tr>
               <tr><th scope="row">{{ 'site.doors.family.label' | t }}</th><td>{{ 'family.' + p.family | t }}</td></tr>
-              <tr><th scope="row">{{ 'site.doors.size' | t }}</th><td dir="ltr" class="start">{{ p.width }} × {{ p.height }} cm</td></tr>
+              <tr><th scope="row">{{ 'site.doors.size' | t }}</th><td><bdi dir="ltr">{{ p.width }} × {{ p.height }}</bdi> {{ 'site.unit.cm' | t }}</td></tr>
               <tr><th scope="row">{{ 'site.doors.from' | t }}</th><td><span class="price">{{ p.price | kwd }}</span></td></tr>
               <tr>
                 <th scope="row">{{ 'site.doors.avail' | t }}</th>
@@ -50,7 +50,6 @@
                     @for (k of [r.available + '|' + r.deliveryDate]; track k) {
                       <span class="swap">
                         @if (r.available) { <span class="pill ok">{{ 'site.avail.ok' | t }}</span> }
-                        @else { <span class="pill bad">{{ 'site.avail.delay' | t }}</span> }
                         <span class="muted"> {{ 'site.avail.in' | t: { date: (r.deliveryDate | fdate) } }}</span>
                       </span>
                     }
