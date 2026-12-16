@@ -2,6 +2,7 @@ import { FamilyId as DoorFamily, DoorType } from '../../domain/catalog/product';
 import { Quote, QuoteLine, QuoteMessage, QuoteStatus } from '../../domain/quotes/quote';
 import { WinLoss, winRatePct } from '../../domain/quotes/followup';
 import { dateOf } from './crm.mapper';
+import { botTrap } from './bot-trap';
 
 /** wire shapes of the quotes module (docs/modules/05-quotes.md); camelCase JSON (the quote statuses and sources are single words) */
 export interface QuoteAccessoryDto { id: string; price: number; name?: string; nameEn?: string }
@@ -74,7 +75,7 @@ export function publicQuoteBody(q: NewQuoteInput, accessoryIds?: (lineIndex: num
     customerName: q.customerName.trim(), phone: q.phone.trim(), email: q.email?.trim() || null, city: q.city?.trim() || null, notes: q.notes?.trim() || null,
     source: q.source, eta: q.eta || null,
     lines: q.lines.map((l, i) => ({ productId: l.productId, color: l.color, width: l.width, height: l.height, qty: l.qty, accessoryIds: accessoryIds ? accessoryIds(i) : l.accessories.map((a) => a.id) })),
-    clientTotal: q.total, website: '',
+    clientTotal: q.total, website: botTrap(),
   };
 }
 

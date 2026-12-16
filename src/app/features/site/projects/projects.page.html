@@ -18,7 +18,7 @@
     <div class="cards" appRevealGroup="wipe">
       @for (p of list(); track p.id) {
         <article class="card-s">
-          <div class="cover"><app-media [key]="'project-' + p.id" /><span class="tag"><app-sicon [name]="icon(p.sector)" [size]="14" /> {{ 'site.sector.' + p.sector | t }}</span></div>
+          <div class="cover"><app-media [key]="cover(p)" [ratio]="coverRatio" /><span class="tag"><app-sicon [name]="icon(p.sector)" [size]="14" /> {{ 'site.sector.' + p.sector | t }}</span></div>
           <div class="body">
             <h3>{{ i18n.pick(p.ar, p.en) }}</h3>
             <p class="muted"><app-sicon name="pin" [size]="14" /> {{ i18n.pick(p.cityAr, p.cityEn) }} · {{ p.year }}</p>

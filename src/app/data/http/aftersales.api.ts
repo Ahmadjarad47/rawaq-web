@@ -6,6 +6,7 @@ import { Paged } from '../server-pager';
 import { ApiClient } from './api-client';
 import { DocumentService } from './document.service';
 import { PagedList } from './http-repository';
+import { botTrap } from './bot-trap';
 
 /** the filters of `GET /door-units`: one order, a text (code, customer, phone), the warranty state and the installing team */
 /** `active`: true the doors in service, false the ones taken out (R22), unset both */
@@ -99,9 +100,9 @@ export class PublicDoorApi {
   private readonly api = inject(ApiClient);
 
   door(token: string): Promise<PublicDoor> { return this.api.get<PublicDoor>(`/public/doors/${encodeURIComponent(token)}`); }
-  /** 201 a new ticket, 200 the door's live ticket the request was added to; `website` is the bot trap and stays empty */
+  /** 201 a new ticket, 200 the door's live ticket the request was added to; `website` is the bot trap (botTrap(): empty unless a bot filled the hidden field) */
   async request(token: string, r: { name: string; phone: string; description: string }): Promise<PublicRequestResult> {
-    const res = await this.api.request<PublicRequestResult>('POST', `/public/doors/${encodeURIComponent(token)}/service-requests`, { body: { ...r, website: '' } });
+    const res = await this.api.request<PublicRequestResult>('POST', `/public/doors/${encodeURIComponent(token)}/service-requests`, { body: { ...r, website: botTrap() } });
     return res.body;
   }
 }

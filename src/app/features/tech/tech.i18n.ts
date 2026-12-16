@@ -5,7 +5,7 @@ export const MESSAGES: Messages = {
   ar: {
     'tech.app': 'رواق — الفني',
     'tech.tab.agenda': 'مهامي', 'tech.tab.surveys': 'القياسات', 'tech.tab.profile': 'حسابي',
-    'tech.online': 'متصل', 'tech.offline': 'بدون نت',
+    'tech.online': 'متصل', 'tech.offline': 'بدون نت', 'tech.agenda.search': 'ابحث بالاسم أو الرقم أو العنوان',
     'tech.offlineBanner': 'ما في نت: عم تشتغل من النسخة المحفوظة، وكل شي بتعمله بينحفظ وبينبعت لما يرجع النت.',
     'tech.queue': '{n} بانتظار المزامنة', 'tech.queueShort': 'بالطابور', 'tech.syncing': 'عم نزامن…', 'tech.syncNow': 'مزامنة الآن', 'tech.synced': 'كل شي متزامن',
     'tech.lastUpdated': 'آخر تحديث {t}', 'tech.cached': 'نسخة محفوظة', 'tech.refresh': 'تحديث', 'tech.loading': 'عم نحمّل…', 'tech.back': 'رجوع',
@@ -66,7 +66,7 @@ export const MESSAGES: Messages = {
   en: {
     'tech.app': 'Rawaq — Technician',
     'tech.tab.agenda': 'My jobs', 'tech.tab.surveys': 'Surveys', 'tech.tab.profile': 'Profile',
-    'tech.online': 'Online', 'tech.offline': 'Offline',
+    'tech.online': 'Online', 'tech.offline': 'Offline', 'tech.agenda.search': 'Search by name, number or address',
     'tech.offlineBanner': 'No connection: you are working from the saved copy; everything you do is kept and sent when the connection is back.',
     'tech.queue': '{n} waiting to sync', 'tech.queueShort': 'queued', 'tech.syncing': 'Syncing…', 'tech.syncNow': 'Sync now', 'tech.synced': 'All synced',
     'tech.lastUpdated': 'Updated {t}', 'tech.cached': 'Saved copy', 'tech.refresh': 'Refresh', 'tech.loading': 'Loading…', 'tech.back': 'Back',

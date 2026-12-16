@@ -5,6 +5,7 @@ import { Attachment, AttachmentKind, AttachmentOwner, PublicFileLimits, SignerRo
 import { API_BASE_URL, ApiClient, ApiError, parseEtag } from './api-client';
 import { cachedBlobUrl } from './blob-url';
 import { FILE_TIMEOUT_MS, REQUEST_TIMEOUT } from './timeout.interceptor';
+import { botTrap } from './bot-trap';
 
 type WithVersion<T> = Omit<T, 'version'> & { version: number | string };
 const withVersion = (a: WithVersion<Attachment>, etag?: string | null): Attachment => ({ ...a, version: etag ?? String(a.version) });
@@ -110,7 +111,7 @@ export class PublicFilesApi {
   private async send(path: string, file: Blob, name: string, onProgress?: ProgressFn): Promise<{ count: number; limit: number }> {
     const form = new FormData();
     form.append('file', file, name);
-    form.append('website', '');
+    form.append('website', botTrap());
     const r = await postForm<{ count: number; limit: number }>(this.http, this.base.replace(/\/$/, '') + path, form, onProgress);
     return r.body ?? { count: 0, limit: 0 };
   }

@@ -37,19 +37,7 @@
     <app-tech-queue [target]="target()" [onlyProblems]="true" />
     @if (signatureRefused()) { <p class="t-note">{{ 'tech.job.signatureFirst' | t }}</p> }
 
-    <div class="t-sec"><h2>{{ 'tech.job.status' | t }}</h2></div>
-    @if (buttons().length && canEdit()) {
-      <div class="t-actions status">
-        @for (st of buttons(); track st) {
-          <button type="button" class="t-btn" [class.primary]="st === 'on-the-way'" [class.ok]="st === 'done'" [class.danger]="st === 'failed'" (click)="move(st)">
-            {{ 'tech.job.to.' + st | t }}
-          </button>
-        }
-      </div>
-    } @else if (j.status === 'done') {
-      <p class="t-muted">{{ 'tech.job.final' | t }}</p>
-    }
-
+    <!-- the signature comes before the status buttons: "done" needs it first when the settings ask for it -->
     <div class="t-sec"><h2>{{ 'tech.sign.title' | t }}</h2></div>
     <div class="t-card">
       @if (j.signature) {
@@ -61,6 +49,19 @@
         }
       }
     </div>
+
+    <div class="t-sec"><h2>{{ 'tech.job.status' | t }}</h2></div>
+    @if (buttons().length && canEdit()) {
+      <div class="t-actions status">
+        @for (st of buttons(); track st) {
+          <button type="button" class="t-btn" [class.primary]="st === 'on-the-way'" [class.ok]="st === 'done'" [class.danger]="st === 'failed'" [class.quiet]="st === 'failed'" (click)="move(st)">
+            {{ 'tech.job.to.' + st | t }}
+          </button>
+        }
+      </div>
+    } @else if (j.status === 'done') {
+      <p class="t-muted">{{ 'tech.job.final' | t }}</p>
+    }
 
     @if (j.doors.length) {
       <div class="t-sec"><h2>{{ 'tech.job.doors' | t }}</h2><span class="t-muted">{{ 'tech.job.doorCount' | t: { n: j.doorCount } }}</span></div>

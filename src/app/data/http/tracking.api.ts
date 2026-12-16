@@ -1,6 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { OrderTracking, PublicTracking, TrackingSendResult } from '../../domain/tracking/tracking';
 import { ApiClient } from './api-client';
+import { botTrap } from './bot-trap';
 
 type WithVersion<T> = Omit<T, 'version'> & { version: number | string };
 const withVersion = (body: WithVersion<OrderTracking>, etag: string | null): OrderTracking => ({ ...body, version: etag ?? String(body.version) });
@@ -33,9 +34,9 @@ export class PublicTrackingApi {
 
   /** 404 for an unknown or switched-off link */
   page(token: string): Promise<PublicTracking> { return this.api.getRevalidated<PublicTracking>(`/public/track/${encodeURIComponent(token)}`); }
-  /** 200 `{ token }` on a match; 404 for any miss (the answer takes the same time); 400 with failedRules; `website` is the bot trap and stays empty */
+  /** 200 `{ token }` on a match; 404 for any miss (the answer takes the same time); 400 with failedRules; `website` is the bot trap (botTrap(): empty unless a bot filled the hidden field) */
   async lookup(orderNo: string, phone: string): Promise<string> {
-    const r = await this.api.post<{ token: string }>('/public/track/lookup', { orderNo: orderNo.trim(), phone: phone.trim(), website: '' });
+    const r = await this.api.post<{ token: string }>('/public/track/lookup', { orderNo: orderNo.trim(), phone: phone.trim(), website: botTrap() });
     return r.token;
   }
 }

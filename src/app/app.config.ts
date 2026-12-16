@@ -28,17 +28,18 @@ export const appConfig: ApplicationConfig = {
       withPreloading(AdminPreloading),
       withInMemoryScrolling({ scrollPositionRestoration: 'enabled' }),
       withViewTransitions({
+        /* first load: there is no old page to cross-fade from, and the transition would keep the screen blank while the lazy route
+           loads (seconds on a phone). Not creating it at all (instead of skipTransition()) also keeps the console free of the
+           "AbortError: Transition was skipped" every first page load used to log. */
+        skipInitialTransition: true,
         onViewTransitionCreated: ({ transition, from, to }) => {
-          /* first load: there is no old page to cross-fade from, and the transition would keep the screen blank while the lazy route loads (seconds on a phone) */ if (
-            !from.firstChild ||
-            /* dashboard tabs switch instantly: no frozen cross-fade between admin pages */
-            (from.firstChild.routeConfig?.path === 'admin' && to.firstChild?.routeConfig?.path === 'admin')
-          )
-            transition.skipTransition();
           for (const p of [transition.ready, transition.finished, transition.updateCallbackDone])
             p?.catch(() => {
-              /* aborted while the tab is hidden: harmless */
+              /* aborted while the tab is hidden, or skipped below: harmless */
             });
+          /* dashboard tabs switch instantly: no frozen cross-fade between admin pages */
+          if (!from.firstChild || (from.firstChild.routeConfig?.path === 'admin' && to.firstChild?.routeConfig?.path === 'admin'))
+            transition.skipTransition();
         },
       }),
     ),

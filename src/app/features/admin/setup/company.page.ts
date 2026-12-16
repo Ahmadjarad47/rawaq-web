@@ -26,7 +26,7 @@ type DocLang = 'ar' | 'en';
     .brand p { margin: .15rem 0 0; font-size: .78rem; line-height: 1.6; color: #6b6a64; overflow-wrap: break-word; white-space: pre-line; }
     .ph { opacity: .45; }
     .doc { text-align: end; flex: none; }
-    .doc h4 { margin: 0; font-family: var(--fh); font-size: 1.35rem; letter-spacing: .02em; }
+    .doc h4 { margin: 0; font-family: var(--fh); font-size: 1.35rem; }
     .no { display: inline-block; margin-block-start: .35rem; padding: .15rem .6rem; border: 1px solid #e2dcd0; border-radius: 8px; background: #f2ede4; font-weight: 700; font-size: .78rem; font-variant-numeric: tabular-nums; }
     .bars { display: grid; gap: .45rem; }
     .bars i { display: block; block-size: .55rem; border-radius: 99px; background: #f2ede4; }

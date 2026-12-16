@@ -29,7 +29,8 @@ const text = (v: ExcelJS.CellValue): string => {
   const p = plain(v);
   if (p === null) return '';
   if (p instanceof Date) return isoOf(p);
-  return String(p).trim();
+  // terminal control characters (ESC, C0/C1) would let a cell rewrite the dry-run plan the operator approves
+  return String(p).replace(/[\u0000-\u0008\u000B-\u001F\u007F-\u009F]/g, '').trim();
 };
 const isoOf = (d: Date): string => `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}-${String(d.getUTCDate()).padStart(2, '0')}`;
 const validIso = (y: number, m: number, d: number): string | null => {

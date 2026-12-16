@@ -52,7 +52,7 @@ const OVERLAY_AFTER_MS = 450;
       background: var(--card); color: var(--ink); border: 1px solid var(--line); box-shadow: var(--sh);
       animation: m-scale-in var(--d-base) var(--ease-out) both;
     }
-    .card span { font: 500 .82rem / 1 var(--fb); color: var(--mut); letter-spacing: .01em; }
+    .card span { font: 500 .82rem / 1 var(--fb); color: var(--mut); }
     path { animation: rl-glow 1.3s ease-in-out calc(var(--i) * 130ms) infinite; }
     @keyframes rl-glow { 0%, 100% { opacity: .18; } 40%, 60% { opacity: 1; } }
 

@@ -83,7 +83,7 @@
       @for (p of projects; track p.id) {
         <li>
           <a class="proj-card" routerLink="/projects" [queryParams]="{ sector: p.sector }">
-            <span class="img"><app-media [key]="'project-' + p.id" sizes="(min-width: 900px) 30vw, 100vw" /></span>
+            <span class="img"><app-media [key]="cover(p)" [ratio]="coverRatio" sizes="(min-width: 900px) 30vw, 100vw" /></span>
             <small class="eyebrow">{{ 'site.sector.' + p.sector | t }}</small>
             <b>{{ i18n.pick(p.ar, p.en) }}</b>
           </a>

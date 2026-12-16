@@ -1,4 +1,4 @@
-<section class="page-head night glow">
+<section class="page-head compact night glow">
   <div class="container" appReveal="up">
     <span class="eyebrow">{{ 'site.nav.contact' | t }}</span>
     <h1>{{ 'site.contact.title' | t }}</h1>
@@ -25,13 +25,13 @@
           </p>
         }
         @if (failMsg()) { <p class="alert bad" role="alert">{{ failMsg() }}</p> }
-        <label class="field">{{ 'site.cfg.name' | t }}
-          <input type="text" autocomplete="name" [value]="name()" (input)="on(name, $event)" [attr.aria-invalid]="submitted() && errors().name ? 'true' : null" />
+        <label class="field"><span>{{ 'site.cfg.name' | t }}<span class="req" aria-hidden="true">*</span></span>
+          <input type="text" required autocomplete="name" [value]="name()" (input)="on(name, $event)" [attr.aria-invalid]="submitted() && errors().name ? 'true' : null" />
           @if (submitted() && errors().name) { <small class="err">{{ errors().name | t }}</small> }
         </label>
         <div class="two">
-          <label class="field">{{ 'site.cfg.phone' | t }}
-            <input type="tel" autocomplete="tel" inputmode="tel" dir="ltr" [value]="phone()" (input)="on(phone, $event)" [attr.aria-invalid]="submitted() && errors().phone ? 'true' : null" />
+          <label class="field"><span>{{ 'site.cfg.phone' | t }}<span class="req" aria-hidden="true">*</span></span>
+            <input type="tel" required autocomplete="tel" inputmode="tel" dir="ltr" [value]="phone()" (input)="on(phone, $event)" [attr.aria-invalid]="submitted() && errors().phone ? 'true' : null" />
             @if (submitted() && errors().phone) { <small class="err">{{ errors().phone | t }}</small> }
           </label>
           <label class="field">{{ 'site.cfg.email' | t }}
@@ -42,9 +42,10 @@
         <label class="field">{{ 'site.cfg.city' | t }}
           <input type="text" autocomplete="address-level2" [value]="city()" (input)="on(city, $event)" />
         </label>
-        <label class="field">{{ 'site.contact.message' | t }}
-          <textarea rows="4" [value]="message()" (input)="on(message, $event)" [attr.aria-invalid]="submitted() && errors().message ? 'true' : null"></textarea>
-          @if (submitted() && errors().message) { <small class="err">{{ errors().message | t }}</small> }
+        <label class="field"><span>{{ 'site.contact.message' | t }}<span class="req" aria-hidden="true">*</span></span>
+          <textarea rows="4" required [attr.maxlength]="maxMessage" aria-describedby="msg-count" [value]="message()" (input)="on(message, $event)" [attr.aria-invalid]="msgErr() ? 'true' : null"></textarea>
+          <small id="msg-count" class="msg-count muted" dir="ltr" [class.near]="message().length > maxMessage - 200">{{ 'site.contact.count' | t: { n: message().length, max: maxMessage } }}</small>
+          @if (msgErr(); as k) { <small class="err">{{ k | t: { max: maxMessage } }}</small> }
         </label>
         <button class="btn brass lg" type="submit" [disabled]="sending()">{{ 'site.contact.send' | t }}</button>
       </form>

@@ -4,6 +4,8 @@
 .addr-l { margin-top: 8px; }
 .t-btn.off { pointer-events: none; opacity: .4; }
 .status { margin-bottom: 4px; }
+/* "failed" sits apart from "done" (mis-tap in the thumb zone) */
+.status .quiet { margin-inline-start: 10px; }
 .ok-line { display: flex; gap: 6px; align-items: center; margin: 0; color: var(--ok); font-weight: 600; }
 .door .t-row { gap: 4px 12px; }
 .qty { font-weight: 700; }

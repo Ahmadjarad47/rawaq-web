@@ -10,7 +10,11 @@ import { EtaService } from './eta.service';
 
 interface Seg { label: string; days: number; cls: string; pct: number; }
 
-/** AI-assisted delivery estimate: availability, date, time breakdown, plain-language reasons and faster alternatives. */
+/**
+ * Delivery estimate. `variant="full"` (staff): availability, confidence, time breakdown, plain-language reasons and
+ * faster alternatives. `variant="customer"` (the public site, the default): the date, the working days, faster
+ * options and one reassurance line; internal factory data (stock, queue, confidence, phases) never reaches a buyer.
+ */
 @Component({
   selector: 'app-eta-panel',
   imports: [Icon, TPipe, FDatePipe, CountUp],
@@ -25,6 +29,7 @@ export class EtaPanel {
   readonly request = input.required<EtaRequest | null>();
   readonly options = input<AlternativeOptions>({});
   readonly compact = input(false);
+  readonly variant = input<'customer' | 'full'>('customer');
   readonly showAlternatives = input(true);
   readonly pick = output<Alternative>();
 
@@ -64,7 +69,7 @@ export class EtaPanel {
   protected colorHex(id: string | undefined): string { return DOOR_COLORS.find((c) => c.id === id)?.hex ?? 'transparent'; }
   protected altText(a: Alternative): string {
     const t = (k: string, p: Record<string, string | number>) => this.i18n.t(k, p);
-    if (a.kind === 'color') return t('eta.alt.color', { color: this.colorName(a.color) });
+    if (a.kind === 'color') return t(this.variant() === 'customer' ? 'eta.c.alt.color' : 'eta.alt.color', { color: this.colorName(a.color) });
     if (a.kind === 'model') {
       const model = this.i18n.pick(a.model?.ar ?? '', a.model?.en);
       return a.color && a.color !== this.request()?.color ? t('eta.alt.modelColor', { model, color: this.colorName(a.color) }) : t('eta.alt.model', { model });

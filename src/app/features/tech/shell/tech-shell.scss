@@ -30,7 +30,7 @@
     background: var(--warn-s); color: var(--ink); font-size: 13px; font-weight: 700; text-decoration: none;
     &.bad { background: var(--bad-s); color: var(--bad); }
   }
-  .t-net { display: inline-grid; place-items: center; color: var(--ok); &.off { color: var(--bad); } }
+  .t-net { display: inline-flex; align-items: center; gap: 4px; color: var(--ok); small { font: 600 12px var(--fb); } &.off { color: var(--bad); } }
   .t-offline {
     display: flex; gap: 8px; align-items: flex-start; padding: 10px 14px; font-size: 13px;
     background: var(--warn-s); color: var(--ink); border-bottom: 1px solid var(--line);
@@ -96,6 +96,8 @@
     &:disabled { opacity: .5; cursor: default; }
     &.primary { background: var(--dark); border-color: var(--dark); color: var(--on-dark); }
     &.danger { background: var(--bad); border-color: var(--bad); color: #fff; }
+    /* a secondary destructive action (job "failed", sign out): outlined, so it never outweighs the main one */
+    &.danger.quiet { background: transparent; color: var(--bad); }
     &.ok { background: var(--ok); border-color: var(--ok); color: #fff; }
     &.small { min-height: 36px; padding: 0 12px; font-size: 13px; }
     &.block { width: 100%; }

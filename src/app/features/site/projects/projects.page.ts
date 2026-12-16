@@ -8,6 +8,7 @@ import { Reveal, RevealGroup } from '../../../shared/motion';
 import { TPipe } from '../../../shared/pipes/t.pipe';
 import { PROJECTS, SECTORS, SectorId } from '../site.data';
 import { Media } from '../ui/media';
+import { PROJECT_RATIO, projectMediaKey } from '../site.media';
 import { SiteIcon } from '../ui/site-icon';
 import { Testimonials } from '../ui/testimonials';
 
@@ -28,6 +29,8 @@ export default class ProjectsPage {
   protected readonly sectors = SECTORS;
   protected readonly list = computed(() => PROJECTS.filter((p) => this.sel() === 'all' || p.sector === this.sel()));
   protected readonly totalDoors = computed(() => this.list().reduce((s, p) => s + p.doors, 0));
+  protected readonly cover = projectMediaKey;
+  protected readonly coverRatio = PROJECT_RATIO;
   protected icon(id: SectorId): string { return SECTORS.find((s) => s.id === id)?.icon ?? 'door'; }
   constructor() {
     effect(() => {

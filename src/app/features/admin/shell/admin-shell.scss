@@ -11,7 +11,17 @@
 .brand app-logo { color: var(--ink); }
 .close { position: absolute; inset-inline-end: .4rem; inset-block-start: .4rem; }
 .nav { padding: .25rem .6rem; flex: 1 1 auto; --mat-list-list-item-leading-icon-start-space: 14px; }
-.grp { font: 700 .72rem var(--fh); color: var(--mut); padding: .9rem .9rem .2rem; }
+.grp { font: 700 .75rem var(--fh); color: var(--mut); padding: .9rem .9rem .2rem; }
+.grp-btn {
+  inline-size: 100%; display: flex; align-items: center; gap: .4rem; border: 0; background: none; cursor: pointer; text-align: start;
+  min-block-size: 40px; border-radius: 10px; padding-block: .6rem .4rem;
+  span { flex: 1; }
+  small { font-weight: 500; }
+  .mat-icon { inline-size: 18px; block-size: 18px; transition: transform var(--d-fast, .15s) ease; }
+  .mat-icon.up { transform: rotate(180deg); }
+  &:hover { color: var(--ink); background: var(--bg); }
+  &:focus-visible { outline: 2px solid var(--brass); outline-offset: -2px; }
+}
 .nav a { border-radius: 10px; --mat-list-list-item-container-shape: 10px; }
 .foot { padding: .75rem .9rem 1.1rem; display: grid; gap: .15rem; flex: none; }
 .foot a, .foot button { justify-content: flex-start; }

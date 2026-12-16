@@ -5,6 +5,7 @@ import {
 import { Paged } from '../server-pager';
 import { ApiClient } from './api-client';
 import { PagedList } from './http-repository';
+import { botTrap } from './bot-trap';
 
 /** the filters of `GET /reviews`: the status, the stars, the installing team, the day of the submission (`from`, `to`) and a free text */
 export interface ReviewQuery { status?: ReviewStatus | 'all'; rating?: number | null; teamId?: string; from?: string; to?: string; q?: string }
@@ -55,10 +56,10 @@ export class PublicReviewApi {
 
   /** 404 for an unknown link or one that was not sent yet */
   review(token: string): Promise<PublicReview> { return this.api.get<PublicReview>(`/public/reviews/${encodeURIComponent(token)}`); }
-  /** 200 `{ googleReviewUrl }` for every rating; 409 already submitted, 410 expired; `website` is the bot trap and stays empty */
+  /** 200 `{ googleReviewUrl }` for every rating; 409 already submitted, 410 expired; `website` is the bot trap (botTrap(): empty unless a bot filled the hidden field) */
   async submit(token: string, s: ReviewSubmission): Promise<ReviewSubmitResult> {
     const res = await this.api.request<ReviewSubmitResult>('POST', `/public/reviews/${encodeURIComponent(token)}`, {
-      body: { rating: s.rating, comment: s.comment.trim() || null, displayName: s.displayName.trim() || null, consentPublish: s.consentPublish, website: '' },
+      body: { rating: s.rating, comment: s.comment.trim() || null, displayName: s.displayName.trim() || null, consentPublish: s.consentPublish, website: botTrap() },
     });
     return { googleReviewUrl: res.body?.googleReviewUrl ?? null };
   }

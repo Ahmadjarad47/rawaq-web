@@ -5,6 +5,7 @@ import { Alert, KwdPipe, MATERIAL_UI, Modal, TPipe } from '../../../shared/ui';
 import { isoDate } from '../../../domain/shared/dates';
 import { PoLine, PurchaseOrder, poNo, poTotal, suppliersOf } from '../../../domain/purchasing/purchase-order';
 import { StockFacade } from '../stock/stock.facade';
+import { permChecker } from '../../../core/auth/can';
 
 @Component({
   selector: 'app-po-editor',
@@ -15,6 +16,7 @@ import { StockFacade } from '../stock/stock.facade';
 })
 export class PoEditor {
   protected readonly stock = inject(StockFacade);
+  protected readonly can = permChecker();
   protected readonly i18n = inject(I18n);
   readonly po = input.required<PurchaseOrder>();
   readonly saved = output<PurchaseOrder>();

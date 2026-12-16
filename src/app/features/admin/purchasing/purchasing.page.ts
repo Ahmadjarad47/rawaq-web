@@ -64,7 +64,10 @@ export default class Page {
 
   constructor() {
     inject(I18n).add(MESSAGES);
-    for (const f of [this.pos, this.stock, this.orders, this.boms]) void f.load();
+    // stock and BOMs need stock.view / bom.view on the API: a role without them (accountant) would get 403 on each visit
+    void this.pos.load(); void this.orders.load();
+    if (this.can('stock.view')) void this.stock.load();
+    if (this.can('bom.view')) void this.boms.load();
     // part 14: `?open={id}` (the command palette) opens that purchase order in its editor
     onQueryParam('open', async (id) => {
       await this.pos.load();

@@ -22,8 +22,7 @@
   } @else if (!ready()) {
     <div class="page"><p class="muted" role="status">{{ 'dashboard.loading' | t }}</p></div>
   } @else {
-    <app-digest-card />
-    <app-margin-card />
+    <!-- the KPI strip first: the numbers the owner checks at a glance, then what needs attention today -->
     <section class="kpis" aria-label="KPIs">
       <mat-card appearance="outlined" class="kpi main">
         <small>{{ 'dashboard.kpi.sales' | t }}</small>
@@ -35,6 +34,8 @@
       <mat-card appearance="outlined" class="kpi accent"><small>{{ 'dashboard.kpi.outstanding' | t }}</small><strong>{{ outstanding() | kwd }}</strong><span>{{ 'dashboard.kpi.outstandingSub' | t }}</span></mat-card>
       <mat-card appearance="outlined" class="kpi"><small>{{ 'dashboard.kpi.orders' | t }}</small><strong>{{ data.ordersCount() }}</strong><span>{{ 'dashboard.kpi.ordersSub' | t: { a: data.activeCount(), c: data.customerCount() } }}</span></mat-card>
     </section>
+    <app-digest-card />
+    <app-margin-card />
 
     <section class="counts" aria-label="status">
       @for (k of countKeys; track k) {
@@ -65,7 +66,7 @@
         <mat-card appearance="outlined" class="kpi"><small>{{ 'dashboard.profit.revenue' | t }}</small><strong>{{ profit().revenue | kwd }}</strong></mat-card>
         <mat-card appearance="outlined" class="kpi"><small>{{ 'dashboard.profit.cost' | t }}</small><strong>{{ profit().cost | kwd }}</strong></mat-card>
         <mat-card appearance="outlined" class="kpi accent"><small>{{ 'dashboard.profit.profit' | t }}</small><strong [class.neg]="profit().profit < 0">{{ profit().profit | kwd }}</strong></mat-card>
-        <mat-card appearance="outlined" class="kpi"><small>{{ 'dashboard.profit.margin' | t }}</small><strong [class.neg]="profit().marginPct < 0">{{ i18n.number(profit().marginPct, 1) }}%</strong></mat-card>
+        <mat-card appearance="outlined" class="kpi"><small>{{ 'dashboard.profit.margin' | t }} <mat-icon class="help" svgIcon="info" tabindex="0" role="img" [attr.aria-label]="'dashboard.profit.marginHelp' | t" [matTooltip]="'dashboard.profit.marginHelp' | t" /></small><strong [class.neg]="profit().marginPct < 0">{{ i18n.number(profit().marginPct, 1) }}%</strong></mat-card>
       </div>
       <p class="muted note">
         {{ 'dashboard.profit.note' | t: { n: profit().ordersCosted } }}

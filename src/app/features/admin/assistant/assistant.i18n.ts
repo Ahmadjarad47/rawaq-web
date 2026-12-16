@@ -11,10 +11,10 @@ export const ASSISTANT_MESSAGES: Messages = {
     'assistant.error': 'تعذّر الحصول على الإجابة، حاول مرة أخرى.', 'assistant.badge': 'محرك قواعد محلي',
     'assistant.disabled': 'المساعد الذكي غير مفعّل بعد — لسا ما انضاف مفتاح Anthropic على الخادم. الأسئلة السريعة شغّالة بالمحرك المحلي.',
     'assistant.remaining': 'متبقّي اليوم: {n}', 'assistant.conversations': 'المحادثات', 'assistant.new': 'محادثة جديدة', 'assistant.untitled': 'محادثة بدون عنوان',
-    'assistant.qcount': '{n} سؤال', 'assistant.rename': 'تعديل الاسم', 'assistant.delete': 'حذف', 'assistant.noConvs': 'ما في محادثات بعد.', 'assistant.more': 'عرض المزيد',
-    'assistant.deleteConfirm': 'بدك تحذف هالمحادثة نهائيًا؟',
+    'assistant.qcount': '{n} سؤال', 'assistant.rename': 'تعديل الاسم', 'assistant.delete': 'حذف', 'assistant.noConvs': 'لا توجد محادثات بعد.', 'assistant.more': 'عرض المزيد',
+    'assistant.deleteConfirm': 'هل تريد حذف هذه المحادثة نهائيًا؟',
     'assistant.stop': 'إيقاف', 'assistant.interrupted': 'تم إيقاف الإجابة قبل ما تكتمل.', 'assistant.failedMsg': 'تعذّر إكمال هذه الإجابة.',
-    'assistant.dailyLimit': 'وصلت للحد اليومي من الأسئلة. جرّب بكرا.', 'assistant.full': 'وصلت هالمحادثة للحد الأقصى من الأسئلة — ابدأ محادثة جديدة.',
+    'assistant.dailyLimit': 'وصلت للحد اليومي من الأسئلة. جرّب بكرا.', 'assistant.full': 'بلغت هذه المحادثة الحد الأقصى من الأسئلة — ابدأ محادثة جديدة.',
   },
   en: {
     'assistant.title': 'Management assistant', 'assistant.sub': 'Ask about sales, stock and orders in Arabic or English — answers are computed from the live system data.',

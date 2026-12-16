@@ -48,7 +48,7 @@ export const MESSAGES: Messages = {
     'tpl.revert': 'تراجع عن التعديلات', 'tpl.readonly': 'يمكنك الاطلاع فقط، تعديل القوالب يحتاج صلاحية «تعديل الإعدادات».',
     'tpl.err.bodyAr': 'النص بالعربية مطلوب (حتى 1000 حرف)', 'tpl.err.bodyEn': 'النص بالإنجليزية مطلوب (حتى 1000 حرف)', 'tpl.err.unknownVariable': 'المتغيّر {{v}} غير معروف في هذا القالب',
     // digest card
-    'digest.title': 'ملخص اليوم', 'digest.sub': 'أهم ما يحتاج متابعتك اليوم', 'digest.empty': 'يوم هادئ، لا شيء مستعجل', 'digest.open': 'فتح', 'digest.failed': 'تعذّر تحميل الملخص', 'digest.sev.info': 'عادي', 'digest.sev.warn': 'يحتاج انتباه', 'digest.sev.bad': 'عاجل',
+    'digest.title': 'ملخص اليوم', 'digest.sub': 'أهم ما يحتاج متابعتك اليوم', 'digest.empty': 'يوم هادئ، لا شيء مستعجل', 'digest.open': 'فتح', 'digest.openX': 'فتح {title}', 'digest.failed': 'تعذّر تحميل الملخص', 'digest.sev.info': 'عادي', 'digest.sev.warn': 'يحتاج انتباه', 'digest.sev.bad': 'عاجل',
   },
   en: {
     'nav.messages': 'Messages log', 'setup.nav.messaging': 'Messaging & alerts', 'setup.nav.templates': 'Message templates',
@@ -90,6 +90,6 @@ export const MESSAGES: Messages = {
     'tpl.previewSaved': 'Server preview (saved text)', 'tpl.previewDraft': 'Draft preview (sample values)', 'tpl.owner': 'Part {n}', 'tpl.inactive': 'Inactive', 'tpl.saved': 'Template saved', 'tpl.dirty': 'Unsaved changes',
     'tpl.revert': 'Discard changes', 'tpl.readonly': 'View only. Editing templates needs the "edit settings" permission.',
     'tpl.err.bodyAr': 'The Arabic text is required (up to 1000 characters)', 'tpl.err.bodyEn': 'The English text is required (up to 1000 characters)', 'tpl.err.unknownVariable': 'The variable {{v}} is not known in this template',
-    'digest.title': 'Today\'s digest', 'digest.sub': 'What needs your attention today', 'digest.empty': 'A quiet day, nothing urgent', 'digest.open': 'Open', 'digest.failed': 'Could not load the digest', 'digest.sev.info': 'Normal', 'digest.sev.warn': 'Needs attention', 'digest.sev.bad': 'Urgent',
+    'digest.title': 'Today\'s digest', 'digest.sub': 'What needs your attention today', 'digest.empty': 'A quiet day, nothing urgent', 'digest.open': 'Open', 'digest.openX': 'Open {title}', 'digest.failed': 'Could not load the digest', 'digest.sev.info': 'Normal', 'digest.sev.warn': 'Needs attention', 'digest.sev.bad': 'Urgent',
   },
 };
