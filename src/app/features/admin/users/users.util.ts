@@ -10,7 +10,7 @@ export async function copyText(text: string): Promise<boolean> {
 
 /** ISO yyyy-mm-dd -> local Date (no timezone shift); '' / invalid -> null */
 export function isoToDate(iso: string): Date | null {
-  const m = /^(d{4})-(d{2})-(d{2})/.exec(iso);
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);
   return m ? new Date(+m[1], +m[2] - 1, +m[3]) : null;
 }
 /** Date -> ISO yyyy-mm-dd from local components; null -> '' */

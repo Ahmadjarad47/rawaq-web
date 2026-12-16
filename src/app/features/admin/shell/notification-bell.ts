@@ -8,6 +8,11 @@ import { NotificationsFacade } from './notifications.facade';
 const SEVERITY_ICON: Record<Severity, string> = { info: 'info', warn: 'warn', bad: 'alert' };
 
 /** The top-bar bell: unread badge (99+), the latest 10 in a menu, click opens the link and marks read. Live through NotificationsFacade (SSE). */
+/** an absolute link opens in a new tab only over https (never javascript:, data:, http: or a relative trick) */
+export const isSafeExternal = (link: string): boolean => {
+  try { return new URL(link).protocol === 'https:'; } catch { return false; }
+};
+
 @Component({
   selector: 'app-notification-bell',
   imports: [TPipe, ...MATERIAL_UI],
@@ -93,6 +98,6 @@ export class NotificationBell {
     void this.facade.markRead(n);
     if (!n.link) return;
     if (isInternalLink(n.link)) await this.router.navigateByUrl(n.link);
-    else window.open(n.link, '_blank', 'noopener');
+    else if (isSafeExternal(n.link)) window.open(n.link, '_blank', 'noopener');
   }
 }

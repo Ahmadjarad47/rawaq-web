@@ -76,6 +76,16 @@ function baseOptions(t: ChartTokens): ApexOptions {
  * - `series` = data; changes go through updateSeries() so live charts animate instead of re-rendering
  * - theme (light/dark) and language changes re-apply the options with fresh tokens
  */
+/** ApexCharts puts labels, categories and series names into the legend and tooltip with innerHTML: names typed by staff (lookup values, products) must not carry markup */
+const noTags = <T>(v: T): T => (typeof v === 'string' ? (v.replace(/[<>]/g, '') as T) : v);
+export const safeText = (o: ApexOptions): ApexOptions => {
+  if (Array.isArray(o.labels)) o.labels = o.labels.map(noTags);
+  const x = o.xaxis as { categories?: unknown[] } | undefined;
+  if (x && Array.isArray(x.categories)) x.categories = x.categories.map(noTags);
+  if (Array.isArray(o.series)) o.series = (o.series as unknown[]).map((s) => (s && typeof s === 'object' && 'name' in s ? { ...s, name: noTags((s as { name: unknown }).name) } : s)) as ApexOptions['series'];
+  return o;
+};
+
 @Component({
   selector: 'app-apex-chart',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -160,6 +170,6 @@ export class ApexChart {
     opts.chart = { ...opts.chart, height: this.height() } as ApexOptions['chart'];
     const s = this.series();
     if (s) opts.series = s;
-    return opts;
+    return safeText(opts);
   }
 }

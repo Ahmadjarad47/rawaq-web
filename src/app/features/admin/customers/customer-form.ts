@@ -94,7 +94,7 @@ export class CustomerForm implements OnInit {
   protected async submit(): Promise<void> {
     const err: string[] = [];
     if (!this.name().trim()) err.push('name');
-    if (!this.phone().trim() || (DATA_MODE === 'http' && this.phone().replace(/D/g, '').length < 7)) err.push('phone');
+    if (!this.phone().trim() || (DATA_MODE === 'http' && this.phone().replace(/\D/g, '').length < 7)) err.push('phone');
     if (this.email().trim() && !EMAIL.test(this.email().trim())) err.push('email');
     this.errors.set(err); this.serverError.set('');
     if (err.length) return;
