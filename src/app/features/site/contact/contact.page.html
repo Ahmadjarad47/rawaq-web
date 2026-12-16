@@ -21,7 +21,7 @@
         @if (doneId()) {
           <p class="alert ok done-msg" role="status">
             <svg class="okmark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle class="ring draw-path" cx="12" cy="12" r="10" pathLength="1" /><path class="draw-path" d="M7 12.5l3.2 3.2L17 9" pathLength="1" style="--draw-delay: 260ms" /></svg>
-            <span>{{ 'site.contact.ok' | t: { id: doneId() } }}</span>
+            <span>{{ 'site.contact.ok' | t: { id: doneId() } }}@if (doneToken()) { <a [routerLink]="['/track', doneToken()]">{{ 'site.cfg.done.track' | t }}</a> }</span>
           </p>
         }
         @if (failMsg()) { <p class="alert bad" role="alert">{{ failMsg() }}</p> }

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { defaultSnapshot } from '../planning/eta-engine';
 import { DEFAULT_PLANNING } from '../planning/planning-settings';
 import { addWorkDays } from '../shared/dates';
-import { PublicTracking, lookupProblems, normalizeOrderNo, trackingEta } from './tracking';
+import { PublicTracking, lookupProblems, normalizeOrderNo, normalizeQuoteNo, trackingEta } from './tracking';
 
 const TODAY = '2026-12-13';
 const page = (over: Partial<PublicTracking> = {}): PublicTracking => ({
@@ -20,6 +20,15 @@ describe('order tracking rules', () => {
     expect(normalizeOrderNo('ORD-26-1')).toBeNull();
     expect(lookupProblems('x', '123')).toEqual(['orderNo', 'phone']);
     expect(lookupProblems('ORD-2026-00042', '+965 9912 3456')).toEqual([]);
+  });
+
+  it('takes a quote number too (the reference the success screen shows)', () => {
+    expect(normalizeQuoteNo(' q-0002 ')).toBe('Q-0002');
+    expect(normalizeQuoteNo('Q 0002')).toBe('Q-0002');
+    expect(normalizeQuoteNo('Q0002')).toBe('Q-0002');
+    expect(normalizeQuoteNo('Q-02')).toBeNull();
+    expect(normalizeQuoteNo('ORD-2026-00042')).toBeNull();
+    expect(lookupProblems('Q-0002', '+4915207610021')).toEqual([]);
   });
 
   it('gives no estimate once delivered or cancelled, and the booked delivery day when there is one', () => {
