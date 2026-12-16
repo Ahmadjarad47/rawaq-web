@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { DoorRig, updateDoor } from './door-factory';
 import { DoorSpec, normalizeSpec } from './door-spec';
+import { FloorPhoto, applyWoodPhoto, loadFloorPhoto } from './photo-textures';
 import { DoorAssets } from './procedural-textures';
 import { acquireRoomTextures, makeAoStrip, releaseRoomTextures } from './room-textures';
 import { Quality, Wall, detectLowEnd, detectQuality } from './scene-kit';
@@ -51,6 +52,7 @@ export class RoomEngine {
   private lastRect = '';
   private roomKey = '';
   private readonly box = new THREE.Box3();
+  private floorPhoto: FloorPhoto | null = null;
   private readonly onLost = (e: Event): void => { e.preventDefault(); this.cb.onContextLost?.(); };
 
   constructor(readonly canvas: HTMLCanvasElement, spec: DoorSpec, wallHex: string, private readonly reduced: () => boolean, cb: RoomCallbacks = {}, quality: Quality = detectQuality()) {
@@ -123,6 +125,17 @@ export class RoomEngine {
     this.assets = new DoorAssets(aniso);
     this.rig = new DoorRig(this.spec, { assets: this.assets, quality: low ? 'low' : 'high', reducedMotion: this.reduced });
     this.scene.add(this.rig.group);
+
+    // photographed veneer and parquet replace the generated ones as soon as they arrive
+    applyWoodPhoto(this.assets, () => this.request());
+    loadFloorPhoto(2.0, aniso).then((p) => {
+      if (this.disposed) { p.map.dispose(); p.normal.dispose(); p.rough.dispose(); return; }
+      this.floorPhoto = p;
+      Object.assign(this.floorMat, { map: p.map, normalMap: p.normal, roughnessMap: p.rough, bumpMap: null, roughness: 0.55 });
+      this.floorMat.normalScale.set(0.7, 0.7);
+      this.floorMat.needsUpdate = true;
+      this.request();
+    }).catch((err) => console.warn('[room] parquet photo unavailable, keeping the generated floor', err));
 
     canvas.addEventListener('webglcontextlost', this.onLost);
     this.layoutRoom();
@@ -241,6 +254,7 @@ export class RoomEngine {
     for (const s of this.skirts) s.geometry.dispose();
     this.skirtMat.dispose(); this.plaster.dispose();
     this.floor.geometry.dispose(); this.floorMat.dispose();
+    if (this.floorPhoto) { this.floorPhoto.map.dispose(); this.floorPhoto.normal.dispose(); this.floorPhoto.rough.dispose(); }
     this.aoWall.geometry.dispose(); this.aoFloor.geometry.dispose(); (this.aoWall.material as THREE.Material).dispose(); this.aoTex.dispose();
     this.key.shadow.map?.dispose();
     this.env.dispose(); this.pmrem.dispose();
