@@ -3,7 +3,7 @@ import { Messages } from '../../../core/i18n/i18n.service';
 export const MESSAGES: Messages = {
   ar: {
     'purchasing.sub': 'أوامر الشراء من الموردين واستلام المواد إلى المخزون',
-    'purchasing.new': 'أمر شراء جديد', 'purchasing.suggest': 'اقتراح من النواقص', 'purchasing.includeBom': 'إضافة احتياج الطلبات النشطة (BOM)',
+    'purchasing.new': 'أمر شراء جديد', 'purchasing.noStock': 'تحتاج صلاحية «عرض المخزون» لاختيار المواد. اطلبها من المالك من شاشة الأدوار.', 'purchasing.suggest': 'اقتراح من النواقص', 'purchasing.includeBom': 'إضافة احتياج الطلبات النشطة (BOM)',
     'purchasing.tab.all': 'الكل', 'purchasing.status.draft': 'مسودة', 'purchasing.status.sent': 'مُرسل', 'purchasing.status.received': 'مستلم', 'purchasing.status.cancelled': 'ملغي',
     'purchasing.kpi.open': 'أوامر مفتوحة', 'purchasing.kpi.openValue': 'قيمة الأوامر المفتوحة', 'purchasing.kpi.drafts': 'مسودات', 'purchasing.kpi.suppliers': 'الموردون',
     'purchasing.col.id': 'الرقم', 'purchasing.col.supplier': 'المورد', 'purchasing.col.date': 'التاريخ', 'purchasing.col.expected': 'التسليم المتوقع',
@@ -24,7 +24,7 @@ export const MESSAGES: Messages = {
   },
   en: {
     'purchasing.sub': 'Supplier purchase orders and receiving material into stock',
-    'purchasing.new': 'New purchase order', 'purchasing.suggest': 'Suggest from shortages', 'purchasing.includeBom': 'Include active-order needs (BOM)',
+    'purchasing.new': 'New purchase order', 'purchasing.noStock': 'Picking materials needs the “Stock: view” permission. Ask the owner to add it in Roles.', 'purchasing.suggest': 'Suggest from shortages', 'purchasing.includeBom': 'Include active-order needs (BOM)',
     'purchasing.tab.all': 'All', 'purchasing.status.draft': 'Draft', 'purchasing.status.sent': 'Sent', 'purchasing.status.received': 'Received', 'purchasing.status.cancelled': 'Cancelled',
     'purchasing.kpi.open': 'Open orders', 'purchasing.kpi.openValue': 'Open order value', 'purchasing.kpi.drafts': 'Drafts', 'purchasing.kpi.suppliers': 'Suppliers',
     'purchasing.col.id': 'No.', 'purchasing.col.supplier': 'Supplier', 'purchasing.col.date': 'Date', 'purchasing.col.expected': 'Expected',

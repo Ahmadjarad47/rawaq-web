@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, input, output, signal } from '@angular/core';
+import { permChecker } from '../../../core/auth/can';
 import { I18n } from '../../../core/i18n/i18n.service';
 import { DATA_MODE } from '../../../data/data.config';
 import { orderNo } from '../../../domain/orders/order';
@@ -34,6 +35,7 @@ export interface VoucherDraft { voucher: Voucher; issue: boolean; }
             <mat-option value="">{{ 'vouchers.noOrder' | t }}</mat-option>
             @for (o of orderOpts(); track o.id) { <mat-option [value]="o.id">{{ orderNo(o) }} — {{ o.site }}</mat-option> }
           </mat-select></mat-form-field>
+        @if (!can('stock.view')) { <app-alert kind="info" class="span2">{{ 'vouchers.noStock' | t }}</app-alert> }
         <div class="field span2"><span class="lbl">{{ 'vouchers.lines' | t }}</span>
           <div class="lines">
             @for (l of lines(); track l.key; let i = $index) {
@@ -71,6 +73,7 @@ export interface VoucherDraft { voucher: Voucher; issue: boolean; }
 export class VoucherForm implements OnInit {
   protected readonly i18n = inject(I18n);
   private readonly stock = inject(StockFacade);
+  protected readonly can = permChecker();
   private readonly orders = inject(OrdersFacade);
   private readonly vouchers = inject(VouchersFacade);
   readonly voucher = input<Voucher | null>(null);

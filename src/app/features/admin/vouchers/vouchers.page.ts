@@ -64,7 +64,7 @@ export default class Page {
 
   constructor() {
     inject(I18n).add(MESSAGES);
-    void this.facade.load(); void this.stock.load(); void this.orders.load();
+    void this.facade.load(); if (this.can('stock.view')) void this.stock.load(); void this.orders.load();
     // part 14: `?open={id}` (the command palette) shows that voucher's sheet (read from the server when it is not in the list)
     onQueryParam('open', async (id) => {
       await this.facade.load();

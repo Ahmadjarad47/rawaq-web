@@ -2,6 +2,7 @@
   <div class="body">
     @if (locked()) { <app-alert kind="info">{{ 'purchasing.editor.readonly' | t }}</app-alert> }
     @if (error()) { <app-alert kind="bad">{{ error() }}</app-alert> }
+    @if (!can('stock.view')) { <app-alert kind="info">{{ 'purchasing.noStock' | t }}</app-alert> }
     <div class="grid2">
       <mat-form-field class="span2">
         <mat-label>{{ 'purchasing.editor.supplier' | t }}</mat-label>

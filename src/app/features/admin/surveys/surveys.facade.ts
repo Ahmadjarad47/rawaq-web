@@ -1,4 +1,5 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
+import { AuthService } from '../../../core/auth/auth.service';
 import { I18n } from '../../../core/i18n/i18n.service';
 import { DATA_MODE } from '../../../data/data.config';
 import { CRM_ERR_MESSAGES } from '../../../data/http/crm.errors';
@@ -24,6 +25,7 @@ export class SurveysFacade {
   private readonly api = HTTP ? inject(SurveysApi) : null;
   private readonly ops = HTTP ? inject(OperationsApi) : null;
   private readonly i18n = inject(I18n);
+  private readonly auth = inject(AuthService);
   /** false in the demo / share builds (no backend) */
   readonly available = HTTP;
   readonly counts = signal<SurveyCounts | null>(null);
@@ -49,7 +51,8 @@ export class SurveysFacade {
   async refresh(): Promise<void> { await Promise.all([this.pager.reload(), this.refreshCounts().catch(() => undefined)]); }
   async refreshCounts(): Promise<void> { if (this.api) this.counts.set(await this.api.counts()); }
   async loadTeams(): Promise<void> {
-    if (!this.ops || this.teams().length) return;
+    // the API lists teams for delivery.view only: other roles keep the filter without teams instead of a 403 on every visit
+    if (!this.ops || this.teams().length || !this.auth.can('delivery.view')) return;
     try { this.teams.set((await this.ops.listTeams()).filter((t) => t.active !== false)); } catch { /* the team list is optional: the form still works without it */ }
   }
 

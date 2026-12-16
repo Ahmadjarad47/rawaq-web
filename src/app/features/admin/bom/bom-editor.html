@@ -94,7 +94,8 @@
             <dt>{{ 'bom.cost.diff' | t }}</dt><dd class="num">{{ diff() | kwd }}</dd>
           }
         </dl>
-        @if (profileCost() === undefined) { <app-alert kind="info">{{ 'bom.cost.noProfile' | t }}</app-alert> }
+        @if (!can('accounting.view')) { <app-alert kind="info">{{ 'bom.cost.noAccess' | t }}</app-alert> }
+        @else if (profileCost() === undefined) { <app-alert kind="info">{{ 'bom.cost.noProfile' | t }}</app-alert> }
         @else if (close()) { <app-alert kind="ok">{{ 'bom.cost.match' | t }}</app-alert> }
         @else { <app-alert kind="info">{{ 'bom.cost.mismatch' | t }}</app-alert> }
       </mat-card>
