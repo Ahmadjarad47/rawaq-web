@@ -202,14 +202,7 @@
         </div>
 
         <aside class="side card-s" [attr.aria-label]="'site.cfg.preview' | t">
-          <div class="pv-switch" role="group" [attr.aria-label]="'site.wall.view' | t">
-            <button type="button" [class.on]="previewKind() === 'wall'" [attr.aria-pressed]="previewKind() === 'wall'" (click)="setPreview('wall')">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21h18M6 21V4h12v17" /><circle cx="15" cy="12.5" r=".9" /></svg>{{ 'site.wall.view.wall' | t }}
-            </button>
-            <button type="button" [class.on]="previewKind() === '3d'" [attr.aria-pressed]="previewKind() === '3d'" (click)="setPreview('3d')">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4 7.5v9L12 21l8-4.5v-9z" /><path d="M4 7.5 12 12l8-4.5M12 12v9" /></svg>{{ 'site.wall.view.3d' | t }}
-            </button>
-          </div>
+          <app-preview-switch [kinds]="previewKinds" [value]="previewKind()" (valueChange)="setPreview($event)" />
           <div class="preview" [class.is-wall]="previewKind() === 'wall'">
             @if (previewKind() === 'wall') {
               <app-door-wall [spec]="doorSpec()" [(wall)]="wallPaint" [price]="product() ? doorPrice() : null" [colorName]="product() && colorSel() ? ('color.' + colorSel() | t) : ''" [label]="product() ? i18n.pick(product()!.name, product()!.nameEn) : ''" />

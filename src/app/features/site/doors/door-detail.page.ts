@@ -18,7 +18,9 @@ import { FDatePipe, KwdPipe } from '../../../shared/pipes/kwd.pipe';
 import { DoorViewer } from '../../../shared/three/door-viewer';
 import { DoorSpec, specFromProduct } from '../../../shared/three/door-spec';
 import { SiteIcon } from '../ui/site-icon';
-import { DoorGallery, DoorStage, doorStage } from './door-gallery';
+import { DoorWall, WALL_COLORS } from '../ui/door-wall';
+import { PreviewKind, PreviewSwitch, previewKinds, resolveView } from '../ui/preview-switch';
+import { DoorGallery, doorStage } from './door-gallery';
 
 /** a list row carries only the cover: until the detail arrives it is the one photo known (what the prerendered page shows) */
 const withCover = (m: ProductMediaSet | undefined): ProductMediaSet | undefined => (m && !m.photos.length && m.cover ? { ...m, photos: [m.cover] } : m);
@@ -27,7 +29,7 @@ const hasMedia = (m: ProductMediaSet | undefined): boolean => !!m && (!!m.cover 
 
 @Component({
   selector: 'app-door-detail-page',
-  imports: [RouterLink, TPipe, KwdPipe, FDatePipe, DoorViewer, DoorGallery, EtaPanel, SiteIcon, Reveal],
+  imports: [RouterLink, TPipe, KwdPipe, FDatePipe, DoorViewer, DoorWall, PreviewSwitch, DoorGallery, EtaPanel, SiteIcon, Reveal],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './door-detail.page.html',
   styleUrl: './door-detail.page.scss',
@@ -70,11 +72,14 @@ export default class DoorDetailPage {
   protected readonly photos = computed(() => photosForColor(this.media(), this.selected()));
   /** the uploaded GLB, tinted with the selected colour by the viewer; null = the generated door */
   protected readonly model = computed(() => this.media()?.model ?? null);
-  /** the selected colour has photos to show; without them the viewer comes straight away */
+  /** the selected colour has photos to show */
   protected readonly hasPhotos = computed(() => doorStage(this.media(), this.selected()) === 'gallery');
-  /** «عرض 3D» pressed over the photos (offered only with an uploaded model) */
-  protected readonly show3d = signal(false);
-  protected readonly stage = computed<DoorStage>(() => (this.hasPhotos() && !(this.show3d() && this.model()) ? 'gallery' : 'viewer'));
+  /** photos first when there are any, else the door on a wall; 3D (three.js) only on request */
+  protected readonly kinds = computed(() => previewKinds(this.hasPhotos()));
+  private readonly pickedView = signal<PreviewKind | null>(null);
+  protected readonly view = computed(() => resolveView(this.pickedView(), this.kinds()));
+  protected readonly wallPaint = signal(WALL_COLORS[0].id);
+  protected setView(k: PreviewKind): void { this.pickedView.set(k); }
   protected readonly request = computed(() => {
     const p = this.product();
     return p ? this.eta.requestFor(p, this.selected()) : null;
@@ -90,7 +95,7 @@ export default class DoorDetailPage {
     const browser = isPlatformBrowser(inject(PLATFORM_ID));
     // the delivery estimate depends on live stock/orders: client only (never baked into the prerendered HTML)
     if (browser) void this.eta.load();
-    effect(() => { this.id(); this.picked.set(null); this.show3d.set(false); });
+    effect(() => { this.id(); this.picked.set(null); this.pickedView.set(null); });
     // the photos per colour and the model: the product's own read, once per door, in the browser only (spec 28 section 11); a failure keeps the cover
     effect(() => {
       const p = this.product();

@@ -4,19 +4,21 @@
 
     @if (product(); as p) {
       <div class="detail">
-        <div class="show card-s night" appReveal="scale">
-          <!-- the photos of the chosen colour; without any, the viewer (the uploaded model when there is one, else the generated door) in that colour -->
-          @if (stage() === 'gallery') {
-            <app-door-gallery [photos]="photos()" [lang]="i18n.lang()" />
-          } @else if (spec(); as sp) {
-            <app-door-viewer [spec]="sp" [installButton]="false" [dimensions]="true" [height]="'min(72vh, 580px)'" [label]="i18n.pick(p.name, p.nameEn)"
-                             [modelUrl]="model()?.src ?? null" [tintMaterial]="model()?.tintMaterial ?? null" />
-          }
-          @if (hasPhotos() && model()) {
-            <button type="button" class="to3d" [class.on]="show3d()" [attr.aria-pressed]="show3d()" (click)="show3d.set(!show3d())">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4 7.5v9L12 21l8-4.5v-9z" /><path d="M4 7.5 12 12l8-4.5M12 12v9" /></svg>{{ 'site.doors.view3d' | t }}
-            </button>
-          }
+        <div class="media-col">
+          <app-preview-switch [kinds]="kinds()" [value]="view()" (valueChange)="setView($event)" />
+          <div class="show card-s night" appReveal="scale">
+            <!-- the photos of the chosen colour when there are any; else the door drawn on a wall; 3D (the uploaded model or the generated door) on request -->
+            @if (view() === 'photos') {
+              <app-door-gallery [photos]="photos()" [lang]="i18n.lang()" />
+            } @else if (spec(); as sp) {
+              @if (view() === 'wall') {
+                <app-door-wall [spec]="sp" [(wall)]="wallPaint" [price]="p.price" [colorName]="'color.' + selected() | t" [label]="i18n.pick(p.name, p.nameEn)" />
+              } @else {
+                <app-door-viewer [spec]="sp" [installButton]="false" [dimensions]="true" [height]="'min(72vh, 580px)'" [label]="i18n.pick(p.name, p.nameEn)"
+                                 [modelUrl]="model()?.src ?? null" [tintMaterial]="model()?.tintMaterial ?? null" />
+              }
+            }
+          </div>
         </div>
 
         <div class="info" appReveal="up" [revealDelay]="120">
