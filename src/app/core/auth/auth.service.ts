@@ -1,27 +1,19 @@
 import { isPlatformBrowser } from '@angular/common';
-import { Injectable, InjectionToken, Injector, PLATFORM_ID, computed, inject, signal } from '@angular/core';
+import { Injectable, Injector, PLATFORM_ID, computed, inject, signal } from '@angular/core';
 import { DATA_MODE } from '../../data/data.config';
 import { ApiError } from '../../data/http/api-client';
 import { IdentityApi, SignIn } from '../../data/http/identity.api';
+import { clearTechDb } from '../../data/tech/idb-kv';
 import { newId } from '../../domain/shared/dates';
 import { ALL_PERMS, DEMO_PASSWORD, MAX_FAILED_LOGINS, Me, PermKey, Session, User, effectivePermissions } from '../../domain/users/user';
 import { I18n } from '../i18n/i18n.service';
+import { HARD_NAVIGATE } from './hard-navigate';
 import { MESSAGES } from './auth.i18n';
 import { failedRules, identityErrorKey } from './identity-errors';
 import { TokenStore } from './token-store';
 import { AuditStore, RolesStore, SessionsStore, UsersStore } from './users.stores';
 
-/**
- * Full page load (browser only). Sign-out / revocation must drop every in-memory store (facades are root singletons and EntityStore.load is memoized),
- * otherwise the next person to sign in on this tab would see the previous user's data. Overridable in tests.
- */
-export const HARD_NAVIGATE = new InjectionToken<(url: string) => void>('HARD_NAVIGATE', {
-  providedIn: 'root',
-  factory: () => {
-    const browser = isPlatformBrowser(inject(PLATFORM_ID));
-    return (url) => { if (browser) location.assign(url); };
-  },
-});
+export { HARD_NAVIGATE } from './hard-navigate';
 
 const KEY_USER = 'rawaq:v1:auth-user';
 const KEY_SESSION = 'rawaq:v1:auth-session';
@@ -112,14 +104,20 @@ export class AuthService {
 
   private readonly hardNavigate = inject(HARD_NAVIGATE);
 
-  async logout(): Promise<void> {
-    if (HTTP) return this.logoutHttp();
+  /**
+   * Signs out. http: the server session ends first (POST /auth/logout, sent even when no access token is held: the refresh cookie is the session).
+   * If the server cannot be reached the user stays signed in and this returns false, so the caller can say so. Otherwise the token, the identity,
+   * the cached directory and this device's technician data are dropped and the page reloads at `to`.
+   */
+  async logout(to = '/admin/login'): Promise<boolean> {
+    if (HTTP) return this.logoutHttp(to);
     const u = this.currentUser();
     if (u) await this.record('logout', u.name, this.i18n.t('auth.d.logout'), u.id);
     const sid = this.sessionId();
     if (sid) await this.sessionsStore.remove(sid);
     this.sessionId.set(null); store.set(KEY_SESSION, '');
     this.setUser(null);
+    return true;
   }
 
   /** demo impersonation: act as another (active) user without a password */
@@ -160,17 +158,28 @@ export class AuthService {
       return { ok: false, reason };
     }
   }
-  private async logoutHttp(): Promise<void> {
-    try { await this.api().logout(); } catch { /* already signed out server side */ }
+  /** a sign-out is in progress: the server's own session-revoked event for it must not show "your session was ended" */
+  private leaving = false;
+  private async logoutHttp(to: string): Promise<boolean> {
+    this.leaving = true;
+    try {
+      await this.api().logout();
+    } catch (e) {
+      // 401: no live session is left behind the cookie, so signing out locally is enough. Anything else (no network, 5xx, 429): the session
+      // may still be live, and the next person on this device would be restored into it, so stay signed in.
+      if (ApiError.from(e).status !== 401) { this.leaving = false; return false; }
+    }
     this.tokens.clear();
     this.meSig.set(null);
-    // the next person to sign in must not see this one's cached directory
+    // the next person to sign in must not see this one's cached directory, jobs or queued writes
     this.usersStore.setLocal([]); this.rolesStore.setLocal([]); this.sessionsStore.setLocal([]);
-    this.hardNavigate('/admin/login');
+    await clearTechDb();
+    this.hardNavigate(to);
+    return true;
   }
   /** http: the server already ended this session (revoked): drop the token and the cached directory without a network call */
   expireSession(): void {
-    if (!HTTP) return;
+    if (!HTTP || this.leaving) return;
     this.tokens.clear();
     this.meSig.set(null);
     this.usersStore.setLocal([]); this.rolesStore.setLocal([]); this.sessionsStore.setLocal([]);

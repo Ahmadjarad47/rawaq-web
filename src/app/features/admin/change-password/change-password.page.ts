@@ -90,7 +90,7 @@ export default class ChangePasswordPage {
   }
 
   protected async signOut(): Promise<void> {
-    await this.auth.logout();
+    if (!(await this.auth.logout())) { this.toast.show(this.i18n.t('auth.logoutFailed')); return; }
     await this.router.navigateByUrl('/admin/login');
   }
 }

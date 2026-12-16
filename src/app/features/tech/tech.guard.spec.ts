@@ -12,11 +12,11 @@ const me: TechMe = {
 };
 
 function run(loggedIn: boolean, cached: TechMe | null, url = '/tech/jobs/j1') {
-  const data = { me: signal<TechMe | null>(null), cachedMe: vi.fn(async () => cached) };
+  const data = { me: signal<TechMe | null>(null), cachedMe: vi.fn(async () => cached), bindTo: vi.fn(async () => undefined) };
   TestBed.configureTestingModule({
     providers: [
       provideRouter([]),
-      { provide: AuthService, useValue: { init: async () => undefined, isLoggedIn: () => loggedIn } },
+      { provide: AuthService, useValue: { init: async () => undefined, isLoggedIn: () => loggedIn, currentUser: () => (loggedIn ? { id: 'u1' } : undefined) } },
       { provide: TechData, useValue: data },
     ],
   });
@@ -27,8 +27,10 @@ function run(loggedIn: boolean, cached: TechMe | null, url = '/tech/jobs/j1') {
 describe('techGuard (spec 17 R14)', () => {
   afterEach(() => vi.unstubAllGlobals());
 
-  it('lets a signed-in user in', async () => {
-    expect(await run(true, null).result).toBe(true);
+  it('lets a signed-in user in, after binding the phone data to them', async () => {
+    const { result, data } = run(true, null);
+    expect(await result).toBe(true);
+    expect(data.bindTo).toHaveBeenCalledWith('u1');
   });
 
   it('sends a stranger to the technician sign-in with the address of the QR to come back to', async () => {

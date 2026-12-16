@@ -5,6 +5,7 @@ import { Router } from '@angular/router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { nextRequest } from '../../data/http/testing';
 import { authInterceptor } from './auth.interceptor';
+import { HARD_NAVIGATE } from './hard-navigate';
 import { TokenStore } from './token-store';
 
 const unauthorized = { status: 401, statusText: 'Unauthorized' };
@@ -14,13 +15,18 @@ describe('authInterceptor', () => {
   let ctrl: HttpTestingController;
   let tokens: TokenStore;
   const navigate = vi.fn();
+  const hardNavigate = vi.fn();
+  const router: { navigate: typeof navigate; url?: string } = { navigate };
   beforeEach(() => {
     navigate.mockReset();
+    hardNavigate.mockReset();
+    router.url = undefined;
     TestBed.configureTestingModule({
       providers: [
         provideHttpClient(withInterceptors([authInterceptor])),
         provideHttpClientTesting(),
-        { provide: Router, useValue: { navigate } },
+        { provide: Router, useValue: router },
+        { provide: HARD_NAVIGATE, useValue: hardNavigate },
       ],
     });
     http = TestBed.inject(HttpClient);
@@ -74,7 +80,7 @@ describe('authInterceptor', () => {
     ctrl.verify(); // no second refresh was issued
   });
 
-  it('on refresh failure clears the token, goes to /admin/login and surfaces the 401', async () => {
+  it('on refresh failure clears the token, reloads at /admin/login (drops every cached store) and surfaces the 401', async () => {
     tokens.set('old');
     let status = 0;
     http.get('/api/v1/a').subscribe({ error: (e) => (status = e.status) });
@@ -82,7 +88,27 @@ describe('authInterceptor', () => {
     (await nextRequest(ctrl, (r) => r.urlWithParams === '/api/v1/auth/refresh')).flush({}, unauthorized);
     await vi.waitFor(() => expect(status).toBe(401));
     expect(tokens.token()).toBeNull();
-    expect(navigate).toHaveBeenCalledWith(['/admin/login']);
+    expect(hardNavigate).toHaveBeenCalledWith('/admin/login');
+  });
+
+  it('a technician whose refresh fails goes back to the technician sign-in', async () => {
+    router.url = '/tech/jobs/j1';
+    tokens.set('old');
+    http.get('/api/v1/a').subscribe({ error: () => undefined });
+    ctrl.expectOne('/api/v1/a').flush({}, unauthorized);
+    (await nextRequest(ctrl, (r) => r.urlWithParams === '/api/v1/auth/refresh')).flush({}, unauthorized);
+    await vi.waitFor(() => expect(hardNavigate).toHaveBeenCalledWith('/tech/login?returnUrl=%2Ftech%2Fjobs%2Fj1'));
+  });
+
+  it('a refresh that fails for lack of network keeps the session', async () => {
+    tokens.set('old');
+    let status = -1;
+    http.get('/api/v1/a').subscribe({ error: (e) => (status = e.status) });
+    ctrl.expectOne('/api/v1/a').flush({}, unauthorized);
+    (await nextRequest(ctrl, (r) => r.urlWithParams === '/api/v1/auth/refresh')).error(new ProgressEvent('error'), { status: 0 });
+    await vi.waitFor(() => expect(status).toBe(401));
+    expect(tokens.token()).toBe('old');
+    expect(hardNavigate).not.toHaveBeenCalled();
   });
 
   it('retries only once: a second 401 is not refreshed again', async () => {

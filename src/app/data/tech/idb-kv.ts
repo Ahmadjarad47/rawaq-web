@@ -37,3 +37,8 @@ export class IdbKv implements KvStore {
 /** IndexedDB in a browser that has it; a Map otherwise (server render, tests, private modes without it) */
 export const techStore = (name: TechStoreName): KvStore =>
   typeof indexedDB !== 'undefined' && typeof window !== 'undefined' ? new IdbKv(name) : new MemoryKv();
+
+/** sign-out: the phone forgets the technician cache and write queue of whoever was signed in (no-op where there is no IndexedDB) */
+export async function clearTechDb(): Promise<void> {
+  for (const s of TECH_STORES) { try { await techStore(s).clear(); } catch { /* storage blocked: nothing to clear */ } }
+}

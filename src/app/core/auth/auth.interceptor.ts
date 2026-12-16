@@ -4,6 +4,7 @@ import { Injectable, PLATFORM_ID, inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { catchError, firstValueFrom, from, switchMap, throwError } from 'rxjs';
 import { API_BASE_URL } from '../../data/http/api-client';
+import { HARD_NAVIGATE } from './hard-navigate';
 import { TokenStore } from './token-store';
 
 const CHANGE_PASSWORD_URL = '/admin/change-password';
@@ -23,6 +24,7 @@ export class TokenRefresher {
   private readonly tokens = inject(TokenStore);
   private readonly router = inject(Router);
   private readonly base = inject(API_BASE_URL);
+  private readonly hardNavigate = inject(HARD_NAVIGATE);
   private inflight: Promise<string | null> | null = null;
 
   refresh(): Promise<string | null> {
@@ -35,9 +37,14 @@ export class TokenRefresher {
       );
       this.tokens.set(r.accessToken);
       return r.accessToken;
-    } catch {
+    } catch (e) {
+      // no network: the session may still be fine, keep the token and let the call fail as offline
+      if (e instanceof HttpErrorResponse && e.status === 0) return null;
       this.tokens.clear();
-      void this.router.navigate(['/admin/login']);
+      // a full reload, not a router change: the root stores still hold the previous user's data and the next person on this tab must not see it.
+      // A technician goes back to the technician sign-in.
+      const url = this.router.url ?? '';
+      this.hardNavigate(url.startsWith('/tech') ? `/tech/login?returnUrl=${encodeURIComponent(url)}` : '/admin/login');
       return null;
     }
   }

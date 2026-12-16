@@ -119,6 +119,8 @@ export class Outbox {
         await this.carryOn(entry, result);
       } catch (err) {
         const e: ReplayError = isReplayError(err) ? err : { status: 0, message: String(err) };
+        // the entry was removed while it was in flight (sign-out cleared the queue, or the user discarded it): never write it back
+        if (!(await this.get(entry.id))) continue;
         if (isTransient(e.status)) {
           await this.put({ ...entry, tries: entry.tries + 1 });
           summary.stopped = true;
