@@ -41,6 +41,8 @@ export interface Quote {
   survey?: { id: string; no: string };
   /** http: total door count of a list row (lines are only loaded with the detail) */
   doorCount?: number;
+  /** http (spec 27 addendum): the key of the public tracking page `/track/{token}`, returned once to the visitor who sent the request */
+  trackingToken?: string;
   /** http: the order this quote became (once converted) */
   orderId?: string;
   orderNo?: string;

@@ -1,7 +1,7 @@
 <section class="page-head night glow">
   <div class="container">
     <span class="eyebrow">{{ 'tp.eyebrow' | t }}</span>
-    <h1>@if (page(); as p) { {{ 'tp.orderWord' | t }} <bdi class="order-no" dir="ltr">{{ p.orderNo }}</bdi> } @else { {{ 'tp.title' | t }} }</h1>
+    <h1>@if (page(); as p) { {{ (p.phase === 'quote' ? 'tp.refWord' : 'tp.orderWord') | t }} <bdi class="order-no" dir="ltr">{{ p.orderNo }}</bdi> } @else { {{ 'tp.title' | t }} }</h1>
     @if (page(); as p) { <p class="hello">{{ 'tp.hello' | t: { name: p.firstName } }} · {{ company() }}</p> }
   </div>
 </section>
@@ -32,7 +32,17 @@
             @if (p.state === 'cancelled') {
               <article class="card-s hero off" role="status">
                 <span class="badge"><app-sicon name="close" /></span>
-                <div><h2>{{ 'tp.cancelled' | t }}</h2><p class="muted">{{ 'tp.cancelledText' | t }}</p></div>
+                <div><h2>{{ (p.phase === 'quote' ? 'tp.quoteClosed' : 'tp.cancelled') | t }}</h2><p class="muted">{{ 'tp.cancelledText' | t }}</p></div>
+              </article>
+            } @else if (p.phase === 'quote') {
+              <!-- a request still with sales: what happens next, and the day the estimate promised -->
+              <article class="card-s hero eta" role="status">
+                <span class="badge"><app-sicon name="check" /></span>
+                <div>
+                  <h2>{{ 'tp.quoteTitle' | t }}</h2>
+                  <p class="muted">{{ 'tp.quoteText' | t }}</p>
+                  <p class="small"><small>{{ 'tp.quoteEta' | t }}</small> · <b>{{ p.promisedOn | fdate }}</b></p>
+                </div>
               </article>
             } @else if (p.stage >= 4) {
               <article class="card-s hero on" role="status">

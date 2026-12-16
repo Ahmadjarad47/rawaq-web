@@ -21,8 +21,16 @@
           <dt>{{ 'site.cfg.total' | t }}</dt><dd><b>{{ q.total | kwd }}</b></dd>
         </dl>
         <p class="muted"><small>{{ 'eta.basis' | t }}</small></p>
+        @if (q.trackingToken) {
+          <p class="muted fx-rise track-note" style="--i: 4">{{ (q.email ? 'site.cfg.done.trackNoteMail' : 'site.cfg.done.trackNote') | t: { email: q.email ?? '' } }}</p>
+        }
         <div class="row fx-fade done-acts">
-          <button class="btn brass" type="button" (click)="reset()">{{ 'site.cfg.done.another' | t }}</button>
+          @if (q.trackingToken) {
+            <a class="btn brass" [routerLink]="['/track', q.trackingToken]">{{ 'site.cfg.done.track' | t }}</a>
+            <button class="btn" type="button" (click)="reset()">{{ 'site.cfg.done.another' | t }}</button>
+          } @else {
+            <button class="btn brass" type="button" (click)="reset()">{{ 'site.cfg.done.another' | t }}</button>
+          }
           <a class="btn" routerLink="/">{{ 'site.cfg.done.home' | t }}</a>
         </div>
       </div>

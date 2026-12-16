@@ -20,8 +20,13 @@ export interface TrackingLine {
 }
 export interface TrackingDoor { token: string; code: string; nameAr: string; nameEn: string }
 
-/** `GET /public/track/{token}`: nothing private (no full name, no phone, no site, no prices) */
+/** what the page follows: a quote request still with sales (spec 27 addendum), or the order */
+export type TrackingPhase = 'quote' | 'order';
+
+/** `GET /public/track/{token}`: nothing private (no full name, no phone, no site, no prices). A `quote` page carries the quote number, stage -1 and the steps `received`, `review`, then the six stages */
 export interface PublicTracking {
+  /** absent from an older API: an order */
+  phase?: TrackingPhase;
   orderNo: string;
   firstName: string;
   state: TrackingState;
@@ -62,10 +67,16 @@ export const normalizeOrderNo = (typed: string | null | undefined): string | nul
   return /^ORD-\d{4}-\d{5,}$/.test(no) ? no : null;
 };
 
-/** R10: what is wrong with a lookup form (`orderNo`, `phone` — the same rule names the API answers in `failedRules`) */
+/** spec 27 addendum: a quote number as typed (`Q-0002`, `q 0002`, `Q0002`), cleaned like the server does to `Q-NNNN`; null when it is not one */
+export const normalizeQuoteNo = (typed: string | null | undefined): string | null => {
+  const m = /^Q-?(\d{4,})$/.exec((typed ?? '').replace(/\s+/g, '').toUpperCase());
+  return m ? 'Q-' + m[1] : null;
+};
+
+/** R10: what is wrong with a lookup form (`orderNo`, `phone` — the same rule names the API answers in `failedRules`); the number may be an order's or a quote's */
 export const lookupProblems = (orderNo: string, phone: string): ('orderNo' | 'phone')[] => {
   const out: ('orderNo' | 'phone')[] = [];
-  if (!normalizeOrderNo(orderNo)) out.push('orderNo');
+  if (!normalizeQuoteNo(orderNo) && !normalizeOrderNo(orderNo)) out.push('orderNo');
   if ((phone.match(/\d/g) ?? []).length < 8) out.push('phone');
   return out;
 };

@@ -22,6 +22,8 @@ export interface QuoteDto extends Omit<QuoteListDto, 'doorCount'> {
 }
 export interface PublicQuoteDto {
   id: string; no: string; status: QuoteStatus; source: 'configurator' | 'contact'; total: number; eta?: string | null; createdAt: string; lines: QuoteLineDto[];
+  /** spec 27 addendum: the tracking page key of the new request */
+  trackingToken?: string | null;
 }
 /** part 22 adds the follow-up counters (open quotes): follow-up due, ending within the settings window, past their validity */
 export interface QuoteCountsDto { all: number; new: number; contacted: number; converted: number; lost: number; openValue: number; followUpDue?: number; expiring?: number; expired?: number }
@@ -87,6 +89,7 @@ export function quoteFromPublicDto(d: PublicQuoteDto, q: NewQuoteInput): Quote {
   if (q.city) out.city = q.city.trim();
   if (q.notes) out.notes = q.notes.trim();
   if (d.eta) out.eta = d.eta;
+  if (d.trackingToken) out.trackingToken = d.trackingToken;
   return out;
 }
 
