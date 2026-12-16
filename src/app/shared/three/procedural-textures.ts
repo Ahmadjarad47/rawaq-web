@@ -105,7 +105,19 @@ export class DoorAssets {
     return s;
   }
 
+  /**
+   * Swaps the generated wood grain for a photographed one (a light greyscale grain map the door colour multiplies). The texture
+   * objects stay the same, so the materials already using them pick it up on the next frame.
+   */
+  useWoodImage(img: TexImageSource | HTMLImageElement): void {
+    if (this.disposed) return;
+    const s = this.get('wood');
+    for (const t of [s.map, s.bump] as THREE.Texture[]) { t.image = img; t.needsUpdate = true; }
+  }
+
+  private disposed = false;
   dispose(): void {
+    this.disposed = true;
     for (const s of this.sets.values()) { s.map.dispose(); s.bump.dispose(); s.rough.dispose(); }
     this.sets.clear();
   }

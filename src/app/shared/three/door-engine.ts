@@ -8,6 +8,7 @@ import { DoorSpec, normalizeSpec, roughOpening } from './door-spec';
 import { applyTint, disposeModel, fitToDoor, loadGlb, materialsOf } from './glb-model';
 import { InstallScene } from './install-scene';
 import { InstallSim, poseToVectors, stepIndexAt } from './install-sim';
+import { applyWoodPhoto } from './photo-textures';
 import { DoorAssets } from './procedural-textures';
 import { Quality, Stage, detectQuality } from './scene-kit';
 import { EASE, Tween } from './timeline';
@@ -123,6 +124,7 @@ export class DoorEngine {
     this.assets = new DoorAssets(Math.min(8, this.stage.renderer.capabilities.getMaxAnisotropy()));
     this.rig = new DoorRig(this.spec, { assets: this.assets, quality: this.quality, reducedMotion: this.reduced });
     this.stage.scene.add(this.rig.group);
+    applyWoodPhoto(this.assets, () => this.request());
     this.install = new InstallScene(this.stage, this.rig, this.sim);
     this.install.setUnit(opts.unit);
     this.labels = opts.labels ?? { unit: opts.unit, opening: '', swing: '', person: '175' };
