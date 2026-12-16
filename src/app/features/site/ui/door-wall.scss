@@ -79,7 +79,7 @@
   backdrop-filter: blur(8px); border-radius: 12px; box-shadow: 0 6px 18px rgba(0, 0, 0, .14);
 }
 .dw-badge.price { inset-inline-end: .7rem; display: grid; gap: .1rem; padding: .4rem .75rem; text-align: center; }
-.dw-badge.price small { font-size: .68rem; color: #6d675e; font-weight: 600; }
+.dw-badge.price small { font-size: .72rem; color: #6d675e; font-weight: 600; }
 .dw-badge.price b { font: 700 1.02rem/1.15 var(--fd, inherit); color: #7a5a22; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .dw-badge.color { inset-inline-start: .7rem; display: flex; align-items: center; gap: .4rem; padding: .35rem .65rem; font-size: .8rem; font-weight: 600; }
 .dw-badge.color i { inline-size: 14px; block-size: 14px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .2); }

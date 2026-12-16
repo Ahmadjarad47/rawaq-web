@@ -49,7 +49,7 @@
   .chip:hover { color: var(--ink); }
   .chip.on { background: none; color: var(--ink); border-color: var(--brass); }
 
-  .price { font: 600 1.15rem var(--fd); font-variant-numeric: tabular-nums; }
+  .price { font: 600 1.15rem var(--fd); font-variant-numeric: lining-nums tabular-nums; }
   .dots { display: inline-flex; gap: .25rem; }
   .dot { inline-size: 16px; block-size: 16px; border-radius: 50%; border: 1px solid var(--line); display: inline-block; flex: none; }
   .back-link { display: inline-flex; gap: .4rem; align-items: center; color: var(--mut); text-decoration: none; margin-block-end: 1rem; }

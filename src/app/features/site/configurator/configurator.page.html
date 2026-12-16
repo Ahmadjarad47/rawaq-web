@@ -50,7 +50,7 @@
 
       <div class="layout" [class.wide]="viewMode() === 'install'">
         <div class="main card-s">
-          <p class="muted stepno">{{ 'site.cfg.step' | t: { n: step(), total: steps.length } }}</p>
+          <p class="muted stepno">{{ 'site.cfg.step' | t: { n: step(), total: steps.length } }} · <b>{{ stepLabel(steps[step() - 1]) | t }}</b></p>
 
           @for (st of [step()]; track st) {
           <div class="pane" [class.back]="navDir() === 'back'">
