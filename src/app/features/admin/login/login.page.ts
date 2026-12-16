@@ -1,5 +1,5 @@
 import { Logo } from '../../../shared/ui/logo';
-import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, computed, effect, inject, signal, viewChild } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { CHANGE_PASSWORD_URL } from '../../../core/auth/auth.guard';
 import { AuthService } from '../../../core/auth/auth.service';
@@ -27,14 +27,16 @@ import { MATERIAL_UI } from '../../../shared/ui/material';
         <form (submit)="$event.preventDefault(); submit()" novalidate>
           <mat-form-field>
             <mat-label>{{ 'auth.email' | t }}</mat-label>
-            <input matInput type="email" dir="ltr" autocomplete="username" [value]="email()" (input)="email.set($any($event.target).value)" />
+            <input #emailIn matInput type="email" dir="ltr" autocomplete="username" [value]="email()" (input)="email.set($any($event.target).value)"
+                   [attr.aria-invalid]="errField() === 'email' || errField() === 'both' ? 'true' : null" [attr.aria-describedby]="errField() ? 'login-err' : null" />
           </mat-form-field>
           <mat-form-field>
             <mat-label>{{ 'auth.password' | t }}</mat-label>
-            <input matInput [type]="show() ? 'text' : 'password'" dir="ltr" autocomplete="current-password" [value]="password()" (input)="password.set($any($event.target).value)" />
-            <button matSuffix matButton="text" type="button" (click)="show.set(!show())">{{ (show() ? 'auth.hidePwd' : 'auth.showPwd') | t }}</button>
+            <input #pwdIn matInput [type]="show() ? 'text' : 'password'" dir="ltr" autocomplete="current-password" [value]="password()" (input)="password.set($any($event.target).value)"
+                   [attr.aria-invalid]="errField() === 'password' || errField() === 'both' ? 'true' : null" [attr.aria-describedby]="errField() ? 'login-err' : null" />
+            <button matSuffix matIconButton type="button" (click)="show.set(!show())" [attr.aria-pressed]="show()" [attr.aria-label]="'auth.showPwd' | t" [matTooltip]="(show() ? 'auth.hidePwd' : 'auth.showPwd') | t"><mat-icon [svgIcon]="show() ? 'eye-off' : 'eye'" /></button>
           </mat-form-field>
-          @if (error()) { <app-alert kind="bad">{{ error() }}</app-alert> }
+          @if (error()) { <app-alert id="login-err" kind="bad">{{ error() }}</app-alert> }
           <button matButton="filled" class="submit" type="submit" [disabled]="busy()">{{ 'auth.submit' | t }}</button>
         </form>
         @if (!http) {
@@ -75,6 +77,10 @@ export default class LoginPage {
   protected readonly show = signal(false);
   protected readonly busy = signal(false);
   protected readonly errKey = signal('');
+  /** which field the error is about: drives aria-invalid / aria-describedby and the focus after a failed submit */
+  protected readonly errField = signal<'' | 'email' | 'password' | 'both'>('');
+  private readonly emailIn = viewChild<ElementRef<HTMLInputElement>>('emailIn');
+  private readonly pwdIn = viewChild<ElementRef<HTMLInputElement>>('pwdIn');
   protected readonly error = computed(() => (this.errKey() ? this.i18n.t(this.errKey()) : ''));
   protected readonly demoUsers = computed(() => this.users.items().filter((u) => u.status === 'active' || u.status === 'invited').slice(0, 8));
   protected readonly initials = initialsOf;
@@ -86,16 +92,23 @@ export default class LoginPage {
     effect(() => { if (this.auth.isLoggedIn()) void this.router.navigateByUrl(this.auth.mustChangePassword() ? CHANGE_PASSWORD_URL : this.home()); });
   }
   protected roleName(id: string): string { const r = this.roles.byId(id); return r ? this.i18n.pick(r.name, r.nameEn) : ''; }
-  protected pick(email: string): void { this.email.set(email); this.password.set(DEMO_PASSWORD); this.errKey.set(''); }
+  protected pick(email: string): void { this.email.set(email); this.password.set(DEMO_PASSWORD); this.errKey.set(''); this.errField.set(''); }
   private home(): string { return '/admin/' + (PERM_MODULES.find((m) => this.auth.can(`${m}.view`)) ?? 'dashboard'); }
 
   protected async submit(): Promise<void> {
-    if (!this.email().trim() || !this.password()) { this.errKey.set('auth.err.required'); return; }
+    const noEmail = !this.email().trim(), noPwd = !this.password();
+    if (noEmail || noPwd) {
+      this.errKey.set('auth.err.required');
+      this.errField.set(noEmail && noPwd ? 'both' : noEmail ? 'email' : 'password');
+      (noEmail ? this.emailIn() : this.pwdIn())?.nativeElement.focus();
+      return;
+    }
     this.busy.set(true);
     const r = await this.auth.login(this.email(), this.password());
     this.busy.set(false);
-    if (!r.ok) { this.errKey.set('auth.err.' + r.reason); return; }
+    if (!r.ok) { this.errKey.set('auth.err.' + r.reason); this.errField.set('both'); this.pwdIn()?.nativeElement.select(); return; }
     this.errKey.set('');
+    this.errField.set('');
     this.toast.show(this.i18n.t('auth.welcome', { name: this.i18n.pick(r.user.name, r.user.nameEn) }));
     if (r.user.mustChangePassword && !this.http) this.toast.show(this.i18n.t('auth.mustChange'), 4000);
   }

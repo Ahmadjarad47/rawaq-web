@@ -54,6 +54,15 @@ html {
   }
 }
 
+// Arabic is cursive: the M3 type scale's letter-spacing (up to .03em on labels) breaks the joins, so Arabic gets none
+html[lang='ar'] {
+  @each $role in display, headline, title, body, label {
+    @each $size in large, medium, small {
+      --mat-sys-#{$role}-#{$size}-tracking: normal;
+    }
+  }
+}
+
 // Rawaq look on top of the M3 defaults: 12px radius cards, brass focus ring, Tajawal everywhere.
 body {
   font-family: var(--fb);

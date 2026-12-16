@@ -54,7 +54,7 @@
 .cap { position: absolute; inset-inline: .7rem; inset-block-start: .7rem; display: grid; gap: .1rem; max-inline-size: 30rem; padding: .6rem .85rem; border-radius: 12px; background: color-mix(in srgb, var(--card) 86%, transparent); backdrop-filter: blur(10px); border: 1px solid var(--line); box-shadow: var(--sh); animation: cap-in .35s var(--ease-out, ease) both; }
 .cap b { font-size: 1rem; color: var(--ink); }
 .cap span { font-size: .85rem; color: var(--ink2); line-height: 1.5; }
-.cap .cap-n { font-size: .72rem; color: var(--brass-ink); font-weight: 700; letter-spacing: .02em; }
+.cap .cap-n { font-size: .75rem; color: var(--brass-ink); font-weight: 700; }
 @keyframes cap-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
 
 .deck { position: absolute; inset-inline: .7rem; inset-block-end: .7rem; display: grid; gap: .5rem; padding: .6rem .7rem; border-radius: 14px; background: color-mix(in srgb, var(--card) 88%, transparent); backdrop-filter: blur(12px); border: 1px solid var(--line); box-shadow: var(--sh); }

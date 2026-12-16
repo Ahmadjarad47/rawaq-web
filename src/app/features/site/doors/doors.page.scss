@@ -59,7 +59,7 @@
 .model .art { position: absolute; inset-block-end: 0; left: 50%; transform: translateX(-50%); block-size: 84%; aspect-ratio: 9 / 21; }
 .tag {
   position: absolute; inset-block-start: .7rem; inset-inline-start: .7rem; z-index: 1;
-  font-size: .7rem; font-weight: 700; letter-spacing: .04em; color: var(--gold);
+  font-size: .75rem; font-weight: 700; color: var(--gold);
   background: rgba(0, 0, 0, .45); border: 1px solid rgba(242, 237, 228, .35); border-radius: 999px; padding: .15rem .6rem;
 }
 .body { display: grid; gap: .3rem; padding: .9rem 1rem 1rem; }

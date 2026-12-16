@@ -30,7 +30,7 @@ import { MATERIAL_UI } from '../../../shared/ui/material';
           <mat-form-field>
             <mat-label>{{ 'auth.cp.new' | t }}</mat-label>
             <input matInput [type]="show() ? 'text' : 'password'" dir="ltr" autocomplete="new-password" [value]="next()" (input)="next.set(val($event))" />
-            <button matSuffix matButton="text" type="button" (click)="show.set(!show())">{{ (show() ? 'auth.hidePwd' : 'auth.showPwd') | t }}</button>
+            <button matSuffix matIconButton type="button" (click)="show.set(!show())" [attr.aria-pressed]="show()" [attr.aria-label]="'auth.showPwd' | t" [matTooltip]="(show() ? 'auth.hidePwd' : 'auth.showPwd') | t"><mat-icon [svgIcon]="show() ? 'eye-off' : 'eye'" /></button>
           </mat-form-field>
           <mat-form-field>
             <mat-label>{{ 'auth.cp.confirm' | t }}</mat-label>
