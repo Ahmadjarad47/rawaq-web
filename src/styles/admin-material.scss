@@ -119,7 +119,7 @@ html[data-theme='dark'] .rq-toast { --mat-snack-bar-container-color: var(--brass
 .rq-umenu .uname small { color: var(--mut); font-size: .74rem; }
 
 // ---- notifications panel (the bell): wider than Material's 280px menu cap, no inner padding (the header and rows own it)
-.mat-mdc-menu-panel.rq-notif { max-inline-size: none; inline-size: min(384px, calc(100vw - 16px)); border-radius: 14px; overflow: hidden; }
+.mat-mdc-menu-panel.rq-notif { max-inline-size: none; inline-size: min(384px, calc(100vw - 32px)); border-radius: 14px; overflow: hidden; }
 .mat-mdc-menu-panel.rq-notif .mat-mdc-menu-content { padding: 0; }
 
 // ---- pills (mat-chip tinted by kind)
