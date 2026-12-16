@@ -31,7 +31,7 @@
       <button matButton="text" type="button" (click)="theme.toggle()">
         <mat-icon [svgIcon]="theme.mode() === 'light' ? 'moon' : 'sun'" />{{ (theme.mode() === 'light' ? 'theme.dark' : 'theme.light') | t }}
       </button>
-      <button matButton="text" type="button" class="reset" (click)="reset()">{{ 'common.reset' | t }}</button>
+      @if (demo) { <button matButton="text" type="button" class="reset" (click)="reset()">{{ 'common.reset' | t }}</button> }
     </div>
   </mat-sidenav>
 
@@ -45,7 +45,7 @@
       <button type="button" class="sbtn" (click)="openSearch()" [attr.aria-label]="'search.title' | t" aria-keyshortcuts="Control+K Meta+K" aria-haspopup="dialog">
         <mat-icon svgIcon="search" /><span class="sl">{{ 'search.open' | t }}…</span><kbd class="kb">{{ isMac ? '⌘K' : 'Ctrl K' }}</kbd>
       </button>
-      <mat-chip-set class="demo" aria-label="demo"><mat-chip disableRipple>{{ 'common.demo' | t }}</mat-chip></mat-chip-set>
+      @if (demo) { <mat-chip-set class="demo" aria-label="demo"><mat-chip disableRipple>{{ 'common.demo' | t }}</mat-chip></mat-chip-set> }
       <app-notification-bell />
       @if (auth.currentUser(); as me) {
         <button type="button" class="ubtn" [matMenuTriggerFor]="umenu" [attr.aria-label]="'menu.account' | t">

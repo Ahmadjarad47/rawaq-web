@@ -62,6 +62,8 @@ export class AdminShell {
   protected readonly today = computed(() =>
     new Intl.DateTimeFormat(this.i18n.locale() + '-u-nu-latn', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(new Date()));
   protected readonly roleName = computed(() => { const r = this.auth.currentRole(); return r ? this.i18n.pick(r.name, r.nameEn) : ''; });
+  /** the mock-data demo build only: the real API never shows the «نسخة تجريبية» chip nor the reset-data button */
+  protected readonly demo = DATA_MODE !== 'http';
   /** other active users the demo can impersonate (never against the real API: no impersonation there) */
   protected readonly switchable = computed(() => DATA_MODE === 'http' ? [] : this.usersStore.items().filter((u) => u.status === 'active' && u.id !== this.auth.currentUser()?.id));
   /** part 14: the command palette (one at a time), opened by the top-bar button or Ctrl+K / ⌘K */
