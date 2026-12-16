@@ -24,6 +24,7 @@ import { EtaPanel } from '../../ai/eta-panel';
 import { EtaService } from '../../ai/eta.service';
 import { QuotesFacade } from '../quotes.facade';
 import { DoorArt } from '../ui/door-art';
+import { DoorWall, WALL_COLORS } from '../ui/door-wall';
 
 const KEY = 'rawaq:cfg:v1';
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -36,7 +37,7 @@ interface Draft {
 
 @Component({
   selector: 'app-configurator-page',
-  imports: [RouterLink, TPipe, KwdPipe, FDatePipe, DoorArt, DoorViewer, EtaPanel, CountUp, Reveal],
+  imports: [RouterLink, TPipe, KwdPipe, FDatePipe, DoorArt, DoorWall, DoorViewer, EtaPanel, CountUp, Reveal],
   // the wizard restores a sessionStorage draft before first render (a different step than the prerendered one): re-render instead of hydrating
   host: { ngSkipHydration: 'true' },
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -129,6 +130,12 @@ export default class ConfiguratorPage {
   });
   /** 'orbit' = free 3D view, 'install' = installation simulation (summary step only) */
   protected readonly viewMode = signal<'orbit' | 'install'>('orbit');
+  /** 'wall' = the door drawn installed on a wall (default, no WebGL); '3d' = the three.js viewer, only on request */
+  protected readonly previewKind = signal<'wall' | '3d'>('wall');
+  /** wall paint behind the door in the wall view (kept while the customer looks at 3D) */
+  protected readonly wallPaint = signal(WALL_COLORS[0].id);
+  /** one door with its accessories: the instant price on the wall view */
+  protected readonly doorPrice = computed(() => this.unitPrice() + this.accPerDoor());
 
   protected readonly etaRequest = computed(() => {
     const p = this.product();
@@ -329,6 +336,8 @@ export default class ConfiguratorPage {
   /** "5 working days" for the count-up (re-read on language change) */
   protected readonly daysText = (n: number): string => (n === 1 ? this.i18n.t('eta.workDay1') : this.i18n.t('eta.workDays', { n }));
   protected accName(a: { ar: string; en: string }): string { return this.i18n.pick(a.ar, a.en); }
-  protected showInstall(): void { this.viewMode.set('install'); }
+  /** the installation simulation lives in the 3D viewer */
+  protected showInstall(): void { this.previewKind.set('3d'); this.viewMode.set('install'); }
+  protected setPreview(k: 'wall' | '3d'): void { this.previewKind.set(k); if (k === 'wall') this.viewMode.set('orbit'); }
   protected stepLabel(s: string): string { return 'site.cfg.step.' + s; }
 }

@@ -202,8 +202,20 @@
         </div>
 
         <aside class="side card-s" [attr.aria-label]="'site.cfg.preview' | t">
-          <div class="preview">
-            <app-door-viewer [spec]="doorSpec()" [(mode)]="viewMode" [height]="viewMode() === 'install' ? 'clamp(520px, 78vh, 760px)' : 'clamp(380px, 58vh, 560px)'" [installButton]="false" [dimensions]="true" [label]="product() ? i18n.pick(product()!.name, product()!.nameEn) : ''" />
+          <div class="pv-switch" role="group" [attr.aria-label]="'site.wall.view' | t">
+            <button type="button" [class.on]="previewKind() === 'wall'" [attr.aria-pressed]="previewKind() === 'wall'" (click)="setPreview('wall')">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21h18M6 21V4h12v17" /><circle cx="15" cy="12.5" r=".9" /></svg>{{ 'site.wall.view.wall' | t }}
+            </button>
+            <button type="button" [class.on]="previewKind() === '3d'" [attr.aria-pressed]="previewKind() === '3d'" (click)="setPreview('3d')">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4 7.5v9L12 21l8-4.5v-9z" /><path d="M4 7.5 12 12l8-4.5M12 12v9" /></svg>{{ 'site.wall.view.3d' | t }}
+            </button>
+          </div>
+          <div class="preview" [class.is-wall]="previewKind() === 'wall'">
+            @if (previewKind() === 'wall') {
+              <app-door-wall [spec]="doorSpec()" [(wall)]="wallPaint" [price]="product() ? doorPrice() : null" [colorName]="product() && colorSel() ? ('color.' + colorSel() | t) : ''" [label]="product() ? i18n.pick(product()!.name, product()!.nameEn) : ''" />
+            } @else {
+              <app-door-viewer [spec]="doorSpec()" [(mode)]="viewMode" [height]="viewMode() === 'install' ? 'clamp(520px, 78vh, 760px)' : 'clamp(380px, 58vh, 560px)'" [installButton]="false" [dimensions]="true" [label]="product() ? i18n.pick(product()!.name, product()!.nameEn) : ''" />
+            }
           </div>
           @if (product() && viewMode() === 'orbit') {
             <dl class="specs" aria-live="polite">
@@ -211,7 +223,7 @@
                 <div [class.hot]="s.hot"><dt>{{ s.key | t }}</dt><dd>@for (k of [s.v]; track k) { <b class="fx-pop">{{ k }}</b> }@if (s.unit) { <small>{{ 'three.unit.cm' | t }}</small> }</dd></div>
               }
             </dl>
-            <p class="spec-note muted">{{ 'site.cfg.spec.note' | t }}</p>
+            @if (previewKind() === '3d') { <p class="spec-note muted">{{ 'site.cfg.spec.note' | t }}</p> }
           }
           @if (step() === 6 && product() && viewMode() === 'orbit') {
             <button class="btn brass lg install-cta" type="button" (click)="showInstall()">▶ {{ 'three.install' | t }}</button>

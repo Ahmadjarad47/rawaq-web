@@ -1,7 +1,7 @@
 :host { display: flex; flex-direction: column; inline-size: 100%; block-size: 100%; min-block-size: 0; }
 
 /* the room: a size container, so every length below scales with the space it gets (1 cm = --s) */
-.scene {
+.dw-scene {
   position: relative; flex: 1 1 auto; min-block-size: 0; overflow: hidden; border-radius: 12px;
   container-type: size; isolation: isolate;
   background-color: var(--wall);
@@ -12,18 +12,18 @@
   transition: background-color var(--d-base, .25s) var(--ease-out, ease);
   --ln: rgba(28, 26, 23, .72);
 }
-.scene.dark-wall { --ln: rgba(255, 255, 255, .82); }
+.dw-scene.dark-wall { --ln: rgba(255, 255, 255, .82); }
 
-.stage {
+.dw-stage {
   position: absolute; inset: 0;
   --s: min(calc(100cqw / var(--sw)), calc(100cqh / var(--sh)));
   /* spare height (a tall, narrow box) goes partly to the floor so the door does not float high */
   --floor-h: calc(var(--fl) * var(--s) + (100cqh - var(--sh) * var(--s)) * .35);
   --ease: cubic-bezier(.22, 1, .36, 1);
 }
-.light { position: absolute; inset: 0; background: linear-gradient(100deg, rgba(255, 255, 255, .16), transparent 38%, transparent 70%, rgba(0, 0, 0, .05)); pointer-events: none; }
+.dw-light { position: absolute; inset: 0; background: linear-gradient(100deg, rgba(255, 255, 255, .16), transparent 38%, transparent 70%, rgba(0, 0, 0, .05)); pointer-events: none; }
 
-.floor {
+.dw-floor {
   position: absolute; inset-inline: 0; inset-block-end: 0; block-size: var(--floor-h);
   background:
     linear-gradient(to bottom, rgba(0, 0, 0, .22), transparent 14%),
@@ -31,72 +31,72 @@
     repeating-linear-gradient(90deg, rgba(0, 0, 0, .07) 0 1px, transparent 1px calc(var(--s) * 19)),
     linear-gradient(to bottom, #b69a77, #8c6f50);
 }
-.skirt {
+.dw-skirt {
   position: absolute; inset-inline: 0; inset-block-end: var(--floor-h); block-size: calc(9 * var(--s));
   background: linear-gradient(to bottom, #fbfaf7, #e4ded3); box-shadow: 0 -1px 0 rgba(0, 0, 0, .07), 0 3px 4px -1px rgba(0, 0, 0, .14);
 }
 
-.door {
+.dw-door {
   position: absolute; left: 50%; inset-block-end: var(--floor-h); transform: translateX(-50%);
   inline-size: calc(var(--ow) * var(--s)); block-size: calc(var(--oh) * var(--s));
   transition: inline-size .36s var(--ease), block-size .36s var(--ease);
 }
-.door app-door-art { position: relative; }
+.dw-door app-door-art { position: relative; }
 /* ambient occlusion: the casing sits in the wall, not on top of the picture */
-.ao { position: absolute; inset: 0; z-index: -1; border-radius: 2px; box-shadow: 0 0 calc(7 * var(--s)) calc(1 * var(--s)) rgba(0, 0, 0, .2); }
-.contact {
+.dw-ao { position: absolute; inset: 0; z-index: -1; border-radius: 2px; box-shadow: 0 0 calc(7 * var(--s)) calc(1 * var(--s)) rgba(0, 0, 0, .2); }
+.dw-contact {
   position: absolute; left: 50%; inset-block-end: calc(var(--floor-h) - 4 * var(--s)); transform: translateX(-50%);
   inline-size: calc(var(--ow) * var(--s) * 1.2); block-size: calc(9 * var(--s));
   background: radial-gradient(closest-side, rgba(0, 0, 0, .32), transparent); transition: inline-size .36s var(--ease);
 }
 
 /* size lines: width above the door, height beside it (the side without the handle) */
-.dim { position: absolute; color: var(--ln); pointer-events: none; transition: all .36s var(--ease); }
-.dim b {
+.dw-dim { position: absolute; color: var(--ln); pointer-events: none; transition: all .36s var(--ease); }
+.dw-dim b {
   position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); white-space: nowrap;
   font: 700 clamp(.66rem, 2.6cqw, .8rem)/1 var(--fb, sans-serif); font-variant-numeric: tabular-nums;
   color: #1f1d1a; background: rgba(255, 255, 255, .95); padding: .28rem .5rem; border-radius: 6px; box-shadow: 0 3px 10px rgba(0, 0, 0, .16);
 }
-.dim.w {
+.dw-dim.w {
   left: 50%; transform: translateX(-50%); block-size: 0;
   inset-block-end: calc(var(--floor-h) + (var(--oh) + 10) * var(--s)); inline-size: calc(var(--lw) * var(--s));
   border-block-start: 1.5px solid currentColor;
 }
-.dim.w::before, .dim.w::after { content: ''; position: absolute; top: -5px; block-size: 9px; border-left: 1.5px solid currentColor; }
-.dim.w::before { left: 0; }
-.dim.w::after { right: 0; }
-.dim.h {
+.dw-dim.w::before, .dw-dim.w::after { content: ''; position: absolute; top: -5px; block-size: 9px; border-left: 1.5px solid currentColor; }
+.dw-dim.w::before { left: 0; }
+.dw-dim.w::after { right: 0; }
+.dw-dim.h {
   inline-size: 0; inset-block-end: var(--floor-h); block-size: calc(var(--lh) * var(--s));
   left: calc(50% - var(--ow) * var(--s) / 2 - 13 * var(--s)); border-left: 1.5px solid currentColor;
 }
-.dim.h::before, .dim.h::after { content: ''; position: absolute; left: -5px; inline-size: 9px; border-top: 1.5px solid currentColor; }
-.dim.h::before { top: 0; }
-.dim.h::after { bottom: 0; }
+.dw-dim.h::before, .dw-dim.h::after { content: ''; position: absolute; left: -5px; inline-size: 9px; border-top: 1.5px solid currentColor; }
+.dw-dim.h::before { top: 0; }
+.dw-dim.h::after { bottom: 0; }
 
 /* badges on the picture (fixed light chips: they sit on a real wall in both themes) */
-.badge {
+.dw-badge {
   position: absolute; inset-block-start: .7rem; z-index: 2; color: #1f1d1a; background: rgba(255, 255, 255, .93);
   backdrop-filter: blur(8px); border-radius: 12px; box-shadow: 0 6px 18px rgba(0, 0, 0, .14);
 }
-.badge.price { inset-inline-end: .7rem; display: grid; gap: .1rem; padding: .4rem .75rem; text-align: center; }
-.badge.price small { font-size: .68rem; color: #6d675e; font-weight: 600; }
-.badge.price b { font: 700 1.02rem/1.15 var(--fd, inherit); color: #7a5a22; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.badge.color { inset-inline-start: .7rem; display: flex; align-items: center; gap: .4rem; padding: .35rem .65rem; font-size: .8rem; font-weight: 600; }
-.badge.color i { inline-size: 14px; block-size: 14px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .2); }
+.dw-badge.price { inset-inline-end: .7rem; display: grid; gap: .1rem; padding: .4rem .75rem; text-align: center; }
+.dw-badge.price small { font-size: .68rem; color: #6d675e; font-weight: 600; }
+.dw-badge.price b { font: 700 1.02rem/1.15 var(--fd, inherit); color: #7a5a22; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.dw-badge.color { inset-inline-start: .7rem; display: flex; align-items: center; gap: .4rem; padding: .35rem .65rem; font-size: .8rem; font-weight: 600; }
+.dw-badge.color i { inline-size: 14px; block-size: 14px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .2); }
 
 /* wall paints */
-.walls { display: flex; align-items: center; gap: .5rem; padding: .6rem .15rem 0; flex-wrap: wrap; }
-.walls-l { font-size: .8rem; font-weight: 600; color: var(--mut); margin-inline-end: .15rem; }
-.walls button {
+.dw-walls { display: flex; align-items: center; gap: .5rem; padding: .6rem .15rem 0; flex-wrap: wrap; }
+.dw-walls-l { font-size: .8rem; font-weight: 600; color: var(--mut); margin-inline-end: .15rem; }
+.dw-walls button {
   inline-size: 28px; block-size: 28px; padding: 0; border-radius: 50%; cursor: pointer;
   border: 1px solid rgba(0, 0, 0, .2); box-shadow: inset 0 0 0 2px var(--card);
   transition: transform var(--d-fast, .15s) var(--ease-out, ease), outline-color var(--d-fast, .15s);
   outline: 2px solid transparent; outline-offset: 2px;
 }
-.walls button.on { outline-color: var(--brass); transform: scale(1.08); }
-.walls button:focus-visible { outline-color: var(--ink); }
-@media (pointer: coarse) { .walls button { inline-size: 32px; block-size: 32px; } }
+.dw-walls button.on { outline-color: var(--brass); transform: scale(1.08); }
+.dw-walls button:focus-visible { outline-color: var(--ink); }
+@media (pointer: coarse) { .dw-walls button { inline-size: 32px; block-size: 32px; } }
 
 @media (prefers-reduced-motion: reduce) {
-  .door, .contact, .dim, .scene { transition: none; }
+  .dw-door, .dw-contact, .dw-dim, .dw-scene { transition: none; }
 }

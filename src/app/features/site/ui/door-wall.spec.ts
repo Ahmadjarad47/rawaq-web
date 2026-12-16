@@ -18,21 +18,21 @@ const render = (inputs: Partial<{ spec: DoorSpec; price: number | null; colorNam
 describe('DoorWall', () => {
   it('writes the door width and height on the picture', () => {
     const { el } = render({ spec: { ...DEFAULT_SPEC, widthCm: 90, heightCm: 210 } });
-    expect(el.querySelector('.dim.w')?.textContent?.trim()).toBe('90 سم');
-    expect(el.querySelector('.dim.h')?.textContent?.trim()).toBe('210 سم');
+    expect(el.querySelector('.dw-dim.w')?.textContent?.trim()).toBe('90 سم');
+    expect(el.querySelector('.dw-dim.h')?.textContent?.trim()).toBe('210 سم');
   });
 
   it('shows the instant price badge only once there is a price', () => {
-    expect(render({ price: null }).el.querySelector('.badge.price')).toBeNull();
+    expect(render({ price: null }).el.querySelector('.dw-badge.price')).toBeNull();
     const { el } = render({ price: 64 });
-    expect(el.querySelector('.badge.price')?.textContent).toContain('السعر الفوري');
+    expect(el.querySelector('.dw-badge.price')?.textContent).toContain('السعر الفوري');
   });
 
   it('repaints the wall with the chosen wall colour', () => {
     const { f, el } = render({});
-    const scene = el.querySelector<HTMLElement>('.scene')!;
+    const scene = el.querySelector<HTMLElement>('.dw-scene')!;
     expect(scene.style.getPropertyValue('--wall')).toBe(WALL_COLORS[0].hex);
-    const dots = el.querySelectorAll<HTMLButtonElement>('.walls button');
+    const dots = el.querySelectorAll<HTMLButtonElement>('.dw-walls button');
     expect(dots.length).toBe(WALL_COLORS.length);
     dots[2].click();
     f.detectChanges();

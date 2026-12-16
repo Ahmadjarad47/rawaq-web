@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, model } from '@angular/core';
 import { I18n } from '../../../core/i18n/i18n.service';
 import { DOOR_COLORS } from '../../../domain/catalog/product';
 import { KwdPipe } from '../../../shared/pipes/kwd.pipe';
@@ -34,7 +34,7 @@ export const wallLayout = (widthCm: number, heightCm: number): WallLayout => {
   const k = heightCm / 213;
   const outerW = vw * k, outerH = 220 * k, floor = 30;
   return {
-    sceneW: Math.max(260, outerW + 120), sceneH: Math.max(330, floor + outerH + 50), floor,
+    sceneW: Math.max(260, outerW + 120), sceneH: Math.max(355, floor + outerH + 75), floor,
     outerW, outerH, leafW: 213 * ratio * k, leafH: heightCm, inset: 7 * k,
   };
 };
@@ -66,10 +66,11 @@ export class DoorWall {
   /** the door colour's display name for the colour badge; empty = no badge */
   readonly colorName = input('');
   readonly label = input('');
+  /** the chosen wall paint id (two-way bindable, so it survives a trip to the 3D view) */
+  readonly wall = model(WALL_COLORS[0].id);
 
   protected readonly i18n = inject(I18n);
   protected readonly walls = WALL_COLORS;
-  protected readonly wall = signal(WALL_COLORS[0].id);
   protected readonly wallHex = computed(() => WALL_COLORS.find((c) => c.id === this.wall())?.hex ?? WALL_COLORS[0].hex);
   protected readonly darkWall = computed(() => this.wall() === 'charcoal');
 

@@ -61,6 +61,17 @@ textarea { min-block-size: 80px; resize: vertical; }
 .side { align-self: start; min-inline-size: 0; position: sticky; inset-block-start: 84px; padding: 1rem; display: grid; gap: .9rem; }
 .preview { overflow: hidden; min-inline-size: 0; border-radius: 10px; }
 .preview app-door-viewer { transition: block-size var(--d-base) var(--ease-out); }
+.preview.is-wall { overflow: visible; block-size: clamp(440px, 64vh, 620px); }
+/* «on the wall | 3D»: one obvious switch above the preview */
+.pv-switch { display: grid; grid-template-columns: 1fr 1fr; padding: 4px; gap: 4px; border-radius: 999px; background: var(--line-soft); border: 1px solid var(--line); }
+.pv-switch button {
+  display: inline-flex; align-items: center; justify-content: center; gap: .4rem; min-block-size: 40px; padding: .35rem .8rem;
+  font: inherit; font-size: .9rem; font-weight: 600; color: var(--ink2); background: none; border: 0; border-radius: 999px; cursor: pointer;
+  transition: background-color var(--d-fast) var(--ease-out), color var(--d-fast) var(--ease-out), box-shadow var(--d-fast) var(--ease-out);
+}
+.pv-switch button.on { background: var(--card); color: var(--ink); box-shadow: 0 2px 8px rgba(0, 0, 0, .12); }
+.pv-switch button:focus-visible { outline: 2px solid var(--brass); outline-offset: 1px; }
+.pv-switch svg { inline-size: 18px; block-size: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .install-cta { inline-size: 100%; justify-content: center; }
 /* installation simulation: the viewer takes the whole row, the form moves below */
 .layout.wide { grid-template-columns: 1fr; }
@@ -82,6 +93,8 @@ textarea { min-block-size: 80px; resize: vertical; }
   .side { position: static; order: -1; padding: .6rem; gap: .6rem; }
   .layout:not(.wide) .preview app-door-viewer { block-size: clamp(230px, 36svh, 340px) !important; }
   .layout.wide .preview app-door-viewer { block-size: clamp(420px, 70svh, 620px) !important; }
+  .preview.is-wall { block-size: clamp(320px, 48svh, 440px); }
+  .pv-switch button { min-block-size: 38px; font-size: .85rem; }
   /* the 3D labels already show the live dimensions; the order summary lives in the action bar + step 6 */
   .specs, .spec-note, .sum-side { display: none; }
   .nav {
@@ -146,3 +159,5 @@ textarea { min-block-size: 80px; resize: vertical; }
 .specs .hot b { color: var(--brass); font-size: 1.25rem; }
 .spec-note { margin: -.3rem 0 0; font-size: .78rem; }
 @media (min-width: 1500px) { .specs { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+/* phones: the sizes are on the picture (wall view) or on the 3D labels; this sheet comes after the 900px block, so hide it here */
+@media (max-width: 900px) { .specs, .spec-note { display: none; } }
