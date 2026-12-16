@@ -14,8 +14,8 @@
   .container { inline-size: min(var(--wrap), 100% - 2 * var(--gutter)); margin-inline: auto; }
   .container.read { inline-size: min(760px, 100% - 2 * var(--gutter)); }
   .sec { padding-block: clamp(4.5rem, 9vw, 9rem); position: relative; overflow: clip; }
-  .sec.glow::before { content: ''; position: absolute; inset: 0; background: var(--glow); pointer-events: none; }
-  .sec > * { position: relative; }
+  .sec.glow::before, .page-head.glow::before { content: ''; position: absolute; inset: 0; background: var(--glow); pointer-events: none; }
+  .sec > *, .page-head > * { position: relative; }
 
   /* section head: left-aligned (start), eyebrow with a thin rule before it */
   .sec-head { max-inline-size: 62ch; margin: 0 0 clamp(2rem, 4vw, 4rem); text-align: start; }
@@ -55,8 +55,6 @@
   .back-link { display: inline-flex; gap: .4rem; align-items: center; color: var(--mut); text-decoration: none; margin-block-end: 1rem; }
   .back-link:hover { color: var(--ink); }
   .page-head { padding-block: calc(var(--head-h) + clamp(3rem, 7vw, 7rem)) clamp(2.5rem, 5vw, 5rem); position: relative; overflow: clip; border-block-end: 1px solid rgba(242, 237, 228, .14); }
-  .page-head.glow::before { content: ''; position: absolute; inset: 0; background: var(--glow); pointer-events: none; }
-  .page-head > * { position: relative; }
   .page-head h1 { font-size: clamp(2.4rem, 1.3rem + 3.6vw, 5.2rem); max-inline-size: 18ch; }
   .page-head p { max-inline-size: 56ch; margin-block-start: 1rem; font-size: 1.1rem; }
   .ghost-num { position: absolute; font: 600 clamp(8rem, 22vw, 22rem)/1 var(--fd); color: transparent; -webkit-text-stroke: 1px rgba(242, 237, 228, .12); pointer-events: none; user-select: none; inset-block-end: -.15em; inset-inline-end: 2%; }
