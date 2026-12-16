@@ -13,6 +13,8 @@ import { QuotesFacade } from '../quotes.facade';
 import { SiteIcon } from '../ui/site-icon';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+/** the API's limit on a quote request's notes (the message is sent as `notes`) */
+const MAX_MESSAGE = 2000;
 
 @Component({
   selector: 'app-contact-page',
@@ -41,6 +43,9 @@ export default class ContactPage {
   /** spec 27 addendum: the tracking page key of the request just sent */
   protected readonly doneToken = signal('');
   protected readonly failMsg = signal('');
+  protected readonly maxMessage = MAX_MESSAGE;
+  /** a 400 from the API about `notes` is shown under the message field, in our words (the API names the field "notes") */
+  protected readonly msgServerErr = signal('');
 
   constructor() {
     effect(() => {
@@ -56,17 +61,21 @@ export default class ContactPage {
     name: this.name().trim() ? '' : 'site.cfg.err.name',
     phone: this.phone().replace(/\D/g, '').length >= 8 ? '' : 'site.cfg.err.phone',
     email: !this.email().trim() || EMAIL_RE.test(this.email().trim()) ? '' : 'site.cfg.err.email',
-    message: this.message().trim() ? '' : 'site.contact.err.message',
+    message: !this.message().trim() ? 'site.contact.err.message' : this.message().trim().length > MAX_MESSAGE ? 'site.contact.err.long' : '',
   }));
+  protected readonly msgErr = computed(() => (this.submitted() && this.errors().message) || this.msgServerErr());
   protected readonly valid = computed(() => Object.values(this.errors()).every((e) => !e));
 
-  protected on(sig: { set(v: string): void }, ev: Event): void { sig.set((ev.target as HTMLInputElement).value); }
+  protected on(sig: { set(v: string): void }, ev: Event): void {
+    sig.set((ev.target as HTMLInputElement).value);
+    if (sig === this.message) this.msgServerErr.set('');
+  }
 
   protected async send(ev: Event): Promise<void> {
     ev.preventDefault();
     this.submitted.set(true);
     if (!this.valid() || this.sending()) return;
-    this.sending.set(true); this.failMsg.set('');
+    this.sending.set(true); this.failMsg.set(''); this.msgServerErr.set('');
     try {
       const q = await this.quotes.create({
         customerName: this.name().trim(), phone: this.phone().trim(), email: this.email().trim() || undefined,
@@ -78,6 +87,8 @@ export default class ContactPage {
       this.submitted.set(false);
     } catch (e) {
       const a = ApiError.from(e);
+      const fields = a.status === 400 ? Object.keys((a.body as { errors?: Record<string, unknown> } | undefined)?.errors ?? {}) : [];
+      if (fields.length && fields.every((f) => /^notes$/i.test(f))) { this.msgServerErr.set('site.contact.err.long'); return; }
       this.failMsg.set(a.status >= 400 && a.status < 500 ? crmErrorText(e, this.i18n) : this.i18n.t('site.cfg.fail'));
     } finally { this.sending.set(false); }
   }

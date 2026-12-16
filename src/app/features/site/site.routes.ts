@@ -22,6 +22,8 @@ export const SITE_ROUTES: Routes = [
       { path: 'track/:token', loadComponent: () => import('./track/track.page') },
       // dev only: renders the marketing stills (never registered in a production build)
       ...(isDevMode() ? [{ path: 'dev/renders', loadComponent: () => import('./dev/render-studio.page') }] : []),
+      // any other address: a real "page not found" inside the site layout (client rendered, never indexed)
+      { path: '**', loadComponent: () => import('./not-found/not-found.page') },
     ],
   },
 ];

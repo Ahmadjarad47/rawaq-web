@@ -3,7 +3,7 @@ import { Messages } from '../../../core/i18n/i18n.service';
 /** The public order tracking pages `/track` and `/track/:token` (part 27). */
 export const TRACK_PAGE_MESSAGES: Messages = {
   ar: {
-    'tp.eyebrow': 'تابع طلبك', 'tp.title': 'تتبّع الطلب', 'tp.order': 'طلب {no}', 'tp.orderWord': 'طلب', 'tp.hello': 'أهلاً {name}', 'tp.loading': 'جارٍ التحميل…',
+    'tp.eyebrow': 'تابع طلبك', 'tp.title': 'تابع طلبك', 'tp.order': 'طلب {no}', 'tp.orderWord': 'طلب', 'tp.hello': 'أهلاً {name}', 'tp.loading': 'جارٍ التحميل…',
     'tp.notFound': 'هذا الرابط غير صالح', 'tp.notFoundText': 'ربما تغيّر رابط التتبّع. ابحث عن طلبك برقمه وهاتفك، أو تواصل معنا.',
     'tp.findOrder': 'ابحث عن طلبك', 'tp.error': 'تعذّر تحميل الصفحة، حاول مرة أخرى.', 'tp.retry': 'إعادة المحاولة',
     'tp.unavailable': 'تتبّع الطلبات غير متاح في النسخة التجريبية.',
@@ -25,7 +25,7 @@ export const TRACK_PAGE_MESSAGES: Messages = {
     'tl.searching': 'جارٍ البحث…',
   },
   en: {
-    'tp.eyebrow': 'Track your order', 'tp.title': 'Order tracking', 'tp.order': 'Order {no}', 'tp.orderWord': 'Order', 'tp.hello': 'Hello {name}', 'tp.loading': 'Loading…',
+    'tp.eyebrow': 'Track your order', 'tp.title': 'Track your order', 'tp.order': 'Order {no}', 'tp.orderWord': 'Order', 'tp.hello': 'Hello {name}', 'tp.loading': 'Loading…',
     'tp.notFound': 'This link is not valid', 'tp.notFoundText': 'The tracking link may have changed. Find your order by its number and your phone, or contact us.',
     'tp.findOrder': 'Find your order', 'tp.error': 'The page could not be loaded, please try again.', 'tp.retry': 'Try again',
     'tp.unavailable': 'Order tracking is not available in the demo.',

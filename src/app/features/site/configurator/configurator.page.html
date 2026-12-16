@@ -164,13 +164,13 @@
               <app-eta-panel [request]="etaRequest()" [options]="etaOptions()" (pick)="apply($event)" />
 
               <form class="qform" (submit)="submit($event)" novalidate>
-                <label class="field">{{ 'site.cfg.name' | t }}
-                  <input type="text" autocomplete="name" [value]="name()" (input)="setText(name, $event)" [attr.aria-invalid]="submitted() && errors().name ? 'true' : null" />
+                <label class="field"><span>{{ 'site.cfg.name' | t }}<span class="req" aria-hidden="true">*</span></span>
+                  <input type="text" required autocomplete="name" [value]="name()" (input)="setText(name, $event)" [attr.aria-invalid]="submitted() && errors().name ? 'true' : null" />
                   @if (submitted() && errors().name) { <small class="err">{{ errors().name | t }}</small> }
                 </label>
                 <div class="two">
-                  <label class="field">{{ 'site.cfg.phone' | t }}
-                    <input type="tel" inputmode="tel" autocomplete="tel" dir="ltr" [value]="phone()" (input)="setText(phone, $event)" [attr.aria-invalid]="submitted() && errors().phone ? 'true' : null" />
+                  <label class="field"><span>{{ 'site.cfg.phone' | t }}<span class="req" aria-hidden="true">*</span></span>
+                    <input type="tel" required inputmode="tel" autocomplete="tel" dir="ltr" [value]="phone()" (input)="setText(phone, $event)" [attr.aria-invalid]="submitted() && errors().phone ? 'true' : null" />
                     @if (submitted() && errors().phone) { <small class="err">{{ errors().phone | t }}</small> }
                   </label>
                   <label class="field">{{ 'site.cfg.email' | t }}
@@ -182,7 +182,7 @@
                   <input type="text" autocomplete="address-level2" [value]="city()" (input)="setText(city, $event)" />
                 </label>
                 <label class="field">{{ 'site.cfg.notes' | t }}
-                  <textarea rows="3" [value]="notes()" (input)="setText(notes, $event)"></textarea>
+                  <textarea rows="3" maxlength="2000" [value]="notes()" (input)="setText(notes, $event)"></textarea>
                 </label>
                 <label class="consent">
                   <input type="checkbox" [checked]="consent()" (change)="consent.set(!consent())" [attr.aria-invalid]="submitted() && errors().consent ? 'true' : null" />

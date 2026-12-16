@@ -150,3 +150,4 @@ textarea { min-block-size: 80px; resize: vertical; }
 @media (min-width: 1500px) { .specs { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 /* phones: the sizes are on the picture (wall view) or on the 3D labels; this sheet comes after the 900px block, so hide it here */
 @media (max-width: 900px) { .specs, .spec-note { display: none; } }
+.req { color: var(--bad); margin-inline-start: .15rem; }

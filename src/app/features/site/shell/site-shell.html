@@ -57,8 +57,9 @@
       <span><app-sicon name="pin" [size]="16" /> {{ i18n.pick('الكويت', 'Kuwait') }}</span>
     </div>
     <div class="container foot-bar">
-      <small class="muted">{{ 'site.footer.rights' | t }}</small>
-      <a class="admin-link" routerLink="/admin">{{ 'site.footer.admin' | t }}</a>
+      <small class="muted">{{ 'site.footer.rights' | t }}@if (demo) { {{ 'site.footer.demo' | t }} }</small>
+      <!-- the staff entry is only advertised in the demo build; staff reach /admin directly -->
+      @if (demo) { <a class="admin-link" routerLink="/admin">{{ 'site.footer.admin' | t }}</a> }
     </div>
   </footer>
 </div>

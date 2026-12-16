@@ -10,8 +10,14 @@ a.m:focus-visible { color: var(--brass); }
 .form h2 { margin: 0; }
 .two { display: grid; grid-template-columns: 1fr 1fr; gap: 1.2rem; }
 .field { font-size: .85rem; color: var(--mut); display: grid; gap: .2rem; }
-:host input, :host textarea { background: transparent; border: 0; border-block-end: 1px solid var(--line); border-radius: 0; padding: .6rem 0; color: var(--ink); font-size: 1.05rem; }
-:host input:focus, :host textarea:focus { outline: 0; border-color: var(--brass); box-shadow: 0 1px 0 var(--brass); }
+/* the same boxed field as the configurator (styles/_base.scss) */
+:host input, :host textarea { color: var(--ink); font-size: 1.05rem; min-block-size: 48px; }
+.req { color: var(--bad); margin-inline-start: .15rem; }
+.count { justify-self: end; font-size: .8rem; font-variant-numeric: tabular-nums; }
+.count.near { color: var(--warn); }
+/* a utility page: a short head so the form starts above the fold */
+.page-head.compact { padding-block: calc(var(--head-h) + clamp(1.2rem, 3vw, 2.4rem)) clamp(1.4rem, 3vw, 2.4rem); }
+.page-head.compact h1 { font-size: clamp(2rem, 1.3rem + 2.2vw, 3.2rem); }
 textarea { min-block-size: 110px; resize: vertical; }
 .err { color: var(--bad); font-weight: 500; display: block; animation: m-rise var(--d-base) var(--ease-out) both; }
 [aria-invalid='true'] { border-color: var(--bad); }
