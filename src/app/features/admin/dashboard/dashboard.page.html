@@ -22,8 +22,7 @@
   } @else if (!ready()) {
     <div class="page"><p class="muted" role="status">{{ 'dashboard.loading' | t }}</p></div>
   } @else {
-    <app-digest-card />
-    <app-margin-card />
+    <!-- the KPI strip first: the numbers the owner checks at a glance, then what needs attention today -->
     <section class="kpis" aria-label="KPIs">
       <mat-card appearance="outlined" class="kpi main">
         <small>{{ 'dashboard.kpi.sales' | t }}</small>
@@ -35,6 +34,8 @@
       <mat-card appearance="outlined" class="kpi accent"><small>{{ 'dashboard.kpi.outstanding' | t }}</small><strong>{{ outstanding() | kwd }}</strong><span>{{ 'dashboard.kpi.outstandingSub' | t }}</span></mat-card>
       <mat-card appearance="outlined" class="kpi"><small>{{ 'dashboard.kpi.orders' | t }}</small><strong>{{ data.ordersCount() }}</strong><span>{{ 'dashboard.kpi.ordersSub' | t: { a: data.activeCount(), c: data.customerCount() } }}</span></mat-card>
     </section>
+    <app-digest-card />
+    <app-margin-card />
 
     <section class="counts" aria-label="status">
       @for (k of countKeys; track k) {

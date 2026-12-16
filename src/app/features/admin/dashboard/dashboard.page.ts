@@ -49,7 +49,7 @@ export default class DashboardPage {
 
   protected readonly stages = STAGES;
   protected readonly countKeys = COUNT_KEYS;
-  protected readonly dueCols = ['id', 'customer', 'due', 'stage', 'rem'];
+  protected readonly dueCols = ['id', 'customer', 'due', 'rem'];
   protected readonly lateCols = ['id', 'customer', 'due', 'late', 'rem'];
   protected readonly no = orderNo;
 

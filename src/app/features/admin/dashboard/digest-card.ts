@@ -45,10 +45,10 @@ const ICON: Record<Severity, string> = { info: 'info', warn: 'warn', bad: 'alert
             <div class="blocks">
               @for (b of blocks(); track b.code) {
                 <article [class]="'blk ' + b.severity">
-                  <div class="bh"><mat-icon [svgIcon]="icon[b.severity]" [class]="'sev ' + b.severity" /><b>{{ i18n.pick(b.title.ar, b.title.en) }}</b></div>
+                  <div class="bh"><mat-icon [svgIcon]="icon[b.severity]" [class]="'sev ' + b.severity" /><b>{{ i18n.pick(b.title.ar, b.title.en) }}</b><app-pill [kind]="kind[b.severity]">{{ 'digest.sev.' + b.severity | t }}</app-pill></div>
                   @if (b.lines.length) { <ul>@for (l of b.lines; track $index) { <li>{{ i18n.pick(l.ar, l.en) }}</li> }</ul> }
-                  @if (b.link && internal(b.link)) { <a matButton="text" [routerLink]="split(b.link).path" [queryParams]="split(b.link).query">{{ 'digest.open' | t }}</a> }
-                  @else if (b.link) { <a matButton="text" [href]="b.link" target="_blank" rel="noopener">{{ 'digest.open' | t }}</a> }
+                  @if (b.link && internal(b.link)) { <a matButton="text" [routerLink]="split(b.link).path" [queryParams]="split(b.link).query">{{ 'digest.openX' | t: { title: i18n.pick(b.title.ar, b.title.en) } }}</a> }
+                  @else if (b.link) { <a matButton="text" [href]="b.link" target="_blank" rel="noopener">{{ 'digest.openX' | t: { title: i18n.pick(b.title.ar, b.title.en) } }}</a> }
                 </article>
               }
             </div>
