@@ -1,3 +1,5 @@
+import { ProductMediaSet } from './media';
+
 /**
  * Door catalogue vocabulary.
  *
@@ -83,4 +85,6 @@ export interface Product {
   description?: string;
   /** HTTP only: stable URL key (`/doors/<slug>`); the id works too */
   slug?: string;
+  /** HTTP only: photos per colour and the 3D model (part 28); undefined in mock mode and when the API sends none */
+  media?: ProductMediaSet;
 }

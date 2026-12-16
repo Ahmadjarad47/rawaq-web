@@ -1,0 +1,35 @@
+@let l = L();
+<div class="dw-scene" [class.dark-wall]="darkWall()" role="img" [attr.aria-label]="aria()"
+  [style.--wall]="wallHex()" [style.--sw]="l.sceneW" [style.--sh]="l.sceneH" [style.--fl]="l.floor"
+  [style.--ow]="l.outerW" [style.--oh]="l.outerH" [style.--lw]="l.leafW" [style.--lh]="l.leafH" [style.--in]="l.inset">
+  <div class="dw-stage">
+    <span class="dw-light" aria-hidden="true"></span>
+    <span class="dw-floor" aria-hidden="true"></span>
+    <span class="dw-skirt" aria-hidden="true"></span>
+
+    <span class="dw-contact" aria-hidden="true"></span>
+    <div class="dw-door">
+      <span class="dw-ao" aria-hidden="true"></span>
+      <app-door-art [family]="spec().family" [color]="spec().colorId" [width]="spec().widthCm" [height]="spec().heightCm"
+        [handle]="spec().handle" [glassPanel]="spec().glassPanel" [frame]="spec().frame" [frameColor]="casing()" [grain]="true" />
+    </div>
+
+    <span class="dw-dim w" aria-hidden="true"><b>{{ cm(spec().widthCm) }}</b></span>
+    <span class="dw-dim h" aria-hidden="true"><b>{{ cm(spec().heightCm) }}</b></span>
+  </div>
+
+  @if (price() !== null) {
+    <div class="dw-badge price"><small>{{ 'site.wall.price' | t }}</small><b>{{ price() | kwd }}</b></div>
+  }
+  @if (colorName()) {
+    <div class="dw-badge color"><i [style.background]="doorHex()"></i>{{ colorName() }}</div>
+  }
+</div>
+
+<div class="dw-walls" role="group" [attr.aria-label]="'site.wall.wall' | t">
+  <span class="dw-walls-l" aria-hidden="true">{{ 'site.wall.wall' | t }}</span>
+  @for (c of walls; track c.id) {
+    <button type="button" [style.background]="c.hex" [class.on]="wall() === c.id" [attr.aria-pressed]="wall() === c.id"
+      [attr.aria-label]="'site.wall.c.' + c.id | t" [title]="'site.wall.c.' + c.id | t" (click)="pickWall(c.id)"></button>
+  }
+</div>

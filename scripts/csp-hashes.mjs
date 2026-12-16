@@ -33,7 +33,8 @@ const csp = [
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob:",
   "font-src 'self' data:",
-  "connect-src 'self'",
+  // blob: three's GLTFLoader fetches the admin's picked GLB, the model's object URL and every embedded texture (ImageBitmapLoader) from blob: URLs (part 28)
+  "connect-src 'self' blob:",
   "worker-src 'self' blob:",
   "object-src 'none'",
   "base-uri 'self'",

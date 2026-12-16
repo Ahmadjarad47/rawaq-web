@@ -53,6 +53,8 @@
   background: var(--c-char, #1C1C1A);
   overflow: clip;
 }
+/* the uploaded cover fills the stage (its width/height reserve the space: no jump while it loads) */
+.model .cover img { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; object-fit: cover; transition: transform var(--d-base) var(--ease-out); }
 /* the door sits on the floor, ~half the stage width: never a full-screen door */
 .model .art { position: absolute; inset-block-end: 0; left: 50%; transform: translateX(-50%); block-size: 84%; aspect-ratio: 9 / 21; }
 .tag {
@@ -76,8 +78,9 @@
   .model:hover { transform: translateY(-4px); border-color: color-mix(in srgb, var(--brass) 55%, var(--line)); box-shadow: 0 18px 40px -18px rgba(0, 0, 0, .35); }
   .model:hover .stage { --ajar: -17deg; --ajar-k: 1; }
   .model:hover h3 { color: var(--brass); }
+  .model:hover .cover img { transform: scale(1.03); }
 }
-@media (prefers-reduced-motion: reduce) { .model, .model:hover { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .model, .model:hover, .model:hover .cover img { transform: none; } }
 
 .empty { padding-block: 4rem; text-align: center; color: var(--mut); display: grid; gap: .6rem; justify-items: center; }
 

@@ -40,7 +40,14 @@
           <a class="model" [routerLink]="['/doors', p.slug ?? p.id]" [attr.data-vt]="p.id">
             <div class="stage">
               <span class="tag">{{ 'type.' + p.type | t }}</span>
-              <div class="art"><app-door-art [family]="p.family" [color]="p.colors[0]" [width]="p.width" [height]="p.height" [label]="i18n.pick(p.name, p.nameEn)" /></div>
+              @if (p.media?.cover; as c) {
+                <picture class="cover">
+                  <source type="image/webp" [attr.srcset]="coverSrcset(c)" [attr.sizes]="coverSizes" />
+                  <img [src]="c.src.jpg" [width]="c.width" [height]="c.height" [alt]="i18n.pick(c.alt.ar, c.alt.en)" loading="lazy" decoding="async" />
+                </picture>
+              } @else {
+                <div class="art"><app-door-art [family]="p.family" [color]="p.colors[0]" [width]="p.width" [height]="p.height" [label]="i18n.pick(p.name, p.nameEn)" /></div>
+              }
             </div>
             <div class="body">
               <span class="fam">{{ 'family.' + p.family | t }}</span>

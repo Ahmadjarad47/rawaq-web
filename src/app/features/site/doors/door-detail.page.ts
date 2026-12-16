@@ -5,7 +5,9 @@ import { I18n } from '../../../core/i18n/i18n.service';
 import { Seo } from '../../../core/seo/seo.service';
 import { SITE_URL } from '../../../core/seo/site-url';
 import { breadcrumbs, product } from '../seo/site-schema';
-import { DOOR_COLORS, DOOR_FAMILIES } from '../../../domain/catalog/product';
+import { ProductMediaSet, photosForColor } from '../../../domain/catalog/media';
+import { DOOR_COLORS, DOOR_FAMILIES, Product } from '../../../domain/catalog/product';
+import { PRODUCTS } from '../../../data/ports/tokens';
 import { Alternative } from '../../../domain/planning/eta-engine';
 import { EtaPanel } from '../../ai/eta-panel';
 import { EtaService } from '../../ai/eta.service';
@@ -16,10 +18,18 @@ import { FDatePipe, KwdPipe } from '../../../shared/pipes/kwd.pipe';
 import { DoorViewer } from '../../../shared/three/door-viewer';
 import { DoorSpec, specFromProduct } from '../../../shared/three/door-spec';
 import { SiteIcon } from '../ui/site-icon';
+import { DoorWall, WALL_COLORS } from '../ui/door-wall';
+import { PreviewKind, PreviewSwitch, previewKinds, resolveView } from '../ui/preview-switch';
+import { DoorGallery, doorStage } from './door-gallery';
+
+/** a list row carries only the cover: until the detail arrives it is the one photo known (what the prerendered page shows) */
+const withCover = (m: ProductMediaSet | undefined): ProductMediaSet | undefined => (m && !m.photos.length && m.cover ? { ...m, photos: [m.cover] } : m);
+/** the list says there is something to read (a cover, other photos or a model) */
+const hasMedia = (m: ProductMediaSet | undefined): boolean => !!m && (!!m.cover || m.hasModel || m.photoCount > 0);
 
 @Component({
   selector: 'app-door-detail-page',
-  imports: [RouterLink, TPipe, KwdPipe, FDatePipe, DoorViewer, EtaPanel, SiteIcon, Reveal],
+  imports: [RouterLink, TPipe, KwdPipe, FDatePipe, DoorViewer, DoorWall, PreviewSwitch, DoorGallery, EtaPanel, SiteIcon, Reveal],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './door-detail.page.html',
   styleUrl: './door-detail.page.scss',
@@ -31,6 +41,7 @@ export default class DoorDetailPage {
   private readonly seo = inject(Seo);
   private readonly site = inject(SITE_URL);
   private readonly router = inject(Router);
+  private readonly repo = inject(PRODUCTS);
 
   /** route param :id and optional ?color= */
   readonly id = input<string>();
@@ -49,6 +60,26 @@ export default class DoorDetailPage {
     const p = this.product();
     return p ? specFromProduct(p, { colorId: this.selected() }) : null;
   });
+  /** the product as its own read answers it (every photo, the model): read in the browser after load; the prerender keeps the list's cover */
+  private readonly detail = signal<Product | undefined>(undefined);
+  private detailOf?: string;
+  /** the detail's media once it is here, else the list's summary with its cover */
+  protected readonly media = computed(() => {
+    const p = this.product(), d = this.detail();
+    return p && d?.id === p.id ? d.media : withCover(p?.media);
+  });
+  /** the photos of the selected colour, then the colourless ones */
+  protected readonly photos = computed(() => photosForColor(this.media(), this.selected()));
+  /** the uploaded GLB, tinted with the selected colour by the viewer; null = the generated door */
+  protected readonly model = computed(() => this.media()?.model ?? null);
+  /** the selected colour has photos to show */
+  protected readonly hasPhotos = computed(() => doorStage(this.media(), this.selected()) === 'gallery');
+  /** photos first when there are any, else the door on a wall; 3D (three.js) only on request */
+  protected readonly kinds = computed(() => previewKinds(this.hasPhotos()));
+  private readonly pickedView = signal<PreviewKind | null>(null);
+  protected readonly view = computed(() => resolveView(this.pickedView(), this.kinds()));
+  protected readonly wallPaint = signal(WALL_COLORS[0].id);
+  protected setView(k: PreviewKind): void { this.pickedView.set(k); }
   protected readonly request = computed(() => {
     const p = this.product();
     return p ? this.eta.requestFor(p, this.selected()) : null;
@@ -61,9 +92,17 @@ export default class DoorDetailPage {
 
   constructor() {
     void this.products.load();
+    const browser = isPlatformBrowser(inject(PLATFORM_ID));
     // the delivery estimate depends on live stock/orders: client only (never baked into the prerendered HTML)
-    if (isPlatformBrowser(inject(PLATFORM_ID))) void this.eta.load();
-    effect(() => { this.id(); this.picked.set(null); });
+    if (browser) void this.eta.load();
+    effect(() => { this.id(); this.picked.set(null); this.pickedView.set(null); });
+    // the photos per colour and the model: the product's own read, once per door, in the browser only (spec 28 section 11); a failure keeps the cover
+    effect(() => {
+      const p = this.product();
+      if (!browser || !p || !hasMedia(p.media) || this.detailOf === p.id) return;
+      this.detailOf = p.id;
+      void this.repo.get(p.id).then((d) => { if (d) this.detail.set(d); }, () => undefined);
+    });
     effect(() => {
       if (!this.products.loaded()) return;
       const p = this.product();
@@ -72,7 +111,11 @@ export default class DoorDetailPage {
       const name = this.i18n.pick(p.name, p.nameEn);
       const path = '/doors/' + (p.slug ?? p.id);
       const hasArt = (DOOR_FAMILIES as readonly string[]).includes(p.family);
-      const image = hasArt ? `renders/family/${p.family}.webp` : undefined;
+      // the share image: the cover at its fixed address (R12b: the prerendered page keeps a working image when the cover changes later), else the family render
+      const cover = p.media?.cover;
+      const share = cover && p.slug
+        ? { image: this.seo.abs('/api/v1/public/products/' + p.slug + '/cover.jpg'), imageAlt: this.i18n.pick(cover.alt.ar, cover.alt.en), imageW: cover.width, imageH: cover.height }
+        : hasArt ? { image: `renders/family/${p.family}.webp`, imageAlt: name, imageW: 900, imageH: 1500 } : undefined;
       const facts = t('seo.door.desc', {
         name, family: t('family.' + p.family), material: t('type.' + p.type), w: p.width, h: p.height, price: this.i18n.number(p.price, 3), n: p.colors.length,
       });
@@ -86,10 +129,10 @@ export default class DoorDetailPage {
           ? t('seo.door.titleShort', { name })
           : t('seo.door.title', { name, family: t('family.' + p.family), type: t('type.' + p.type) }),
         description, path, type: 'product',
-        ...(image ? { image, imageAlt: name, imageW: 900, imageH: 1500 } : {}),
+        ...share,
         jsonLd: [
           breadcrumbs(this.site, [{ name: t('site.nav.home'), path: '' }, { name: t('site.nav.doors'), path: 'doors' }, { name, path }]),
-          product(this.site, p, this.i18n, this.seo.abs(image ?? 'og/og-default.jpg'), description),
+          product(this.site, p, this.i18n, this.seo.abs(share?.image ?? 'og/og-default.jpg'), description),
         ],
       });
     });

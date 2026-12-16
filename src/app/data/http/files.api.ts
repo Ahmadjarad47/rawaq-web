@@ -3,19 +3,20 @@ import { Injectable, inject } from '@angular/core';
 import { Subject } from 'rxjs';
 import { Attachment, AttachmentKind, AttachmentOwner, PublicFileLimits, SignerRole } from '../../domain/files/files';
 import { API_BASE_URL, ApiClient, ApiError, parseEtag } from './api-client';
+import { cachedBlobUrl } from './blob-url';
 import { FILE_TIMEOUT_MS, REQUEST_TIMEOUT } from './timeout.interceptor';
 
 type WithVersion<T> = Omit<T, 'version'> & { version: number | string };
 const withVersion = (a: WithVersion<Attachment>, etag?: string | null): Attachment => ({ ...a, version: etag ?? String(a.version) });
 
 /** an upload that may run long (a big photo on a slow line): the timeout restarts with every progress event, this is only the floor */
-const uploadContext = (): HttpContext => new HttpContext().set(REQUEST_TIMEOUT, FILE_TIMEOUT_MS);
+export const uploadContext = (): HttpContext => new HttpContext().set(REQUEST_TIMEOUT, FILE_TIMEOUT_MS);
 
 /** the progress of one upload, 0..100 */
 export type ProgressFn = (pct: number) => void;
 
-/** posts a multipart form with progress (shared by the office and the public uploads) and resolves with the JSON body */
-function postForm<T>(http: HttpClient, url: string, form: FormData, onProgress?: ProgressFn): Promise<HttpResponse<T>> {
+/** posts a multipart form with progress (shared by the office and the public uploads, and the product media) and resolves with the JSON body */
+export function postForm<T>(http: HttpClient, url: string, form: FormData, onProgress?: ProgressFn): Promise<HttpResponse<T>> {
   return new Promise<HttpResponse<T>>((resolve, reject) => {
     http.post<T>(url, form, { observe: 'events', reportProgress: true, context: uploadContext() }).subscribe({
       next: (e: HttpEvent<T>) => {
@@ -71,18 +72,7 @@ export class FilesApi {
 
   /** a `blob:` URL of the content or the thumbnail, fetched once per session */
   objectUrl(id: string, variant: 'content' | 'thumbnail' = 'thumbnail'): Promise<string> {
-    const key = `${id}:${variant}`;
-    let p = this.blobs.get(key);
-    if (!p) {
-      p = new Promise<string>((resolve, reject) => {
-        this.http.get(this.url(`/files/${id}/${variant}`), { responseType: 'blob', context: uploadContext() }).subscribe({
-          next: (b) => resolve(URL.createObjectURL(b)),
-          error: (e: unknown) => { this.blobs.delete(key); reject(ApiError.from(e)); },
-        });
-      });
-      this.blobs.set(key, p);
-    }
-    return p;
+    return cachedBlobUrl(this.http, this.blobs, `${id}:${variant}`, this.url(`/files/${id}/${variant}`), uploadContext());
   }
 
   /** saves the original under its name (a plain link cannot carry the Bearer token) */

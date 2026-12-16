@@ -202,8 +202,13 @@
         </div>
 
         <aside class="side card-s" [attr.aria-label]="'site.cfg.preview' | t">
-          <div class="preview">
-            <app-door-viewer [spec]="doorSpec()" [(mode)]="viewMode" [height]="viewMode() === 'install' ? 'clamp(520px, 78vh, 760px)' : 'clamp(380px, 58vh, 560px)'" [installButton]="false" [dimensions]="true" [label]="product() ? i18n.pick(product()!.name, product()!.nameEn) : ''" />
+          <app-preview-switch [kinds]="previewKinds" [value]="previewKind()" (valueChange)="setPreview($event)" />
+          <div class="preview" [class.is-wall]="previewKind() === 'wall'">
+            @if (previewKind() === 'wall') {
+              <app-door-wall [spec]="doorSpec()" [(wall)]="wallPaint" [price]="product() ? doorPrice() : null" [colorName]="product() && colorSel() ? ('color.' + colorSel() | t) : ''" [label]="product() ? i18n.pick(product()!.name, product()!.nameEn) : ''" />
+            } @else {
+              <app-door-viewer [spec]="doorSpec()" [(mode)]="viewMode" [height]="viewMode() === 'install' ? 'clamp(520px, 78vh, 760px)' : 'clamp(380px, 58vh, 560px)'" [installButton]="false" [dimensions]="true" [label]="product() ? i18n.pick(product()!.name, product()!.nameEn) : ''" />
+            }
           </div>
           @if (product() && viewMode() === 'orbit') {
             <dl class="specs" aria-live="polite">
@@ -211,7 +216,7 @@
                 <div [class.hot]="s.hot"><dt>{{ s.key | t }}</dt><dd>@for (k of [s.v]; track k) { <b class="fx-pop">{{ k }}</b> }@if (s.unit) { <small>{{ 'three.unit.cm' | t }}</small> }</dd></div>
               }
             </dl>
-            <p class="spec-note muted">{{ 'site.cfg.spec.note' | t }}</p>
+            @if (previewKind() === '3d') { <p class="spec-note muted">{{ 'site.cfg.spec.note' | t }}</p> }
           }
           @if (step() === 6 && product() && viewMode() === 'orbit') {
             <button class="btn brass lg install-cta" type="button" (click)="showInstall()">▶ {{ 'three.install' | t }}</button>

@@ -1,6 +1,11 @@
 :host { display: block; }
 .detail { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 2rem; align-items: start; }
-.show { overflow: hidden; padding: 0; }
+.show { overflow: hidden; padding: 0; position: relative; }
+/* the photos take the viewer's frame, so switching between them never moves the page */
+.show app-door-gallery { block-size: min(72vh, 580px); }
+/* «الصور | على الجدار | عرض 3D» above the picture; the wall view takes the same frame */
+.media-col { display: grid; gap: .75rem; align-content: start; min-inline-size: 0; }
+.show app-door-wall { block-size: min(72vh, 580px); padding: .6rem .6rem .7rem; background: var(--card); }
 .info { display: grid; gap: 1rem; align-content: start; }
 .info h1 { font-size: clamp(1.6rem, 3.5vw, 2.4rem); }
 .info h3 { margin-block-start: .4rem; }
@@ -24,6 +29,8 @@
 @media (max-width: 860px) {
   .detail { grid-template-columns: 1fr; gap: 1.4rem; }
   .show app-door-viewer { block-size: clamp(300px, 52svh, 460px) !important; }
+  .show app-door-gallery { block-size: clamp(300px, 52svh, 460px); }
+  .show app-door-wall { block-size: clamp(340px, 56svh, 480px); padding: .45rem .45rem .6rem; }
 }
 @media (max-width: 640px) {
   .info { gap: .8rem; }

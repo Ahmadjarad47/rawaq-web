@@ -36,6 +36,25 @@ describe('catalog http repositories', () => {
       expect((await b).map((p) => p.active)).toEqual([false, true]);
     });
 
+    it('reads one product with its photos and model from the public detail anonymously (undefined on 404), from the admin one when signed in', async () => {
+      const repo = new ProductsHttpRepository(api, tokens);
+      const photo = { id: 'm1', color: 'white', alt: { ar: 'باب', en: 'Door' }, width: 1200, height: 1600, src: { '480': '/a', '960': '/b', '1600': '/c', jpg: '/d' } };
+      const a = repo.get('p1');
+      (await nextRequest(ctrl, (r) => r.method === 'GET' && r.url === '/api/v1/public/products/p1')).flush({
+        ...pub, media: { cover: photo, photos: [photo], model: { src: '/m/model.glb', size: 900, tintMaterial: 'Leaf' } },
+      });
+      expect((await a)?.media).toMatchObject({ photos: [{ id: 'm1', color: 'white' }], model: { src: '/m/model.glb', tintMaterial: 'Leaf' } });
+
+      const gone = repo.get('nope');
+      (await nextRequest(ctrl, (r) => r.url === '/api/v1/public/products/nope')).flush({ title: 'x' }, { status: 404, statusText: 'Not Found' });
+      expect(await gone).toBeUndefined();
+
+      tokens.set('tok');
+      const b = repo.get('p1');
+      (await nextRequest(ctrl, (r) => r.url === '/api/v1/products/p1')).flush({ ...pub, active: false, version: 4 });
+      expect((await b)?.active).toBe(false);
+    });
+
     it('creates with POST, then updates with PUT + If-Match = the server version', async () => {
       tokens.set('tok');
       const repo = new ProductsHttpRepository(api, tokens);

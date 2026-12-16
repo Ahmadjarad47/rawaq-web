@@ -4,8 +4,21 @@
 
     @if (product(); as p) {
       <div class="detail">
-        <div class="show card-s night" appReveal="scale">
-          @if (spec(); as sp) { <app-door-viewer [spec]="sp" [installButton]="false" [dimensions]="true" [height]="'min(72vh, 580px)'" [label]="i18n.pick(p.name, p.nameEn)" /> }
+        <div class="media-col">
+          <app-preview-switch [kinds]="kinds()" [value]="view()" (valueChange)="setView($event)" />
+          <div class="show card-s night" appReveal="scale">
+            <!-- the photos of the chosen colour when there are any; else the door drawn on a wall; 3D (the uploaded model or the generated door) on request -->
+            @if (view() === 'photos') {
+              <app-door-gallery [photos]="photos()" [lang]="i18n.lang()" />
+            } @else if (spec(); as sp) {
+              @if (view() === 'wall') {
+                <app-door-wall [spec]="sp" [(wall)]="wallPaint" [price]="p.price" [colorName]="'color.' + selected() | t" [label]="i18n.pick(p.name, p.nameEn)" />
+              } @else {
+                <app-door-viewer [spec]="sp" [installButton]="false" [dimensions]="true" [height]="'min(72vh, 580px)'" [label]="i18n.pick(p.name, p.nameEn)"
+                                 [modelUrl]="model()?.src ?? null" [tintMaterial]="model()?.tintMaterial ?? null" />
+              }
+            }
+          </div>
         </div>
 
         <div class="info" appReveal="up" [revealDelay]="120">

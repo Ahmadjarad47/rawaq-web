@@ -5,12 +5,19 @@
       <stop offset=".45" stop-color="white" stop-opacity=".12" />
       <stop offset="1" stop-color="white" stop-opacity=".4" />
     </linearGradient>
+    @if (grain()) {
+      <filter [attr.id]="uid + '-grain'" x="0" y="0" width="100%" height="100%">
+        <feTurbulence type="fractalNoise" baseFrequency="0.9 0.012" numOctaves="3" seed="7" />
+        <feColorMatrix type="matrix" values="0 0 0 0 0.18  0 0 0 0 0.11  0 0 0 0 0.05  0 0 0 1.4 -0.45" />
+      </filter>
+    }
   </defs>
   @if (family() === 'sliding') {
     <rect class="rail" x="0" y="0" [attr.width]="g().vw" height="7" rx="2" />
     <rect class="wallpanel" [attr.x]="g().vw / 2" y="9" [attr.width]="g().vw / 2" height="211" />
   } @else {
-    <rect class="frame" [class.hidden]="family() === 'concealed' && !frame()" x="0" y="0" [attr.width]="g().vw" height="220" rx="3" />
+    @let casingHidden = family() === 'concealed' && !frame();
+    <rect class="frame" [class.hidden]="casingHidden" [style.fill]="casingHidden ? null : frameColor()" x="0" y="0" [attr.width]="g().vw" height="220" rx="3" />
     @if (frame()) { <rect class="arch acc-in" x="0" y="0" [attr.width]="g().vw" height="220" rx="3" /> }
     <rect class="gap" [attr.x]="g().lx" [attr.y]="g().ly" [attr.width]="g().lw" [attr.height]="g().lh" />
   }
@@ -20,6 +27,13 @@
     <rect class="leaf" [attr.x]="3" y="9" [attr.width]="g().vw * 0.68" height="211" [style.fill]="hex()" />
   } @else {
     <rect class="leaf" [attr.x]="g().lx" [attr.y]="g().ly" [attr.width]="g().lw" [attr.height]="g().lh" [style.fill]="hex()" />
+  }
+  @if (grain()) {
+    @if (family() === 'sliding') {
+      <rect class="grain" x="3" y="9" [attr.width]="g().vw * 0.68" height="211" [attr.filter]="'url(#' + uid + '-grain)'" [style.opacity]="grainOpacity()" />
+    } @else {
+      <rect class="grain" [attr.x]="g().lx" [attr.y]="g().ly" [attr.width]="g().lw" [attr.height]="g().lh" [attr.filter]="'url(#' + uid + '-grain)'" [style.opacity]="grainOpacity()" />
+    }
   }
 
   @switch (family()) {

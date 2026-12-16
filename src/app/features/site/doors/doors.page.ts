@@ -4,6 +4,7 @@ import { I18n } from '../../../core/i18n/i18n.service';
 import { Seo } from '../../../core/seo/seo.service';
 import { SITE_URL } from '../../../core/seo/site-url';
 import { breadcrumbs, itemList } from '../seo/site-schema';
+import { PublicPhoto } from '../../../domain/catalog/media';
 import { DOOR_COLORS, DOOR_TYPES, DoorType, FAMILY_IDS, FamilyId as DoorFamily } from '../../../domain/catalog/product';
 import { Motion, Reveal, RevealGroup, morphList } from '../../../shared/motion';
 import { TPipe } from '../../../shared/pipes/t.pipe';
@@ -61,4 +62,7 @@ export default class DoorsPage {
   protected setFam(v: 'all' | DoorFamily): void { if (this.famSel() !== v) this.morph(() => this.famSel.set(v)); }
   private morph(update: () => void): void { morphList(this.host.nativeElement, '.model', update, this.injector, this.motion.reduced()); }
   protected hex(id: string): string { return DOOR_COLORS.find((c) => c.id === id)?.hex ?? id; }
+  /** a card is a grid cell of at least 230px (two columns on phones): the 480 and 960 WebP cover it */
+  protected readonly coverSizes = '(max-width: 640px) 50vw, 340px';
+  protected coverSrcset(c: PublicPhoto): string { return `${c.src['480']} 480w, ${c.src['960']} 960w`; }
 }
