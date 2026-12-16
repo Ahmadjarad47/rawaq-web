@@ -22,7 +22,7 @@ const SEVERITY_ICON: Record<Severity, string> = { info: 'info', warn: 'warn', ba
     .wrap { display: grid; }
     .nh { display: flex; align-items: center; gap: .55rem; padding: .8rem 1rem .7rem; border-block-end: 1px solid var(--line); }
     .nh b { font: 700 .98rem/1.3 var(--fh); }
-    .count { min-inline-size: 22px; block-size: 22px; padding-inline: 7px; border-radius: 99px; background: color-mix(in srgb, var(--bad) 14%, transparent); color: var(--bad); font: 700 .72rem/22px var(--fh); text-align: center; }
+    .ncount { min-inline-size: 22px; block-size: 22px; padding-inline: 7px; border-radius: 99px; background: color-mix(in srgb, var(--bad) 14%, transparent); color: var(--bad); font: 700 .72rem/22px var(--fh); text-align: center; }
     .nh .grow { flex: 1; }
     .all { border: 0; background: none; padding: .3rem .5rem; border-radius: 8px; color: var(--brass); font: 600 .78rem var(--fh); cursor: pointer; white-space: nowrap; }
     .all:hover:not(:disabled) { background: color-mix(in srgb, var(--brass) 10%, transparent); }
@@ -57,7 +57,7 @@ const SEVERITY_ICON: Record<Severity, string> = { info: 'info', warn: 'warn', ba
         <div class="wrap">
           <div class="nh" (click)="$event.stopPropagation()" (keydown)="$event.stopPropagation()" tabindex="-1">
             <b>{{ 'notif.title' | t }}</b>
-            @if (facade.count() > 0) { <span class="count" [attr.aria-label]="'notif.unread' | t: { n: facade.count() }">{{ facade.badge() }}</span> }
+            @if (facade.count() > 0) { <span class="ncount" [attr.aria-label]="'notif.unread' | t: { n: facade.count() }">{{ facade.badge() }}</span> }
             <span class="grow"></span>
             <button type="button" class="all" [disabled]="!facade.count()" (click)="facade.markAllRead()">{{ 'notif.markAll' | t }}</button>
           </div>
