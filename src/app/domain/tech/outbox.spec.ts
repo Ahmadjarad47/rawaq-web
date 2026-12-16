@@ -94,4 +94,12 @@ describe('tech outbox', () => {
     await box.remove('k2');
     expect((await box.list()).map((e) => e.id)).toEqual(['k1', 'k3']);
   });
+
+  it('never writes back an entry that sign-out cleared while it was in flight', async () => {
+    const box = await queue();
+    // the request fails while the queue is cleared under it (sign-out): the next user must not inherit it
+    const summary = await box.replay(async (e) => { if (e.id === 'k1') { for (const x of await box.list()) await box.remove(x.id); throw fail(0); } });
+    expect(summary.stopped).toBe(false);
+    expect(await box.list()).toEqual([]);
+  });
 });

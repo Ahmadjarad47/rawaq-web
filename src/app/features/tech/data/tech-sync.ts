@@ -77,6 +77,7 @@ export class TechSync {
 
   /** replays the queue now (no-op while offline or already running) */
   async run(): Promise<ReplaySummary | null> {
+    if (this.halted) return null;
     if (this.syncing()) { this.again = true; return null; }
     if (!this.browser || !this.online()) return null;
     this.syncing.set(true);
@@ -90,9 +91,23 @@ export class TechSync {
     } finally {
       this.syncing.set(false);
       await this.refresh();
+      const idle = this.idle;
+      this.idle = null;
+      idle?.();
       if (this.again) { this.again = false; void this.run(); }
     }
   }
+
+  private halted = false;
+  private idle: (() => void) | null = null;
+  /** sign-out: no new replay starts, and this waits for the running one to finish, so nothing it writes lands after the queue is cleared */
+  async halt(): Promise<void> {
+    this.halted = true;
+    this.again = false;
+    if (this.syncing()) await new Promise<void>((r) => (this.idle = r));
+  }
+  /** the sign-out did not happen (no network): replays go on */
+  resume(): void { this.halted = false; }
 
   /** "refresh and retry": reads the record again for its new version, then replays */
   async retry(e: OutboxEntry): Promise<void> {

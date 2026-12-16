@@ -26,6 +26,7 @@ import { DATA_MODE } from '../../../data/data.config';
 import { resetMockData } from '../../../data/mock/local-repository';
 import { initialsOf } from '../../../domain/users/user';
 import { Confirm, TPipe } from '../../../shared/ui';
+import { Toast } from '../../../core/toast.service';
 import { SmoothScroll } from '../../../shared/motion';
 import { NAV, permOf } from '../nav';
 import { MESSAGES as SETUP_MESSAGES } from '../setup/setup.i18n';
@@ -47,6 +48,7 @@ export class AdminShell {
   protected readonly confirm = inject(Confirm);
   protected readonly auth = inject(AuthService);
   private readonly router = inject(Router);
+  private readonly toast = inject(Toast);
   private readonly usersStore = inject(UsersStore);
   private readonly rolesStore = inject(RolesStore);
   /** real-time updates: the service follows the session and opens/closes the SSE stream (http builds) */
@@ -110,7 +112,7 @@ export class AdminShell {
     await this.router.navigateByUrl(first ? '/admin/' + first.path : '/admin/login');
   }
   protected async logout(): Promise<void> {
-    await this.auth.logout();
+    if (!(await this.auth.logout())) { this.toast.show(this.i18n.t('auth.logoutFailed')); return; }
     await this.router.navigateByUrl('/admin/login');
   }
   protected async reset(): Promise<void> {

@@ -178,6 +178,18 @@ export class TechData {
     return (await this.load<PublicProductDto[]>('products', () => this.client.get<PublicProductDto[]>('/public/products'))).value ?? [];
   }
 
+  /**
+   * Binds the phone's cache and write queue to the signed-in user (the `owner` key). If they belong to someone else they are dropped before anything
+   * is read or replayed, so one technician's queued writes never go out under the next one's token. Data stored before the owner key existed is kept
+   * only when its cached identity is this user.
+   */
+  async bindTo(userId: string | null | undefined): Promise<void> {
+    if (!userId) return; // offline, nobody to compare with: the guard opened on the cached identity
+    const owner = (await this.cache.read<string>('owner'))?.value ?? (await this.cachedMe())?.id ?? null;
+    if (owner !== userId) await this.forget();
+    await this.cache.write('owner', userId);
+  }
+
   /** sign out: the next person on this phone must not see this one's jobs */
   async forget(): Promise<void> {
     await this.cache.clear();

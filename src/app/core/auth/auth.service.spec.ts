@@ -115,14 +115,55 @@ describe('AuthService (http mode)', () => {
     expect(hardNavigate).toHaveBeenCalledWith('/admin/login?reason=revoked');
   });
 
-  it('logout still signs out locally when the call fails', async () => {
+  it('logout stays signed in when the server cannot end the session (the refresh cookie would sign the next person in)', async () => {
     const l = auth.login('a@b.co', 'x');
     (await nextRequest(ctrl, (r) => r.urlWithParams === '/api/v1/auth/login')).flush(signIn());
     await l;
     const p = auth.logout();
     (await nextRequest(ctrl, (r) => r.urlWithParams === '/api/v1/auth/logout')).flush({}, { status: 500, statusText: 'x' });
-    await p;
+    expect(await p).toBe(false);
+    expect(auth.isLoggedIn()).toBe(true);
+    expect(hardNavigate).not.toHaveBeenCalled();
+  });
+
+  it('logout offline stays signed in too', async () => {
+    const l = auth.login('a@b.co', 'x');
+    (await nextRequest(ctrl, (r) => r.urlWithParams === '/api/v1/auth/login')).flush(signIn());
+    await l;
+    const p = auth.logout('/tech/login');
+    (await nextRequest(ctrl, (r) => r.urlWithParams === '/api/v1/auth/logout')).error(new ProgressEvent('error'), { status: 0 });
+    expect(await p).toBe(false);
+    expect(auth.isLoggedIn()).toBe(true);
+  });
+
+  it('logout signs out locally when the server says there is no session (401) and reloads at the given page', async () => {
+    const l = auth.login('a@b.co', 'x');
+    (await nextRequest(ctrl, (r) => r.urlWithParams === '/api/v1/auth/login')).flush(signIn());
+    await l;
+    const p = auth.logout('/tech/login');
+    (await nextRequest(ctrl, (r) => r.urlWithParams === '/api/v1/auth/logout')).flush({}, { status: 401, statusText: 'x' });
+    expect(await p).toBe(true);
     expect(auth.isLoggedIn()).toBe(false);
+    expect(hardNavigate).toHaveBeenCalledWith('/tech/login');
+  });
+
+  it('the server\'s session-revoked event for our own sign-out does not show "your session was ended"', async () => {
+    const l = auth.login('a@b.co', 'x');
+    (await nextRequest(ctrl, (r) => r.urlWithParams === '/api/v1/auth/login')).flush(signIn());
+    await l;
+    const p = auth.logout();
+    const req = await nextRequest(ctrl, (r) => r.urlWithParams === '/api/v1/auth/logout');
+    auth.expireSession(); // the live stream delivers session-revoked before the POST answers
+    req.flush(null, { status: 204, statusText: 'No Content' });
+    await p;
+    expect(hardNavigate).toHaveBeenCalledTimes(1);
+    expect(hardNavigate).toHaveBeenCalledWith('/admin/login');
+  });
+
+  it('logout calls the server even when no access token is held (the cookie is the session)', async () => {
+    const p = auth.logout();
+    (await nextRequest(ctrl, (r) => r.method === 'POST' && r.urlWithParams === '/api/v1/auth/logout')).flush(null, { status: 204, statusText: 'No Content' });
+    expect(await p).toBe(true);
   });
 
   it('losing the access token (failed refresh) logs the user out without touching me()', async () => {

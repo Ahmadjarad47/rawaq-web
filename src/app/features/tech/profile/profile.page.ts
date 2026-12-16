@@ -1,16 +1,14 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { AuthService } from '../../../core/auth/auth.service';
-import { TokenStore } from '../../../core/auth/token-store';
 import { I18n } from '../../../core/i18n/i18n.service';
 import { Theme } from '../../../core/theme/theme.service';
-import { IdentityApi } from '../../../data/http/identity.api';
 import { Icon } from '../../../shared/ui/icon';
 import { TPipe } from '../../../shared/pipes/t.pipe';
 import { TechData } from '../data/tech-data';
 import { QueueList } from '../parts/queue-list';
 import { TECH_LOGIN_URL } from '../tech.guard';
-import { TechDialog } from '../ui/tech-ui';
+import { TechDialog, TechToast } from '../ui/tech-ui';
 
 /** "Profile" (spec 17 section 11): who is signed in and their teams, language and theme, the sync queue (retry / discard), sync now, sign out (the phone forgets this person's data). */
 @Component({
@@ -60,9 +58,8 @@ export default class ProfilePage {
   protected readonly data = inject(TechData);
   protected readonly sync = this.data.sync;
   private readonly dialog = inject(TechDialog);
+  private readonly toast = inject(TechToast);
   private readonly router = inject(Router);
-  private readonly identity = inject(IdentityApi);
-  private readonly tokens = inject(TokenStore);
   private readonly auth = inject(AuthService);
 
   protected when(iso: string): string { return this.i18n.date(iso, { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }); }
@@ -71,8 +68,14 @@ export default class ProfilePage {
   protected async logout(): Promise<void> {
     const n = this.sync.entries().length;
     if (n && !(await this.dialog.ask(this.i18n.t('tech.profile.logoutConfirm', { n }), { yes: this.i18n.t('tech.profile.logout'), no: this.i18n.t('tech.confirm.no'), danger: true }))) return;
-    try { if (this.auth.isLoggedIn()) await this.identity.logout(); } catch { /* already signed out, or offline */ }
-    this.tokens.clear();
+    // no replay may write after the queue is cleared
+    await this.sync.halt();
+    // the server session must end (the refresh cookie would sign the next person in as this one); without network the phone stays signed in
+    if (!(await this.auth.logout(TECH_LOGIN_URL))) {
+      this.sync.resume();
+      this.toast.show(this.i18n.t('tech.profile.logoutOffline'), 5000);
+      return;
+    }
     await this.data.forget();
     await this.router.navigateByUrl(TECH_LOGIN_URL);
   }

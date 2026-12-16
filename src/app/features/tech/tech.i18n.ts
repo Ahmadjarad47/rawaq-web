@@ -52,7 +52,7 @@ export const MESSAGES: Messages = {
     'tech.dir.left-in': 'يسار لجوّا', 'tech.dir.right-in': 'يمين لجوّا', 'tech.dir.left-out': 'يسار لبرّا', 'tech.dir.right-out': 'يمين لبرّا', 'tech.dir.double': 'دلفتين', 'tech.dir.sliding': 'سحّاب',
     // profile & queue
     'tech.profile.title': 'حسابي', 'tech.profile.teams': 'فرقي', 'tech.profile.language': 'English', 'tech.profile.theme': 'الوضع الليلي', 'tech.profile.themeLight': 'الوضع النهاري',
-    'tech.profile.logout': 'تسجيل الخروج', 'tech.profile.logoutConfirm': 'في {n} شغلة لسا ما انبعتت. إذا طلعت بيضيعوا. أكيد؟', 'tech.profile.admin': 'لوحة الإدارة',
+    'tech.profile.logout': 'تسجيل الخروج', 'tech.profile.logoutOffline': 'ما في اتصال. لازم يكون في إنترنت لتسجيل الخروج، والا الشخص اللي بعدك بيفوت بحسابك. جرّب لما يرجع الاتصال.', 'tech.profile.logoutConfirm': 'في {n} شغلة لسا ما انبعتت. إذا طلعت بيضيعوا. أكيد؟', 'tech.profile.admin': 'لوحة الإدارة',
     'tech.queue.title': 'طابور المزامنة', 'tech.queue.empty': 'ما في شي بالطابور', 'tech.queue.retry': 'تحديث وإعادة المحاولة', 'tech.queue.discard': 'تجاهل',
     'tech.queue.conflict': 'تعارض: المكتب عدّل هالسجل بعد ما فتحته', 'tech.queue.rejected': 'مرفوض', 'tech.queue.discardConfirm': 'تجاهل هالتعديل؟ ما رح ينبعت.',
     'tech.op.job-status': 'حالة المهمة ← {s}', 'tech.op.job-note': 'ملاحظة على مهمة', 'tech.op.visit-done': 'إنجاز زيارة', 'tech.op.visit-note': 'ملاحظة على زيارة',
@@ -106,7 +106,7 @@ export const MESSAGES: Messages = {
     'tech.survey.noOpenings': 'Add at least one opening to submit', 'tech.survey.confirmSubmit': 'Submit the survey to the office? You cannot edit it after.',
     'tech.dir.left-in': 'Left, in', 'tech.dir.right-in': 'Right, in', 'tech.dir.left-out': 'Left, out', 'tech.dir.right-out': 'Right, out', 'tech.dir.double': 'Double', 'tech.dir.sliding': 'Sliding',
     'tech.profile.title': 'Profile', 'tech.profile.teams': 'My teams', 'tech.profile.language': 'العربية', 'tech.profile.theme': 'Dark mode', 'tech.profile.themeLight': 'Light mode',
-    'tech.profile.logout': 'Sign out', 'tech.profile.logoutConfirm': '{n} changes have not been sent. Signing out loses them. Sure?', 'tech.profile.admin': 'Admin panel',
+    'tech.profile.logout': 'Sign out', 'tech.profile.logoutOffline': 'No connection. Signing out needs the network, otherwise the next person would be signed in as you. Try again when you are back online.', 'tech.profile.logoutConfirm': '{n} changes have not been sent. Signing out loses them. Sure?', 'tech.profile.admin': 'Admin panel',
     'tech.queue.title': 'Sync queue', 'tech.queue.empty': 'Nothing queued', 'tech.queue.retry': 'Refresh and retry', 'tech.queue.discard': 'Discard',
     'tech.queue.conflict': 'Conflict: the office changed this record after you opened it', 'tech.queue.rejected': 'Refused', 'tech.queue.discardConfirm': 'Discard this change? It will not be sent.',
     'tech.op.job-status': 'Job status → {s}', 'tech.op.job-note': 'Job note', 'tech.op.visit-done': 'Visit done', 'tech.op.visit-note': 'Visit note',
