@@ -36,8 +36,8 @@ const MANIFEST = '/manifest-tech.webmanifest';
             <app-icon name="refresh" [size]="16" />{{ queued() + problems() }}
           </a>
         }
-        <span class="t-net" [class.off]="!sync.online()" [attr.title]="(sync.online() ? 'tech.online' : 'tech.offline') | t">
-          <app-icon [name]="sync.online() ? 'pulse' : 'cloud-off'" [size]="18" />
+        <span class="t-net" [class.off]="!sync.online()" role="status">
+          <app-icon [name]="sync.online() ? 'pulse' : 'cloud-off'" [size]="18" /><small>{{ (sync.online() ? 'tech.online' : 'tech.offline') | t }}</small>
         </span>
       </header>
       @if (!sync.online()) { <div class="t-offline" role="status"><app-icon name="cloud-off" [size]="18" />{{ 'tech.offlineBanner' | t }}</div> }

@@ -21,6 +21,8 @@ import { Loaded, TechData } from '../data/tech-data';
       @if (!s.fresh && s.at) { <p class="t-stamp"><app-icon name="cloud-off" [size]="14" />{{ 'tech.cached' | t }} · {{ 'tech.lastUpdated' | t: { t: when(s.at) } }}</p> }
       @if (notLinked()) { <p class="t-note">{{ 'tech.notLinked' | t }}</p> }
       @if (view(); as a) {
+        <input class="find" type="search" enterkeyhint="search" [value]="q()" (input)="q.set($any($event.target).value)"
+               [attr.placeholder]="'tech.agenda.search' | t" [attr.aria-label]="'tech.agenda.search' | t" />
         @for (sec of sections(); track sec.key) {
           <div class="t-sec"><h2>{{ 'tech.agenda.' + sec.key | t }}</h2><span class="t-muted">{{ sec.items.length }}</span></div>
           @for (i of sec.items; track i.type + i.id) {
@@ -55,6 +57,7 @@ import { Loaded, TechData } from '../data/tech-data';
     }`,
   styles: `
     .t-grow { flex: 1; }
+    .find { inline-size: 100%; min-height: 44px; margin-block: 4px 2px; padding: 8px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: var(--ink); font: 15px var(--fb); }
     .item { padding-block: 12px; }
     .item.dim { opacity: .72; }
     .kind { font-size: 12px; font-weight: 700; padding: 1px 8px; border-radius: 6px; background: var(--info-s); color: var(--info); }
@@ -75,7 +78,18 @@ export default class AgendaPage {
     const a = this.state()?.value;
     return a ? agendaWithPending(a, this.data.sync.entries()) : null;
   });
-  protected readonly sections = computed(() => (this.view() ? agendaSections(this.view()!) : []));
+  /** a quick filter over the loaded jobs (customer, order / ticket number, address, door code) */
+  protected readonly q = signal('');
+  protected readonly sections = computed(() => {
+    const v = this.view();
+    if (!v) return [];
+    const q = this.q().trim().toLowerCase();
+    const all = agendaSections(v);
+    if (!q) return all;
+    const hit = (i: AgendaItem): boolean =>
+      [i.customerName, i.orderNo, i.ticketNo, i.address, i.doorCode].some((x) => !!x && String(x).toLowerCase().includes(q));
+    return all.map((s) => ({ ...s, items: s.items.filter(hit) }));
+  });
   protected readonly queued = computed(() => new Set(this.data.sync.entries().map((e) => e.target)));
   protected readonly notLinked = computed(() => this.data.me()?.teams.length === 0);
   protected readonly tone = statusTone;

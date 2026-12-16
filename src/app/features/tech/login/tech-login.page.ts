@@ -25,12 +25,14 @@ import { MESSAGES } from '../tech.i18n';
         <p class="mut">{{ 'tech.login.sub' | t }}</p>
         <form (submit)="$event.preventDefault(); submit()" novalidate>
           <label>{{ 'tech.login.email' | t }}
-            <input type="email" dir="ltr" autocomplete="username" inputmode="email" [value]="email()" (input)="email.set($any($event.target).value)" />
+            <input type="email" dir="ltr" autocomplete="username" inputmode="email" [value]="email()" (input)="email.set($any($event.target).value)"
+                   [attr.aria-invalid]="badEmail() ? 'true' : null" [attr.aria-describedby]="error() ? 'tl-err' : null" />
           </label>
           <label>{{ 'tech.login.password' | t }}
-            <input type="password" dir="ltr" autocomplete="current-password" [value]="password()" (input)="password.set($any($event.target).value)" />
+            <input type="password" dir="ltr" autocomplete="current-password" [value]="password()" (input)="password.set($any($event.target).value)"
+                   [attr.aria-invalid]="badPassword() ? 'true' : null" [attr.aria-describedby]="error() ? 'tl-err' : null" />
           </label>
-          @if (error()) { <p class="err" role="alert">{{ error() }}</p> }
+          @if (error()) { <p id="tl-err" class="err" role="alert">{{ error() }}</p> }
           <button type="submit" class="go" [disabled]="busy()">{{ 'tech.login.submit' | t }}</button>
         </form>
         <div class="foot">
@@ -46,6 +48,7 @@ import { MESSAGES } from '../tech.i18n';
     .mut { color: var(--mut); margin: 0 0 18px; }
     form { display: grid; gap: 12px; text-align: start; }
     label { display: grid; gap: 4px; font-size: 13px; color: var(--mut); }
+    input[aria-invalid='true'] { border-color: var(--bad); }
     input { min-height: 48px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: var(--ink); font: 16px var(--fb); }
     .err { margin: 0; padding: 10px 12px; border-radius: 10px; background: var(--bad-s); color: var(--bad); font-size: 14px; }
     .go { min-height: 50px; border-radius: 12px; border: 0; background: var(--dark); color: var(--on-dark); font: 700 16px var(--fb); cursor: pointer; }
@@ -66,6 +69,10 @@ export default class TechLoginPage {
   protected readonly busy = signal(false);
   protected readonly errKey = signal('');
   protected readonly error = computed(() => (this.errKey() ? this.i18n.t(this.errKey()) : ''));
+  /** which field the message is about (an empty one, or both after a refused sign-in; none when offline) */
+  private readonly fieldErr = computed(() => !!this.errKey() && this.errKey() !== 'tech.login.offline');
+  protected readonly badEmail = computed(() => this.fieldErr() && (this.errKey() !== 'auth.err.required' || !this.email().trim()));
+  protected readonly badPassword = computed(() => this.fieldErr() && (this.errKey() !== 'auth.err.required' || !this.password()));
   private readonly back = safeReturn(this.route.snapshot.queryParamMap.get('returnUrl'));
 
   constructor() {

@@ -44,7 +44,7 @@ import { TechDialog } from '../ui/tech-ui';
     </p>
     <app-tech-queue />
 
-    <button type="button" class="t-btn danger block out" (click)="logout()"><app-icon name="logout" [size]="18" />{{ 'tech.profile.logout' | t }}</button>`,
+    <button type="button" class="t-btn danger quiet block out" (click)="logout()"><app-icon name="logout" [size]="18" />{{ 'tech.profile.logout' | t }}</button>`,
   styles: `
     h1 { margin-bottom: 12px; }
     .name { font-weight: 700; font-size: 18px; }
