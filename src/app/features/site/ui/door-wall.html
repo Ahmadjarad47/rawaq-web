@@ -1,5 +1,5 @@
 @let l = L();
-<div class="dw-scene" [class.dark-wall]="darkWall()" role="img" [attr.aria-label]="aria()"
+<div #scene class="dw-scene" [class.real]="real()" [class.dark-wall]="darkWall()" role="img" [attr.aria-label]="aria()"
   [style.--wall]="wallHex()" [style.--sw]="l.sceneW" [style.--sh]="l.sceneH" [style.--fl]="l.floor"
   [style.--ow]="l.outerW" [style.--oh]="l.outerH" [style.--lw]="l.leafW" [style.--lh]="l.leafH" [style.--in]="l.inset">
   <div class="dw-stage">
@@ -17,6 +17,13 @@
     <span class="dw-dim w" aria-hidden="true"><b>{{ cm(spec().widthCm) }}</b></span>
     <span class="dw-dim h" aria-hidden="true"><b>{{ cm(spec().heightCm) }}</b></span>
   </div>
+
+  <!-- the 3D room (drawn over the CSS room once its first frame is ready) and its size lines, placed on the projected leaf -->
+  <canvas #cv class="dw-cv" aria-hidden="true"></canvas>
+  @if (real() && rect(); as r) {
+    <span class="dw-dim w px" aria-hidden="true" [style.left.px]="r.x" [style.top.px]="r.y - 26" [style.width.px]="r.w"><b>{{ cm(spec().widthCm) }}</b></span>
+    <span class="dw-dim h px" aria-hidden="true" [style.left.px]="r.x - 22" [style.top.px]="r.y" [style.height.px]="r.h"><b>{{ cm(spec().heightCm) }}</b></span>
+  }
 
   @if (price() !== null) {
     <div class="dw-badge price"><small>{{ 'site.wall.price' | t }}</small><b>{{ price() | kwd }}</b></div>

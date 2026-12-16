@@ -1,15 +1,17 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, model } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, afterNextRender, computed, effect, inject, input, model, signal, untracked, viewChild } from '@angular/core';
 import { I18n } from '../../../core/i18n/i18n.service';
 import { DOOR_COLORS } from '../../../domain/catalog/product';
 import { KwdPipe } from '../../../shared/pipes/kwd.pipe';
 import { TPipe } from '../../../shared/pipes/t.pipe';
 import { DoorSpec } from '../../../shared/three/door-spec';
+import type { RoomEngine, ScreenRect } from '../../../shared/three/room-engine';
 import { THREE_MESSAGES } from '../../../shared/three/three.i18n';
+import { Motion } from '../../../shared/motion';
 import { DoorArt } from './door-art';
 
 /** wall paints the customer can try behind the door (the first is the default) */
 export const WALL_COLORS: readonly { id: string; hex: string }[] = [
-  { id: 'linen', hex: '#ebe4d8' },
+  { id: 'linen', hex: '#e2d9ca' },
   { id: 'white', hex: '#f6f4f0' },
   { id: 'sage', hex: '#c8cdbd' },
   { id: 'sand', hex: '#d9c4a6' },
@@ -39,6 +41,11 @@ export const wallLayout = (widthCm: number, heightCm: number): WallLayout => {
   };
 };
 
+/** checked before the three chunk is downloaded (scene-kit would pull three into this bundle) */
+const webglAvailable = (): boolean => {
+  try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch { return false; }
+};
+
 /** #rrggbb scaled toward black (k < 1) */
 const shade = (hex: string, k: number): string => {
   const m = /^#?([0-9a-f]{6})$/i.exec(hex.trim());
@@ -50,7 +57,9 @@ const shade = (hex: string, k: number): string => {
 
 /**
  * The door as if it were already installed: a painted wall, skirting and floor, the door drawn at its real size,
- * size lines, an instant-price badge and wall paints to try. Pure HTML/CSS + the SVG door art: no WebGL.
+ * size lines, an instant-price badge and wall paints to try. The picture is a three.js room (RoomEngine: plaster wall, parquet,
+ * window light, the real door model) loaded lazily near the viewport; until it lands, and on devices without WebGL, the
+ * HTML/CSS room with the SVG door art stands in.
  */
 @Component({
   selector: 'app-door-wall',
@@ -81,7 +90,69 @@ export class DoorWall {
   protected readonly aria = computed(() =>
     this.i18n.t('site.wall.aria', { name: this.label() || this.i18n.t('site.cfg.preview'), w: this.spec().widthCm, h: this.spec().heightCm }));
 
-  constructor() { this.i18n.add(THREE_MESSAGES); }
+  /** false = keep the drawn room (no WebGL even when available) */
+  readonly realistic = input(true);
+
+  private readonly cv = viewChild<ElementRef<HTMLCanvasElement>>('cv');
+  private readonly sceneEl = viewChild<ElementRef<HTMLElement>>('scene');
+  private readonly motion = inject(Motion);
+  /** the 3D room has drawn its first frame */
+  protected readonly real = signal(false);
+  /** the leaf on the 3D picture (CSS px), for the size lines */
+  protected readonly rect = signal<ScreenRect | null>(null);
+  private engine: RoomEngine | null = null;
+  private ro: ResizeObserver | null = null;
+  private io: IntersectionObserver | null = null;
+  private destroyed = false;
+
+  constructor() {
+    this.i18n.add(THREE_MESSAGES);
+    afterNextRender(() => void this.init());
+    effect(() => { const s = this.spec(); untracked(() => this.engine?.setSpec(s)); });
+    effect(() => { const h = this.wallHex(); untracked(() => this.engine?.setWallColor(h)); });
+    inject(DestroyRef).onDestroy(() => this.teardown());
+  }
+
+  /** three + the room come in a lazy chunk, once the picture is near the viewport and the page is idle */
+  private async init(): Promise<void> {
+    const cv = this.cv()?.nativeElement, el = this.sceneEl()?.nativeElement;
+    if (!cv || !el || !this.realistic() || !webglAvailable()) return;
+    await this.nearViewport(el);
+    if (this.destroyed) return;
+    try {
+      const { RoomEngine } = await import('../../../shared/three/room-engine');
+      if (this.destroyed) return;
+      this.engine = new RoomEngine(cv, this.spec(), this.wallHex(), () => this.motion.reduced(), {
+        onRect: (r) => { this.rect.set(r); this.real.set(true); },
+        onContextLost: () => { this.real.set(false); this.teardown(); },
+      });
+      this.engine.resize(el.clientWidth, el.clientHeight);
+      this.ro = new ResizeObserver((e) => { const r = e[0]?.contentRect; if (r) this.engine?.resize(r.width, r.height); });
+      this.ro.observe(el);
+    } catch (err) {
+      console.warn('[door-wall] 3D room unavailable, keeping the drawn room', err);
+      this.teardown();
+    }
+  }
+
+  private nearViewport(el: HTMLElement): Promise<void> {
+    const idle = (): Promise<void> => new Promise((r) => (typeof requestIdleCallback === 'function' ? requestIdleCallback(() => r(), { timeout: 900 }) : setTimeout(r, 60)));
+    if (typeof IntersectionObserver === 'undefined') return idle();
+    return new Promise((resolve) => {
+      this.io = new IntersectionObserver((e) => {
+        if (!e.some((x) => x.isIntersecting)) return;
+        this.io?.disconnect(); this.io = null;
+        void idle().then(resolve);
+      }, { rootMargin: '300px' });
+      this.io.observe(el);
+    });
+  }
+
+  private teardown(): void {
+    this.destroyed = true;
+    this.io?.disconnect(); this.ro?.disconnect(); this.io = this.ro = null;
+    this.engine?.dispose(); this.engine = null;
+  }
 
   protected pickWall(id: string): void { this.wall.set(id); }
 }

@@ -53,4 +53,14 @@ describe('DoorWall', () => {
     const { el } = render({ spec: { ...DEFAULT_SPEC, colorId: 'walnut' } });
     expect((el.querySelector('rect.frame') as SVGRectElement).style.fill).not.toBe('');
   });
+
+  it('keeps the drawn room, with its size lines, when the device has no WebGL', async () => {
+    const { f, el } = render({ price: 64 });
+    await new Promise((r) => setTimeout(r, 0));
+    f.detectChanges();
+    expect(el.querySelector('canvas.dw-cv')).not.toBeNull();
+    expect(el.querySelector('.dw-scene')?.classList.contains('real')).toBe(false);
+    expect(el.querySelector('.dw-dim.px')).toBeNull();
+    expect(el.querySelectorAll('.dw-stage .dw-dim').length).toBe(2);
+  });
 });

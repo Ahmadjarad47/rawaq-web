@@ -100,3 +100,12 @@
 @media (prefers-reduced-motion: reduce) {
   .dw-door, .dw-contact, .dw-dim, .dw-scene { transition: none; }
 }
+
+/* the 3D room: fades in over the drawn room once its first frame is ready; the drawn room then hides */
+.dw-cv { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; display: block; opacity: 0; transition: opacity .45s var(--ease-out, ease); pointer-events: none; }
+.dw-scene.real .dw-cv { opacity: 1; }
+.dw-scene.real .dw-stage { visibility: hidden; transition: visibility 0s .45s; }
+/* size lines placed on the projected leaf (inline px from the engine) */
+.dw-dim.px { transform: none; inset-block-end: auto; z-index: 1; }
+.dw-dim.w.px { block-size: 0; }
+.dw-dim.h.px { inline-size: 0; }
