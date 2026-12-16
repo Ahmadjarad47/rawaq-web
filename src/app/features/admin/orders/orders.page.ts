@@ -69,8 +69,8 @@ export default class OrdersPage {
   protected readonly counts = this.facade.statusCounts;
   protected readonly rows = this.pager.rows;
   protected readonly filtered = computed(() => { const q = this.pager.query(); return q.status !== 'all' || q.pay !== 'all' || !!q.q.trim() || !!q.projectId; });
-  /** the site sits under the customer name (one column less, so the money columns fit at 1440) */
-  protected readonly cols = ['id', 'customer', 'project', 'due', 'stage', 'status', 'pay', 'total', 'rem'];
+  /** the project sits under the order number and the site under the customer name (two columns less, so the money columns fit at 1440) */
+  protected readonly cols = ['id', 'customer', 'due', 'stage', 'status', 'pay', 'total', 'rem'];
   /** the sortable headers and the API sort each one means (the API sorts newest | due | amount only) */
   private static readonly SORT_OF: Record<string, OrderSort> = { id: 'newest', due: 'due', total: 'amount' };
   protected readonly sortCol = computed(() => ({ newest: 'id', due: 'due', amount: 'total' })[this.sort()]);

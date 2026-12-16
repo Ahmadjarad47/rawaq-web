@@ -53,3 +53,5 @@ h2 small { font-weight: 400; font-size: .8rem; margin-inline-start: .5rem; }
   .live-chip small { display: none; }
   .dash-tools { inline-size: 100%; justify-content: space-between; }
 }
+/* the digest and margin cards render nothing when they do not apply (demo build, no permission): no empty grid gaps */
+app-digest-card:empty, app-margin-card:empty { display: none; }

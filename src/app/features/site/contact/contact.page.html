@@ -44,7 +44,7 @@
         </label>
         <label class="field"><span>{{ 'site.contact.message' | t }}<span class="req" aria-hidden="true">*</span></span>
           <textarea rows="4" required [attr.maxlength]="maxMessage" aria-describedby="msg-count" [value]="message()" (input)="on(message, $event)" [attr.aria-invalid]="msgErr() ? 'true' : null"></textarea>
-          <small id="msg-count" class="count muted" dir="ltr" [class.near]="message().length > maxMessage - 200">{{ 'site.contact.count' | t: { n: message().length, max: maxMessage } }}</small>
+          <small id="msg-count" class="msg-count muted" dir="ltr" [class.near]="message().length > maxMessage - 200">{{ 'site.contact.count' | t: { n: message().length, max: maxMessage } }}</small>
           @if (msgErr(); as k) { <small class="err">{{ k | t: { max: maxMessage } }}</small> }
         </label>
         <button class="btn brass lg" type="submit" [disabled]="sending()">{{ 'site.contact.send' | t }}</button>

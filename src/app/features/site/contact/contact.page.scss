@@ -13,8 +13,8 @@ a.m:focus-visible { color: var(--brass); }
 /* the same boxed field as the configurator (styles/_base.scss) */
 :host input, :host textarea { color: var(--ink); font-size: 1.05rem; min-block-size: 48px; }
 .req { color: var(--bad); margin-inline-start: .15rem; }
-.count { justify-self: end; font-size: .8rem; font-variant-numeric: tabular-nums; }
-.count.near { color: var(--warn); }
+.msg-count { justify-self: end; font-size: .8rem; font-variant-numeric: tabular-nums; }
+.msg-count.near { color: var(--warn); }
 /* a utility page: a short head so the form starts above the fold */
 .page-head.compact { padding-block: calc(var(--head-h) + clamp(1.2rem, 3vw, 2.4rem)) clamp(1.4rem, 3vw, 2.4rem); }
 .page-head.compact h1 { font-size: clamp(2rem, 1.3rem + 2.2vw, 3.2rem); }
