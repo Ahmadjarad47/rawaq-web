@@ -14,8 +14,8 @@ import { MatListModule } from '@angular/material/list';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatSidenavModule } from '@angular/material/sidenav';
 import { MatToolbarModule } from '@angular/material/toolbar';
-import { map } from 'rxjs';
-import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { filter, map } from 'rxjs';
+import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { AuthService } from '../../../core/auth/auth.service';
 import { UsersStore, RolesStore } from '../../../core/auth/users.stores';
 import { I18n } from '../../../core/i18n/i18n.service';
@@ -27,7 +27,10 @@ import { resetMockData } from '../../../data/mock/local-repository';
 import { initialsOf } from '../../../domain/users/user';
 import { Confirm, TPipe } from '../../../shared/ui';
 import { SmoothScroll } from '../../../shared/motion';
-import { NAV, permOf } from '../nav';
+import { NAV, NavGroup, permOf } from '../nav';
+
+/** the ~20 setup screens and the site content fold into collapsible groups (the daily screens stay visible) */
+const COLLAPSIBLE: ReadonlySet<NavGroup> = new Set<NavGroup>(['setup', 'site']);
 import { MESSAGES as SETUP_MESSAGES } from '../setup/setup.i18n';
 import { autoLabelTables } from '../../../shared/ui/table-labels';
 import { MatDialog, MatDialogRef } from '@angular/material/dialog';
@@ -57,10 +60,26 @@ export class AdminShell {
   protected readonly initials = initialsOf;
   protected readonly groups = computed(() =>
     (['main', 'sales', 'factory', 'finance', 'setup', 'site', 'admin'] as const)
-      .map((g) => ({ key: `nav.group.${g}`, items: NAV.filter((n) => n.group === g && (!n.httpOnly || DATA_MODE === 'http') && this.auth.can(`${permOf(n)}.view`)) }))
+      .map((g) => ({ key: `nav.group.${g}`, collapsible: COLLAPSIBLE.has(g), items: NAV.filter((n) => n.group === g && (!n.httpOnly || DATA_MODE === 'http') && this.auth.can(`${permOf(n)}.view`)) }))
       .filter((g) => g.items.length));
+  /** the current address (to open the collapsed group that holds the current page) */
+  private readonly url = toSignal(this.router.events.pipe(filter((e) => e instanceof NavigationEnd), map(() => this.router.url)), { initialValue: this.router.url });
+  /** groups the user opened or closed by hand (otherwise: open only around the current page) */
+  private readonly groupToggled = signal<Record<string, boolean>>({});
+  protected isGroupOpen(g: { key: string; items: { path: string }[] }): boolean {
+    const t = this.groupToggled()[g.key];
+    if (t !== undefined) return t;
+    const u = this.url().split(/[?#]/)[0];
+    return g.items.some((n) => u === '/admin/' + n.path || u.startsWith('/admin/' + n.path + '/'));
+  }
+  protected toggleGroup(g: { key: string; items: { path: string }[] }): void {
+    const next = !this.isGroupOpen(g);
+    this.groupToggled.update((m) => ({ ...m, [g.key]: next }));
+  }
   protected readonly today = computed(() =>
-    new Intl.DateTimeFormat(this.i18n.locale() + '-u-nu-latn', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(new Date()));
+    new Intl.DateTimeFormat(this.i18n.locale() + '-u-nu-latn', this.mobile()
+      ? { weekday: 'short', day: 'numeric', month: 'short' } // phones: short enough to never be cut off
+      : { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(new Date()));
   protected readonly roleName = computed(() => { const r = this.auth.currentRole(); return r ? this.i18n.pick(r.name, r.nameEn) : ''; });
   /** the mock-data demo build only: the real API never shows the «نسخة تجريبية» chip nor the reset-data button */
   protected readonly demo = DATA_MODE !== 'http';
