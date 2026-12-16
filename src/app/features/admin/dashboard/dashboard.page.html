@@ -66,7 +66,7 @@
         <mat-card appearance="outlined" class="kpi"><small>{{ 'dashboard.profit.revenue' | t }}</small><strong>{{ profit().revenue | kwd }}</strong></mat-card>
         <mat-card appearance="outlined" class="kpi"><small>{{ 'dashboard.profit.cost' | t }}</small><strong>{{ profit().cost | kwd }}</strong></mat-card>
         <mat-card appearance="outlined" class="kpi accent"><small>{{ 'dashboard.profit.profit' | t }}</small><strong [class.neg]="profit().profit < 0">{{ profit().profit | kwd }}</strong></mat-card>
-        <mat-card appearance="outlined" class="kpi"><small>{{ 'dashboard.profit.margin' | t }}</small><strong [class.neg]="profit().marginPct < 0">{{ i18n.number(profit().marginPct, 1) }}%</strong></mat-card>
+        <mat-card appearance="outlined" class="kpi"><small>{{ 'dashboard.profit.margin' | t }} <mat-icon class="help" svgIcon="info" tabindex="0" role="img" [attr.aria-label]="'dashboard.profit.marginHelp' | t" [matTooltip]="'dashboard.profit.marginHelp' | t" /></small><strong [class.neg]="profit().marginPct < 0">{{ i18n.number(profit().marginPct, 1) }}%</strong></mat-card>
       </div>
       <p class="muted note">
         {{ 'dashboard.profit.note' | t: { n: profit().ordersCosted } }}

@@ -8,7 +8,7 @@ export const REVIEW_MESSAGES: Messages = {
     'rv.status.all': 'الكل', 'rv.status.pending': 'بانتظار الإرسال', 'rv.status.requested': 'أُرسل الطلب', 'rv.status.submitted': 'بانتظار المراجعة', 'rv.status.approved': 'منشور', 'rv.status.hidden': 'مخفي',
     'rv.filter.rating': 'النجوم', 'rv.filter.allRatings': 'كل النجوم', 'rv.filter.stars': '{n} نجوم', 'rv.filter.allTeams': 'كل الفرق', 'rv.f.team': 'الفريق', 'rv.search': 'بحث برقم الطلب أو العميل أو الاسم أو التعليق',
     'rv.col.order': 'الطلب', 'rv.col.customer': 'العميل', 'rv.col.team': 'الفريق', 'rv.col.rating': 'التقييم', 'rv.col.comment': 'التعليق', 'rv.col.status': 'الحالة', 'rv.col.date': 'التاريخ',
-    'rv.empty': 'لا تقييمات', 'rv.noPhone': 'ما في هاتف', 'rv.noComment': 'بلا تعليق', 'rv.noConsent': 'لم يوافق على النشر', 'rv.consent': 'وافق على النشر',
+    'rv.empty': 'لا تقييمات', 'rv.noPhone': 'لا يوجد هاتف', 'rv.noComment': 'بلا تعليق', 'rv.noConsent': 'لم يوافق على النشر', 'rv.consent': 'وافق على النشر',
     'rv.heading': 'تقييم الطلب', 'rv.f.order': 'الطلب', 'rv.f.customer': 'العميل', 'rv.f.installed': 'تاريخ التركيب', 'rv.f.requested': 'أُرسل الطلب', 'rv.f.requests': 'عدد الرسائل', 'rv.f.expires': 'ينتهي الرابط',
     'rv.f.submitted': 'تاريخ التقييم', 'rv.f.displayName': 'الاسم المعروض', 'rv.f.city': 'المدينة', 'rv.f.family': 'العائلة', 'rv.f.comment': 'تعليق الزبون', 'rv.f.consent': 'النشر بالموقع', 'rv.f.moderated': 'آخر مراجعة',
     'rv.f.note': 'ملاحظة داخلية (لا تظهر للزبون)', 'rv.f.link': 'رابط التقييم الخاص', 'rv.copy': 'نسخ الرابط', 'rv.copied': 'تم نسخ الرابط',

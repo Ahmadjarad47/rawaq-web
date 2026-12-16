@@ -52,7 +52,7 @@ export const STATUS_KIND: Record<UserStatus, PillKind> = { active: 'ok', invited
             @for (k of sortKeys; track k) { <mat-option [value]="k">{{ 'users.sort.' + k | t }}</mat-option> }
           </mat-select>
         </mat-form-field>
-        <button matIconButton type="button" (click)="toggleDir()" [attr.aria-label]="'users.sort' | t" [matTooltip]="'users.sort' | t">{{ sortDir() === 'asc' ? '↑' : '↓' }}</button>
+        <button matIconButton type="button" (click)="toggleDir()" [attr.aria-label]="'users.sortDir.' + sortDir() | t" [matTooltip]="'users.sortDir.' + sortDir() | t"><mat-icon [svgIcon]="sortDir() === 'asc' ? 'chevron-up' : 'chevron-down'" /></button>
         <span class="grow"></span>
         @if (f.canExport()) { <app-export-menu [disabled]="!list().length" [busy]="exporting()" (picked)="exportAs($event)" /> }
         @if (f.canCreate()) { <button matButton="filled" type="button" (click)="create.emit()"><mat-icon svgIcon="plus" /> {{ 'users.invite' | t }}</button> }
