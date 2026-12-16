@@ -1,6 +1,7 @@
 :host { display: block; inline-size: 100%; block-size: 100%; }
 .door { display: block; inline-size: 100%; block-size: 100%; overflow: visible; filter: drop-shadow(0 10px 14px rgba(0, 0, 0, .18)); }
 .frame { fill: var(--ink2); }
+.grain { pointer-events: none; mix-blend-mode: multiply; }
 .frame.hidden { fill: var(--line); }
 .arch { fill: none; stroke: var(--brass); stroke-width: 2; }
 .leaf { stroke: rgba(0, 0, 0, .28); stroke-width: .8; }
