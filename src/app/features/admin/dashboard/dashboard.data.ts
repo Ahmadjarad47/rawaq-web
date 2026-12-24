@@ -55,7 +55,8 @@ export class DashboardData {
   readonly outstanding = computed(() => this.remote()?.revenue.outstanding ?? this.sales() - this.collected());
   readonly collectedPct = computed(() => this.remote()?.revenue.collectedPct ?? (this.sales() > 0 ? Math.round((this.collected() / this.sales()) * 100) : 0));
   readonly counts = computed<DashboardCounts>(() => this.remote()?.counts ?? this.orders.statusCounts());
-  readonly customerCount = computed(() => this.customers.count());
+  /** null over http: the store holds only the customers seen so far, so its size is not the number of customers */
+  readonly customerCount = computed(() => (HTTP ? null : this.customers.count()));
   readonly ordersCount = computed(() => this.remote()?.counts.all ?? this.orders.count());
   /** active = pending + in progress + overdue (overdue is counted apart from its status) */
   readonly activeCount = computed(() => { const c = this.remote()?.counts; return c ? c.pending + c.in_progress + c.overdue : this.orders.active().length; });

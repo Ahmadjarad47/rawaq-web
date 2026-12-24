@@ -5,7 +5,7 @@ import { Toast } from '../../../core/toast.service';
 import { MessageDetail } from '../../../domain/messaging/messaging';
 import { Alert, Confirm, MATERIAL_UI, Modal, Pill, TPipe } from '../../../shared/ui';
 import { MESSAGE_STATUS_KIND, dateTime } from './message-ui';
-import { MessagesFacade } from './messages.facade';
+import { MessagesFacade, TemplatesFacade } from './messages.facade';
 import { messagingErrorText } from './messaging.errors';
 import { openWhatsApp } from './whatsapp';
 
@@ -21,7 +21,7 @@ import { openWhatsApp } from './whatsapp';
         @if (detail(); as d) {
           <app-pill [kind]="kind[d.status]">{{ 'msg.status.' + d.status | t }}</app-pill>
           <app-pill>{{ 'msg.channel.' + d.channel | t }}</app-pill>
-          <app-pill>{{ d.templateCode }}</app-pill>
+          <app-pill>{{ templates.nameOf(d.templateCode, i18n.lang()) }}</app-pill>
         }
       </div>
       @if (error()) { <app-alert kind="bad">{{ error() }}</app-alert> }
@@ -67,6 +67,7 @@ import { openWhatsApp } from './whatsapp';
 export class MessageDetailDialog {
   protected readonly can = permChecker();
   private readonly facade = inject(MessagesFacade);
+  protected readonly templates = inject(TemplatesFacade);
   private readonly toast = inject(Toast);
   private readonly confirm = inject(Confirm);
   protected readonly i18n = inject(I18n);

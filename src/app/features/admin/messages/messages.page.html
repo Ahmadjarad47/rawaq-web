@@ -55,7 +55,7 @@
       <div class="tbl">
         <table mat-table [dataSource]="pager.rows()">
           <ng-container matColumnDef="to"><th mat-header-cell *matHeaderCellDef>{{ 'msg.col.to' | t }}</th><td mat-cell *matCellDef="let r"><b>{{ r.toName }}</b>@if (r.toPhone) { <div class="mono muted" dir="ltr">{{ r.toPhone }}</div> }</td></ng-container>
-          <ng-container matColumnDef="template"><th mat-header-cell *matHeaderCellDef>{{ 'msg.col.template' | t }}</th><td mat-cell *matCellDef="let r" class="mono">{{ r.templateCode }}</td></ng-container>
+          <ng-container matColumnDef="template"><th mat-header-cell *matHeaderCellDef>{{ 'msg.col.template' | t }}</th><td mat-cell *matCellDef="let r" >{{ templates.nameOf(r.templateCode, i18n.lang()) }}</td></ng-container>
           <ng-container matColumnDef="channel"><th mat-header-cell *matHeaderCellDef>{{ 'msg.col.channel' | t }}</th><td mat-cell *matCellDef="let r">{{ 'msg.channel.' + r.channel | t }}</td></ng-container>
           <ng-container matColumnDef="status"><th mat-header-cell *matHeaderCellDef>{{ 'msg.col.status' | t }}</th><td mat-cell *matCellDef="let r"><app-pill [kind]="statusKind(r)">{{ 'msg.status.' + r.status | t }}</app-pill></td></ng-container>
           <ng-container matColumnDef="preview"><th mat-header-cell *matHeaderCellDef>{{ 'msg.col.preview' | t }}</th><td mat-cell *matCellDef="let r"><span class="prev">{{ r.preview }}</span></td></ng-container>

@@ -23,6 +23,12 @@ describe('followUpBadge', () => {
     expect(followUpBadge(q({}), TODAY)).toEqual({ kind: 'upcoming', days: 4 });
     expect(followUpBadge(q({ validUntil: '2026-12-12' }), TODAY, 1).kind).toBe('upcoming');
   });
+  it('a contact message is a question: it never expires, but its follow-up day still counts', () => {
+    expect(followUpBadge(q({ source: 'contact', validUntil: '2026-12-01' }), TODAY)).toEqual({ kind: 'upcoming', days: 4 });
+    expect(followUpBadge(q({ source: 'contact', validUntil: TODAY, followUpAt: '2026-12-08' }), TODAY)).toEqual({ kind: 'overdue', days: 2 });
+    expect(canRemind({ status: 'new', remindersSent: 0, source: 'contact' }, 2)).toBe(false);
+    expect(canRemind({ status: 'new', remindersSent: 0, source: 'configurator' }, 2)).toBe(true);
+  });
   it('no follow-up day and far validity is none; a quote without dates is none', () => {
     expect(followUpBadge(q({ followUpAt: undefined }), TODAY).kind).toBe('none');
     expect(followUpBadge({ status: 'new' }, TODAY).kind).toBe('none');

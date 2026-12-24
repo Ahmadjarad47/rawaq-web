@@ -4,7 +4,7 @@ export const MESSAGES: Messages = {
   ar: {
     'dashboard.title': 'لوحة التحكم', 'dashboard.sub': 'نظرة عامة على المبيعات والإنتاج والمخزون', 'dashboard.loading': 'جاري تحميل البيانات…',
     'dashboard.kpi.sales': 'إجمالي المبيعات', 'dashboard.kpi.collectedPct': 'محصّل {p}%', 'dashboard.kpi.collected': 'المبالغ المحصّلة', 'dashboard.kpi.outstanding': 'المبالغ المستحقة',
-    'dashboard.kpi.orders': 'عدد الطلبات', 'dashboard.kpi.ordersSub': '{a} نشط · {c} عميل', 'dashboard.kpi.collectedSub': 'من إجمالي المبيعات', 'dashboard.kpi.outstandingSub': 'غير محصّلة بعد',
+    'dashboard.kpi.orders': 'عدد الطلبات', 'dashboard.kpi.ordersActive': '{a} نشط', 'dashboard.kpi.ordersSub': '{a} نشط · {c} عميل', 'dashboard.kpi.collectedSub': 'من إجمالي المبيعات', 'dashboard.kpi.outstandingSub': 'غير محصّلة بعد',
     'dashboard.profit.title': 'الربحية', 'dashboard.profit.revenue': 'الإيرادات', 'dashboard.profit.cost': 'التكلفة', 'dashboard.profit.profit': 'صافي الربح', 'dashboard.profit.margin': 'هامش الربح', 'dashboard.profit.marginHelp': 'هامش الربح = الربح ÷ الإيراد. يُحسب من تكلفة المنتجات المعرّفة (المواد + العمالة + المصاريف العامة).',
     'dashboard.profit.note': 'محسوبة على {n} طلب لها تكلفة معرّفة', 'dashboard.profit.missing': '{n} طلب بدون تكلفة منتج لم تُحتسب',
     'dashboard.pipeline.title': 'مراحل الإنتاج', 'dashboard.pipeline.sub': 'الطلبات النشطة في كل مرحلة',
@@ -17,7 +17,7 @@ export const MESSAGES: Messages = {
   en: {
     'dashboard.title': 'Dashboard', 'dashboard.sub': 'Overview of sales, production and stock', 'dashboard.loading': 'Loading data…',
     'dashboard.kpi.sales': 'Total sales', 'dashboard.kpi.collectedPct': '{p}% collected', 'dashboard.kpi.collected': 'Collected', 'dashboard.kpi.outstanding': 'Outstanding',
-    'dashboard.kpi.orders': 'Orders', 'dashboard.kpi.ordersSub': '{a} active · {c} customers', 'dashboard.kpi.collectedSub': 'of total sales', 'dashboard.kpi.outstandingSub': 'not yet collected',
+    'dashboard.kpi.orders': 'Orders', 'dashboard.kpi.ordersActive': '{a} active', 'dashboard.kpi.ordersSub': '{a} active · {c} customers', 'dashboard.kpi.collectedSub': 'of total sales', 'dashboard.kpi.outstandingSub': 'not yet collected',
     'dashboard.profit.title': 'Profitability', 'dashboard.profit.revenue': 'Revenue', 'dashboard.profit.cost': 'Cost', 'dashboard.profit.profit': 'Net profit', 'dashboard.profit.margin': 'Margin', 'dashboard.profit.marginHelp': 'Margin = profit ÷ revenue, from the defined product costs (materials + labour + overheads).',
     'dashboard.profit.note': 'Based on {n} orders with defined costs', 'dashboard.profit.missing': '{n} orders without product costs are excluded',
     'dashboard.pipeline.title': 'Production pipeline', 'dashboard.pipeline.sub': 'Active orders per stage',

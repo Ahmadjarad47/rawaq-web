@@ -46,6 +46,8 @@ export class TemplatesFacade {
   loaded(): boolean { return this.loadedOnce(); }
   load(): Promise<void> { return (this.p ??= this.refresh().catch((e) => { this.p = undefined; throw e; })); }
   async refresh(): Promise<void> { this.items.set(await this.api.templates()); this.loadedOnce.set(true); }
+  /** the name people read; the code only while the templates are not loaded (or the template is gone) */
+  nameOf(code: string | null, lang: string): string { const t = this.byCode(code); return (lang === 'ar' ? t?.name.ar : t?.name.en) || code || ''; }
   byCode(code: string | null): MessageTemplate | undefined { return this.items().find((t) => t.code === code); }
 
   /** PUT + If-Match; the server's answer replaces the stored template. A 412 re-reads the list. */

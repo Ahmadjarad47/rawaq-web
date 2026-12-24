@@ -59,8 +59,8 @@
         <ng-container matColumnDef="id"><th mat-header-cell *matHeaderCellDef mat-sort-header>{{ 'quotes.col.id' | t }}</th><td mat-cell *matCellDef="let q"><b class="mono">{{ q.no }}</b></td></ng-container>
         <ng-container matColumnDef="customer"><th mat-header-cell *matHeaderCellDef>{{ 'quotes.col.customer' | t }}</th><td mat-cell *matCellDef="let q"><b>{{ q.customerName }}</b><br /><small class="muted">{{ q.phone }}</small></td></ng-container>
         <ng-container matColumnDef="source"><th mat-header-cell *matHeaderCellDef>{{ 'quotes.col.source' | t }}</th><td mat-cell *matCellDef="let q">{{ 'quotes.source.' + q.source | t }}@if (q.survey) { <br /><a class="mono" [routerLink]="['/admin/surveys', q.survey.id]" (click)="$event.stopPropagation()">{{ 'quotes.fromSurvey' | t: { no: q.survey.no } }}</a> }</td></ng-container>
-        <ng-container matColumnDef="doors"><th mat-header-cell *matHeaderCellDef class="num">{{ 'quotes.col.doors' | t }}</th><td mat-cell *matCellDef="let q" class="num">{{ doors(q) }}</td></ng-container>
-        <ng-container matColumnDef="total"><th mat-header-cell *matHeaderCellDef mat-sort-header class="num">{{ 'quotes.col.total' | t }}</th><td mat-cell *matCellDef="let q" class="num">{{ q.total | kwd }}</td></ng-container>
+        <ng-container matColumnDef="doors"><th mat-header-cell *matHeaderCellDef class="num">{{ 'quotes.col.doors' | t }}</th><td mat-cell *matCellDef="let q" class="num">{{ inquiry(q) ? '—' : doors(q) }}</td></ng-container>
+        <ng-container matColumnDef="total"><th mat-header-cell *matHeaderCellDef mat-sort-header class="num">{{ 'quotes.col.total' | t }}</th><td mat-cell *matCellDef="let q" class="num">@if (inquiry(q)) { — } @else { {{ q.total | kwd }} }</td></ng-container>
         <ng-container matColumnDef="eta"><th mat-header-cell *matHeaderCellDef mat-sort-header>{{ 'quotes.col.eta' | t }}</th><td mat-cell *matCellDef="let q">{{ q.eta | fdate }}</td></ng-container>
         <ng-container matColumnDef="date"><th mat-header-cell *matHeaderCellDef mat-sort-header>{{ 'quotes.col.date' | t }}</th><td mat-cell *matCellDef="let q">{{ q.createdAt | fdate }}</td></ng-container>
         <ng-container matColumnDef="status"><th mat-header-cell *matHeaderCellDef>{{ 'common.status' | t }}</th><td mat-cell *matCellDef="let q"><app-pill [kind]="kind(q.status)">{{ 'quotes.status.' + q.status | t }}</app-pill></td></ng-container>
@@ -83,7 +83,7 @@
       <ng-template matMenuContent let-q="q">
         <button mat-menu-item type="button" (click)="startAction('contact', q)">{{ 'qfu.act.contact' | t }}</button>
         @if (remindable(q)) { <button mat-menu-item type="button" (click)="remind(q)">{{ 'qfu.act.remind' | t }}</button> }
-        <button mat-menu-item type="button" (click)="startAction('extend', q)">{{ 'qfu.act.extend' | t }}</button>
+        @if (!inquiry(q)) { <button mat-menu-item type="button" (click)="startAction('extend', q)">{{ 'qfu.act.extend' | t }}</button> }
         @if (q.followUpAt) { <button mat-menu-item type="button" (click)="clearFollowUp(q)">{{ 'qfu.act.clearFollow' | t }}</button> }
         <button mat-menu-item type="button" class="danger" (click)="markLost(q)">{{ 'qfu.act.lost' | t }}</button>
       </ng-template>
@@ -92,7 +92,7 @@
 </div>
 
 @if (selected(); as q) {
-  <app-modal [heading]="('quotes.detail' | t) + ' ' + q.no" [wide]="true" (closed)="closeDetail()">
+  <app-modal [heading]="((inquiry(q) ? 'quotes.inquiry' : 'quotes.detail') | t) + ' ' + q.no" [wide]="true" (closed)="closeDetail()">
     <div sub><app-pill [kind]="kind(q.status)">{{ 'quotes.status.' + q.status | t }}</app-pill> <app-margin-badge [docId]="q.id" /></div>
     <dl class="kv">
       <dt>{{ 'quotes.col.customer' | t }}</dt><dd>{{ q.customerName }}</dd>
@@ -101,10 +101,10 @@
       @if (q.email) { <dt>{{ 'common.email' | t }}</dt><dd dir="ltr" class="start">{{ q.email }}</dd> }
       @if (q.city) { <dt>{{ 'common.city' | t }}</dt><dd>{{ q.city }}</dd> }
       @if (q.eta) { <dt>{{ 'quotes.col.eta' | t }}</dt><dd>{{ q.eta | fdate }}</dd> }
-      @if (q.notes) { <dt>{{ 'common.notes' | t }}</dt><dd>{{ q.notes }}</dd> }
+      @if (q.notes) { <dt>{{ (inquiry(q) ? 'quotes.inquiry.text' : 'common.notes') | t }}</dt><dd>{{ q.notes }}</dd> }
       @if (q.orderId) { <dt>{{ 'quotes.order' | t }}</dt><dd><a class="mono" routerLink="/admin/orders" [queryParams]="{ open: q.orderId }">{{ q.orderNo ?? q.orderId }}</a></dd> }
       @if (http && q.validUntil) {
-        <dt>{{ 'qfu.validUntil' | t }}</dt><dd>{{ q.validUntil | fdate }}@if (q.expired) { <app-pill kind="bad">{{ 'qfu.expiredFlag' | t }}</app-pill> }</dd>
+        @if (!inquiry(q)) { <dt>{{ 'qfu.validUntil' | t }}</dt><dd>{{ q.validUntil | fdate }}@if (q.expired) { <app-pill kind="bad">{{ 'qfu.expiredFlag' | t }}</app-pill> }</dd> }
         @if (isOpen(q)) {
           <dt>{{ 'qfu.nextFollowUp' | t }}</dt><dd>@if (q.followUpAt) { {{ q.followUpAt | fdate }} } @else { <span class="muted">{{ 'qfu.none' | t }}</span> }</dd>
         }
@@ -130,7 +130,7 @@
           <tr mat-row *matRowDef="let l; columns: lineCols"></tr>
         </table>
       </div>
-    } @else {
+    } @else if (!inquiry(q)) {
       <app-alert kind="info">{{ 'quotes.noLines' | t }}</app-alert>
     }
     @if (http && !detailLoading()) {
@@ -142,7 +142,7 @@
           }
         </ul>
       } @else {
-        <p class="muted">{{ 'qfu.noMessages' | t }}</p>
+        <p class="muted">{{ (inquiry(q) ? 'quotes.inquiry.noMessages' : 'qfu.noMessages') | t }}</p>
       }
     }
     <!-- one primary action, call / WhatsApp as secondary, everything else (and delete, last and apart) in the menu -->

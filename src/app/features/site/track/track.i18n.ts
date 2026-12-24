@@ -3,7 +3,7 @@ import { Messages } from '../../../core/i18n/i18n.service';
 /** The public order tracking pages `/track` and `/track/:token` (part 27). */
 export const TRACK_PAGE_MESSAGES: Messages = {
   ar: {
-    'tp.eyebrow': 'تابع طلبك', 'tp.title': 'تابع طلبك', 'tp.order': 'طلب {no}', 'tp.orderWord': 'طلب', 'tp.hello': 'أهلاً {name}', 'tp.loading': 'جارٍ التحميل…',
+    'tp.eyebrow': 'تابع طلبك', 'tp.title': 'تابع طلبك', 'tp.order': 'طلب {no}', 'tp.orderWord': 'طلب', 'tp.hello': 'أهلاً {name}', 'tp.helloPlain': 'أهلاً بك', 'tp.loading': 'جارٍ التحميل…',
     'tp.notFound': 'هذا الرابط غير صالح', 'tp.notFoundText': 'ربما تغيّر رابط التتبّع. ابحث عن طلبك برقمه وهاتفك، أو تواصل معنا.',
     'tp.findOrder': 'ابحث عن طلبك', 'tp.error': 'تعذّر تحميل الصفحة، حاول مرة أخرى.', 'tp.retry': 'إعادة المحاولة',
     'tp.unavailable': 'تتبّع الطلبات غير متاح في النسخة التجريبية.',
@@ -12,7 +12,7 @@ export const TRACK_PAGE_MESSAGES: Messages = {
     'tp.on': 'بتاريخ {date}', 'tp.steps': 'مراحل الطلب', 'tp.stepDone': 'تمّ', 'tp.stepNow': 'الآن', 'tp.stepNext': 'لاحقاً',
     'tp.visit': 'الموعد القادم', 'tp.visit.delivery': 'توصيل الطلب', 'tp.visit.installation': 'تركيب الأبواب', 'tp.window.am': 'صباحاً', 'tp.window.pm': 'مساءً',
     'tp.team': 'الفريق: {name}', 'tp.onTheWay': 'الفريق في الطريق إليك',
-    'tp.doors': 'أبوابك', 'tp.doorCount': '{n} أبواب', 'tp.qty': '× {n}',
+    'tp.doors': 'أبوابك', 'tp.doorCount': 'العدد: {n}', 'tp.qty': '× {n}',
     'tp.payment': 'الدفع', 'tp.remaining': 'المتبقي', 'tp.paidAll': 'تم سداد كامل المبلغ، شكراً لك',
     'tp.warranty': 'الضمان والصيانة', 'tp.warrantyText': 'لكل باب صفحة فيها الضمان وطلب الصيانة.', 'tp.review': 'قيّم تجربتك', 'tp.reviewText': 'رأيك يساعدنا نتحسّن، دقيقة واحدة.',
     'tp.reviewBtn': 'قيّم التركيب', 'tp.contact': 'تحتاج مساعدة؟', 'tp.call': 'اتصل', 'tp.whatsapp': 'واتساب',
@@ -22,10 +22,10 @@ export const TRACK_PAGE_MESSAGES: Messages = {
     'tl.title': 'تابع طلبك', 'tl.sub': 'أدخل رقم الطلب ورقم الهاتف المسجّل لدينا وبريدك الإلكتروني.', 'tl.orderNo': 'رقم الطلب أو المرجع', 'tl.orderHint': 'مثل Q-0002 أو ORD-2026-00042',
     'tl.phone': 'رقم الهاتف', 'tl.go': 'تابع', 'tl.errOrder': 'اكتب رقم المرجع (مثل Q-0002) أو رقم الطلب كما في الرسالة أو الفاتورة', 'tl.errPhone': 'اكتب رقم الهاتف (8 أرقام على الأقل)',
     'tl.miss': 'لم نجد طلباً بهذا الرقم والهاتف. تأكّد من البيانات أو تواصل معنا.', 'tl.rate': 'محاولات كثيرة، جرّب بعد دقيقة.', 'tl.fail': 'تعذّر البحث الآن، حاول مرة أخرى.',
-    'tl.searching': 'جارٍ البحث…', 'tl.email': 'البريد الإلكتروني', 'tl.emailHint': 'نرسل عليه مستجدات طلبك', 'tl.errEmail': 'اكتب بريدًا إلكترونيًا صحيحًا',
+    'tl.searching': 'جارٍ البحث…', 'tl.email': 'البريد الإلكتروني', 'tl.emailHint': 'نستخدمه لإرسال مستجدات طلبك إذا لم يكن لدينا بريد مسجّل', 'tl.errEmail': 'اكتب بريدًا إلكترونيًا صحيحًا',
   },
   en: {
-    'tp.eyebrow': 'Track your order', 'tp.title': 'Track your order', 'tp.order': 'Order {no}', 'tp.orderWord': 'Order', 'tp.hello': 'Hello {name}', 'tp.loading': 'Loading…',
+    'tp.eyebrow': 'Track your order', 'tp.title': 'Track your order', 'tp.order': 'Order {no}', 'tp.orderWord': 'Order', 'tp.hello': 'Hello {name}', 'tp.helloPlain': 'Hello', 'tp.loading': 'Loading…',
     'tp.notFound': 'This link is not valid', 'tp.notFoundText': 'The tracking link may have changed. Find your order by its number and your phone, or contact us.',
     'tp.findOrder': 'Find your order', 'tp.error': 'The page could not be loaded, please try again.', 'tp.retry': 'Try again',
     'tp.unavailable': 'Order tracking is not available in the demo.',
@@ -34,7 +34,7 @@ export const TRACK_PAGE_MESSAGES: Messages = {
     'tp.on': 'on {date}', 'tp.steps': 'Order progress', 'tp.stepDone': 'Done', 'tp.stepNow': 'Now', 'tp.stepNext': 'Next',
     'tp.visit': 'Next visit', 'tp.visit.delivery': 'Delivery', 'tp.visit.installation': 'Installation', 'tp.window.am': 'morning', 'tp.window.pm': 'afternoon',
     'tp.team': 'Team: {name}', 'tp.onTheWay': 'The team is on its way',
-    'tp.doors': 'Your doors', 'tp.doorCount': '{n} doors', 'tp.qty': '× {n}',
+    'tp.doors': 'Your doors', 'tp.doorCount': 'Count: {n}', 'tp.qty': '× {n}',
     'tp.payment': 'Payment', 'tp.remaining': 'Left to pay', 'tp.paidAll': 'Fully paid, thank you',
     'tp.warranty': 'Warranty & service', 'tp.warrantyText': 'Each door has a page with its warranty and a service request.', 'tp.review': 'Rate your experience', 'tp.reviewText': 'Your opinion helps us improve. One minute.',
     'tp.reviewBtn': 'Rate the installation', 'tp.contact': 'Need help?', 'tp.call': 'Call', 'tp.whatsapp': 'WhatsApp',
@@ -44,6 +44,6 @@ export const TRACK_PAGE_MESSAGES: Messages = {
     'tl.title': 'Track your order', 'tl.sub': 'Enter the order number, the phone number we have for you and your email.', 'tl.orderNo': 'Order or reference number', 'tl.orderHint': 'e.g. Q-0002 or ORD-2026-00042',
     'tl.phone': 'Phone number', 'tl.go': 'Track', 'tl.errOrder': 'Type the reference (e.g. Q-0002) or the order number as in the message or the invoice', 'tl.errPhone': 'Type the phone number (8 digits or more)',
     'tl.miss': 'No order matches this number and phone. Check the details or contact us.', 'tl.rate': 'Too many attempts, try again in a minute.', 'tl.fail': 'The search failed, please try again.',
-    'tl.searching': 'Searching…', 'tl.email': 'Email', 'tl.emailHint': 'We send your order updates to it', 'tl.errEmail': 'Type a valid email',
+    'tl.searching': 'Searching…', 'tl.email': 'Email', 'tl.emailHint': 'Used for your order updates if we have no email on file', 'tl.errEmail': 'Type a valid email',
   },
 };

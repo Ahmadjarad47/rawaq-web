@@ -2,7 +2,7 @@
   <div class="container">
     <span class="eyebrow">{{ 'tp.eyebrow' | t }}</span>
     <h1>@if (page(); as p) { {{ (p.phase === 'quote' ? 'tp.refWord' : 'tp.orderWord') | t }} <bdi class="order-no" dir="ltr">{{ p.orderNo }}</bdi> } @else { {{ 'tp.title' | t }} }</h1>
-    @if (page(); as p) { <p class="hello">{{ 'tp.hello' | t: { name: p.firstName } }} · {{ company() }}</p> }
+    @if (page(); as p) { <p class="hello">{{ p.firstName ? ('tp.hello' | t: { name: p.firstName }) : ('tp.helloPlain' | t) }} · {{ company() }}</p> }
   </div>
 </section>
 
@@ -63,6 +63,8 @@
               </article>
             }
 
+            <!-- a cancelled order has no next steps -->
+            @if (p.state !== 'cancelled') {
             <article class="card-s plain">
               <h3>{{ 'tp.steps' | t }}</h3>
               <ol class="timeline">
@@ -77,6 +79,7 @@
                 }
               </ol>
             </article>
+            }
 
             @if (p.nextVisit; as v) {
               <article class="card-s plain visit">
@@ -99,7 +102,7 @@
               </ul>
             </article>
 
-            @if (p.payment; as pay) {
+            @if (p.state !== 'cancelled' && p.payment; as pay) {
               <article class="card-s plain pay">
                 <h3>{{ 'tp.payment' | t }}</h3>
                 <p><span class="tag" [class]="'tag ' + pay.state">{{ 'pay.' + pay.state | t }}</span></p>

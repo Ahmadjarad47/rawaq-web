@@ -10,7 +10,7 @@ import { Order, nextOrderId } from '../../../domain/orders/order';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Customer } from '../../../domain/customers/customer';
 import { Quote, QUOTE_STATUSES, QuoteStatus } from '../../../domain/quotes/quote';
-import { FollowUpBadge, QuoteFollowUpFilter, canRemind, followUpBadge, isOpenQuote } from '../../../domain/quotes/followup';
+import { FollowUpBadge, QuoteFollowUpFilter, canRemind, followUpBadge, isInquiry, isOpenQuote } from '../../../domain/quotes/followup';
 import { addDays, newId, today } from '../../../domain/shared/dates';
 import { CustomersFacade } from '../customers/customers.facade';
 import { OrdersFacade } from '../orders/orders.facade';
@@ -125,6 +125,7 @@ export default class QuotesPage {
   protected badgeKind = (b: FollowUpBadge): PillKind => ({ none: 'neutral', today: 'warn', overdue: 'bad', upcoming: 'info', expiring: 'warn', expired: 'bad' } as Record<FollowUpBadge['kind'], PillKind>)[b.kind];
   protected badgeText = (b: FollowUpBadge): string =>
     b.kind === 'expiring' && b.days === 0 ? this.i18n.t('qfu.badge.expiringToday') : this.i18n.t('qfu.badge.' + b.kind, { n: b.days });
+  protected readonly inquiry = isInquiry;
   protected isOpen = (q: Quote): boolean => isOpenQuote(q.status);
   protected remindable = (q: Quote): boolean => canRemind(q, this.reminderMax());
   protected dt = (iso: string | undefined | null): string => dateTime(this.i18n, iso ?? null);
@@ -184,7 +185,7 @@ export default class QuotesPage {
   /** http: only new/lost quotes that were not converted can be deleted (spam) */
   protected canDelete = (q: Quote): boolean => this.http && (q.status === 'new' || q.status === 'lost');
   protected async remove(q: Quote): Promise<void> {
-    if (this.busy() || !(await this.confirm.ask(this.i18n.t('quotes.deleteConfirm', { id: q.no })))) return;
+    if (this.busy() || !(await this.confirm.ask(this.i18n.t(isInquiry(q) ? 'quotes.inquiry.deleteConfirm' : 'quotes.deleteConfirm', { id: q.no })))) return;
     this.busy.set(true);
     try { await this.facade.remove(q.id); } catch (e) { this.toast.show(crmErrorText(e, this.i18n)); return; } finally { this.busy.set(false); }
     this.toast.show(this.i18n.t('common.deleted'));

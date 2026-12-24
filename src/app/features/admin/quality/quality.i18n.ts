@@ -3,7 +3,7 @@ import { Messages } from '../../../core/i18n/i18n.service';
 export const MESSAGES: Messages = {
   ar: {
     'quality.sub': 'فحص الطلبات قبل التسليم وتتبع العيوب',
-    'quality.kpi.fpy': 'نسبة النجاح من أول فحص', 'quality.kpi.fpyHint': 'First-pass yield',
+    'quality.kpi.fpy': 'نسبة النجاح من أول فحص', 'quality.kpi.fpyHint': 'طلبات نجحت من أول مرة',
     'quality.kpi.waiting': 'بانتظار الفحص', 'quality.kpi.rejects': 'حالات رفض', 'quality.kpi.reworks': 'إعادة تصنيع',
     'quality.waiting': 'طلبات بانتظار الفحص', 'quality.waitingEmpty': 'لا توجد طلبات بانتظار الفحص', 'quality.waitingEmptyText': 'عند انتقال طلب إلى مرحلة فحص الجودة سيظهر هنا.',
     'quality.order': 'الطلب', 'quality.customer': 'العميل', 'quality.doors': 'الأبواب', 'quality.due': 'التسليم', 'quality.rejectCount': 'مرات الرفض',

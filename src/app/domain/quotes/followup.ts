@@ -17,6 +17,9 @@ export const NOTE_MAX = 300;
 export const FOLLOW_UP_MAX_DAYS = 90;
 export const VALIDITY_MAX_DAYS = 180;
 
+/** a message from the contact page: a question with no doors, price or end date, so it neither expires nor gets a quote reminder */
+export const isInquiry = (q: Pick<Quote, 'source'>): boolean => q.source === 'contact';
+
 export const isOpenQuote = (s: QuoteStatus): boolean => s === 'new' || s === 'contacted';
 
 /** what the «follow-up» column shows for one quote */
@@ -27,16 +30,17 @@ export interface FollowUpBadge { kind: FollowUpKind; /** days late (overdue), da
  * The most urgent thing about an open quote, in this order: expired (past its validity), overdue / due today (the follow-up day), expiring (ends within `expiringDays`),
  * upcoming (a follow-up day in the future), none. A closed quote (converted or lost) has nothing to follow.
  */
-export const followUpBadge = (q: Pick<Quote, 'status' | 'validUntil' | 'followUpAt'>, today: IsoDate, expiringDays = 3): FollowUpBadge => {
+export const followUpBadge = (q: Pick<Quote, 'status' | 'validUntil' | 'followUpAt'> & Partial<Pick<Quote, 'source'>>, today: IsoDate, expiringDays = 3): FollowUpBadge => {
   if (!isOpenQuote(q.status)) return { kind: 'none', days: 0 };
-  if (q.validUntil && q.validUntil < today) return { kind: 'expired', days: diffDays(today, q.validUntil) };
+  const validUntil = q.source === 'contact' ? undefined : q.validUntil;
+  if (validUntil && validUntil < today) return { kind: 'expired', days: diffDays(today, validUntil) };
   if (q.followUpAt) {
     const late = diffDays(today, q.followUpAt);
     if (late > 0) return { kind: 'overdue', days: late };
     if (late === 0) return { kind: 'today', days: 0 };
   }
-  if (q.validUntil) {
-    const left = diffDays(q.validUntil, today);
+  if (validUntil) {
+    const left = diffDays(validUntil, today);
     if (left <= expiringDays) return { kind: 'expiring', days: left };
   }
   if (q.followUpAt) return { kind: 'upcoming', days: diffDays(q.followUpAt, today) };
@@ -56,7 +60,7 @@ export const validityError = (validUntil: IsoDate, createdDay: IsoDate): boolean
   !validUntil || validUntil < createdDay || diffDays(validUntil, createdDay) > VALIDITY_MAX_DAYS;
 
 /** R9: a reminder may go while the quote is open and below the limit of the settings */
-export const canRemind = (q: Pick<Quote, 'status' | 'remindersSent'>, max: number): boolean => isOpenQuote(q.status) && (q.remindersSent ?? 0) < max;
+export const canRemind = (q: Pick<Quote, 'status' | 'remindersSent'> & Partial<Pick<Quote, 'source'>>, max: number): boolean => q.source !== 'contact' && isOpenQuote(q.status) && (q.remindersSent ?? 0) < max;
 
 /* ---------- the win / loss report ---------- */
 

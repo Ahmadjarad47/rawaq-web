@@ -48,7 +48,8 @@ export interface Order {
 export const orderNo = (o: Pick<Order, 'id' | 'no'>): string => o.no ?? o.id;
 export const orderTotal = (o: Order): number => o.server?.total ?? o.items.reduce((s, i) => s + i.qty * i.unitPrice, 0);
 export const orderPaid = (o: Order): number => o.server?.paid ?? o.payments.reduce((s, p) => s + p.amount, 0);
-export const orderDue = (o: Order): number => o.server?.due ?? orderTotal(o) - orderPaid(o);
+/** what is still to collect; a cancelled order asks for nothing */
+export const orderDue = (o: Order): number => o.status === 'cancelled' ? 0 : o.server?.due ?? orderTotal(o) - orderPaid(o);
 export const doorCount = (o: Order): number => o.server?.doorCount ?? o.items.reduce((s, i) => s + i.qty, 0);
 export const paymentState = (o: Order): PaymentState =>
   o.server?.paymentState ?? (orderPaid(o) <= 0 ? 'unpaid' : orderPaid(o) >= orderTotal(o) ? 'paid' : 'partial');

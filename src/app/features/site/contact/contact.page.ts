@@ -1,5 +1,4 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
 import { I18n } from '../../../core/i18n/i18n.service';
 import { Seo } from '../../../core/seo/seo.service';
 import { SITE_URL } from '../../../core/seo/site-url';
@@ -18,7 +17,7 @@ const MAX_MESSAGE = 2000;
 
 @Component({
   selector: 'app-contact-page',
-  imports: [TPipe, SiteIcon, Reveal, RevealGroup, RouterLink],
+  imports: [TPipe, SiteIcon, Reveal, RevealGroup],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './contact.page.html',
   styleUrl: './contact.page.scss',
@@ -39,9 +38,8 @@ export default class ContactPage {
   protected readonly message = signal('');
   protected readonly submitted = signal(false);
   protected readonly sending = signal(false);
-  protected readonly doneId = signal('');
-  /** spec 27 addendum: the tracking page key of the request just sent */
-  protected readonly doneToken = signal('');
+  /** a message is a question, not an order: no number and no tracking link after it is sent */
+  protected readonly done = signal(false);
   protected readonly failMsg = signal('');
   protected readonly maxMessage = MAX_MESSAGE;
   /** a 400 from the API about `notes` is shown under the message field, in our words (the API names the field "notes") */
@@ -75,14 +73,13 @@ export default class ContactPage {
     ev.preventDefault();
     this.submitted.set(true);
     if (!this.valid() || this.sending()) return;
-    this.sending.set(true); this.failMsg.set(''); this.msgServerErr.set('');
+    this.sending.set(true); this.done.set(false); this.failMsg.set(''); this.msgServerErr.set('');
     try {
-      const q = await this.quotes.create({
+      await this.quotes.create({
         customerName: this.name().trim(), phone: this.phone().trim(), email: this.email().trim() || undefined,
         city: this.city().trim() || undefined, notes: this.message().trim(), lines: [], total: 0, source: 'contact',
       });
-      this.doneId.set(q.no);
-      this.doneToken.set(q.trackingToken ?? '');
+      this.done.set(true);
       this.name.set(''); this.phone.set(''); this.email.set(''); this.city.set(''); this.message.set('');
       this.submitted.set(false);
     } catch (e) {

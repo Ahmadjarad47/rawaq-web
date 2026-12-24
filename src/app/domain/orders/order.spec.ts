@@ -39,6 +39,7 @@ describe('order rules', () => {
   it('rejects payments above remaining and accepts exact remainder', () => {
     const o = mk({ payments: [{ amount: 100, date: NOW }] });
     expect(orderDue(o)).toBeCloseTo(30.5);
+    expect(orderDue({ ...o, status: 'cancelled' })).toBe(0);
     expect(checkPayment(o, 30.501)).toBe('exceeds');
     expect(checkPayment(o, 0)).toBe('invalid');
     expect(checkPayment(o, NaN)).toBe('invalid');
