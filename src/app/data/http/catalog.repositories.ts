@@ -27,7 +27,10 @@ export class ProductsHttpRepository implements Repository<Product> {
     try {
       return (await this.api.getFresh<PublicProductDto[]>('/public/products')).map(productFromDto);
     } catch (e) {
-      if (this.fallback && e instanceof ApiError && e.status === 0) return this.fallback();
+      if (this.fallback && e instanceof ApiError && e.status === 0) {
+        console.warn('[rawaq] public products unavailable, using the seed catalogue'); // the deploy build looks for this line (Dockerfile)
+        return this.fallback();
+      }
       throw e;
     }
   }

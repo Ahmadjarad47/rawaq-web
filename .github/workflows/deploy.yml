@@ -1,6 +1,8 @@
 name: Deploy
 
 # After CI passes on main: build the image, push it to GHCR under the commit, then release it with no downtime (server-deploy: bin/deploy.sh).
+# Some GitHub runners cannot reach the server at all (their route to the hosting provider is dead, about 1 in 4). Each job therefore checks first
+# and hands over to the next one, which gets another machine; a build never falls back to the demo content.
 # By hand (Run workflow): go back to the previous release.
 on:
   workflow_run:
@@ -31,52 +33,134 @@ jobs:
     if: github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    permissions:
+    permissions: &image_permissions
       contents: read
       packages: write
-    steps:
+    outputs: &outputs
+      reached: ${{ steps.reach.outputs.reached }}
+    steps: &image_steps
+      - name: Can this machine reach the public API?
+        id: reach
+        env:
+          URL: ${{ vars.RAWAQ_API_URL || 'https://riwaqku.com' }}/api/v1/public/master-data
+        run: |
+          for i in 1 2 3; do
+            if curl -fsS -o /dev/null -m 8 "$URL"; then echo "reached=yes" >> "$GITHUB_OUTPUT"; exit 0; fi
+            sleep 2
+          done
+          echo "reached=no" >> "$GITHUB_OUTPUT"
+          if [ "$LAST" = 1 ]; then echo "::error::The public API is unreachable from three machines: nothing was released, the live site is unchanged"; exit 1; fi
+          echo "::notice::This machine cannot reach the public API, trying another one"
       - uses: actions/checkout@v4
+        if: steps.reach.outputs.reached == 'yes'
         with:
           ref: ${{ env.SHA }}
       - uses: docker/setup-buildx-action@v3
+        if: steps.reach.outputs.reached == 'yes'
       - uses: docker/login-action@v3
+        if: steps.reach.outputs.reached == 'yes'
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
       - uses: docker/build-push-action@v6
+        if: steps.reach.outputs.reached == 'yes'
         with:
           context: .
           push: true
           build-args: |
             RAWAQ_API_URL=${{ vars.RAWAQ_API_URL || 'https://riwaqku.com' }}
             RAWAQ_SITE_URL=${{ vars.RAWAQ_SITE_URL || 'https://riwaqku.com' }}
+            RAWAQ_REQUIRE_API=1
+            RAWAQ_CONTENT_STAMP=${{ github.run_id }}-${{ github.run_attempt }}
           tags: ghcr.io/ahmadjarad47/rawaq-web:${{ env.SHA }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
+  image2:
+    name: Build and push the image (second machine)
+    needs: image
+    if: "!cancelled() && needs.image.outputs.reached == 'no'"
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions: *image_permissions
+    outputs: *outputs
+    steps: *image_steps
+
+  image3:
+    name: Build and push the image (third machine)
+    needs: image2
+    if: "!cancelled() && needs.image2.outputs.reached == 'no'"
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions: *image_permissions
+    outputs: *outputs
+    env:
+      LAST: 1
+    steps: *image_steps
+
   release:
     name: Release (blue/green)
-    needs: image
-    if: always() && (needs.image.result == 'success' || github.event_name == 'workflow_dispatch')
+    needs: [image, image2, image3]
+    if: >-
+      !cancelled() && (github.event_name == 'workflow_dispatch'
+      || (needs.image.result == 'success' && needs.image.outputs.reached == 'yes')
+      || (needs.image2.result == 'success' && needs.image2.outputs.reached == 'yes')
+      || (needs.image3.result == 'success' && needs.image3.outputs.reached == 'yes'))
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    permissions:
+    permissions: &release_permissions
       contents: read
       packages: read
-    env:
-      HOST: ${{ secrets.DEPLOY_HOST }}
-      ACTION: ${{ inputs.action }}
-    steps:
+    outputs: *outputs
+    steps: &release_steps
+      - name: Can this machine reach the server?
+        id: reach
+        env:
+          HOST: ${{ secrets.DEPLOY_HOST }}
+        run: |
+          for i in 1 2 3; do
+            if timeout 8 bash -c '</dev/tcp/$0/22' "$HOST" 2>/dev/null; then echo "reached=yes" >> "$GITHUB_OUTPUT"; exit 0; fi
+            sleep 2
+          done
+          echo "reached=no" >> "$GITHUB_OUTPUT"
+          if [ "$LAST" = 1 ]; then echo "::error::The server is unreachable from three machines: nothing was released, the live site is unchanged"; exit 1; fi
+          echo "::notice::This machine cannot reach the server, trying another one"
       - name: SSH key and pinned host key
+        if: steps.reach.outputs.reached == 'yes'
         run: |
           install -m 700 -d ~/.ssh
           install -m 600 /dev/null ~/.ssh/id
           printf '%s\n' "${{ secrets.DEPLOY_SSH_KEY }}" > ~/.ssh/id
           printf '%s\n' "${{ secrets.DEPLOY_KNOWN_HOSTS }}" > ~/.ssh/known_hosts
       - name: Release
+        if: steps.reach.outputs.reached == 'yes'
         env:
           TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          HOST: ${{ secrets.DEPLOY_HOST }}
+          ACTION: ${{ inputs.action }}
         run: |
           if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then CMD="$ACTION"; else CMD="release web $SHA"; fi
           printf '%s' "$TOKEN" | ssh -i ~/.ssh/id -o BatchMode=yes -o StrictHostKeyChecking=yes -o ServerAliveInterval=15 "deploy@$HOST" "$CMD"
+
+  release2:
+    name: Release (second machine)
+    needs: release
+    if: "!cancelled() && needs.release.outputs.reached == 'no'"
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions: *release_permissions
+    outputs: *outputs
+    steps: *release_steps
+
+  release3:
+    name: Release (third machine)
+    needs: release2
+    if: "!cancelled() && needs.release2.outputs.reached == 'no'"
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions: *release_permissions
+    outputs: *outputs
+    env:
+      LAST: 1
+    steps: *release_steps
