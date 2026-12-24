@@ -47,7 +47,10 @@ export class OrdersApi {
 
   create(d: OrderDraft): Promise<Order> { return this.read('POST', '/orders', { body: orderToBody(d) }); }
   update(o: Order, d: OrderDraft): Promise<Order> { return this.read('PUT', `/orders/${o.id}`, { body: orderToBody(d), ifMatch: o.version }); }
-  setStage(o: Order, stage: number): Promise<Order> { return this.read('PATCH', `/orders/${o.id}/stage`, { body: { stage }, ifMatch: o.version }); }
+  /** `notifyCustomer`: true tells the customer, false does not, left out follows the settings */
+  setStage(o: Order, stage: number, notifyCustomer?: boolean): Promise<Order> {
+    return this.read('PATCH', `/orders/${o.id}/stage`, { body: { stage, ...(notifyCustomer === undefined ? {} : { notifyCustomer }) }, ifMatch: o.version });
+  }
   cancel(o: Order): Promise<Order> { return this.read('POST', `/orders/${o.id}/cancel`, { ifMatch: o.version }); }
   reopen(o: Order): Promise<Order> { return this.read('POST', `/orders/${o.id}/reopen`, { ifMatch: o.version }); }
   addPayment(o: Order, p: NewPayment): Promise<Order> { return this.read('POST', `/orders/${o.id}/payments`, { body: paymentBody(p), ifMatch: o.version }); }

@@ -24,6 +24,8 @@ export interface MessageRow {
 }
 export interface MessageDetail extends Omit<MessageRow, 'preview' | 'waLink'> {
   toEmail: string | null; body: string; emailSubject: string | null; waLink: string | null; attempts: number; lastError: string | null; sentByName: string | null;
+  /** when the sender takes it: a held e-mail or the next attempt; null = at once */
+  nextAttemptAt: string | null;
 }
 export interface MessageQuery {
   status: MessageStatus | ''; channel: MessageChannel | ''; templateCode: string; from: string; to: string; q: string;
@@ -33,7 +35,7 @@ export const EMPTY_MESSAGE_QUERY: MessageQuery = { status: '', channel: '', temp
 
 export interface SendMessageRequest {
   templateCode: string; customerId?: string; to?: { name: string; phone?: string; email?: string };
-  lang?: MessageLang; vars: Record<string, string>; channel?: 'email'; subjectType?: string; subjectId?: string;
+  lang?: MessageLang; vars: Record<string, string>; channel?: 'email'; /** replaces the subject of the template */ emailSubject?: string; subjectType?: string; subjectId?: string;
 }
 /** `POST /messages` (201): the message, its channel and status, the wa.me link, the rendered text and the version (the ETag, If-Match for "sent") */
 export interface SendMessageResult { id: string; channel: MessageChannel; status: MessageStatus; waLink: string | null; body: string; version: string }

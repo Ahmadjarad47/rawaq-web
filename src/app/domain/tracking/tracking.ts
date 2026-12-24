@@ -47,13 +47,18 @@ export interface PublicTracking {
 }
 
 /** the office: `GET /orders/{id}/tracking` */
-export interface TrackingMessage { id: string; templateCode: string; status: 'queued' | 'sent' | 'failed' | 'cancelled'; channel: string; queuedAt: string; sentAt: string | null }
+export interface TrackingMessage { id: string; templateCode: string; status: 'queued' | 'sent' | 'failed' | 'cancelled'; channel: string; queuedAt: string; sentAt: string | null; /** when a held e-mail leaves; until then it can be cancelled */ nextAttemptAt?: string | null; version?: number | string }
 export interface OrderTracking { active: boolean; url: string | null; messages: TrackingMessage[]; version: string }
+/** what the customer would get if the order moved to a stage now: `GET /orders/{id}/tracking/stage-message/{stage}` (sends nothing) */
+export interface StageMessagePreview {
+  stage: number; status: 'ready' | 'none' | 'duplicate' | 'cancelled' | 'link-off' | 'template-inactive' | 'no-recipient' | 'too-long'; sendByDefault: boolean;
+  channel: string | null; toEmail: string | null; subject: string | null; body: string | null; html: string | null; holdMinutes: number;
+}
 export interface TrackingSendResult { messageId: string; channel: string; waLink: string | null; duplicate: boolean }
 
-/** `setup/tracking`: the four automatic customer messages and whether the page shows the remaining amount */
-export interface TrackingSettings { msgCreated: boolean; msgReady: boolean; msgScheduled: boolean; msgInstalled: boolean; showBalance: boolean }
-export const DEFAULT_TRACKING_SETTINGS: TrackingSettings = { msgCreated: true, msgReady: true, msgScheduled: true, msgInstalled: true, showBalance: true };
+/** `setup/tracking`: the automatic customer messages and whether the page shows the remaining amount */
+export interface TrackingSettings { msgCreated: boolean; msgProduction: boolean; msgQuality: boolean; msgReady: boolean; msgDelivered: boolean; msgScheduled: boolean; msgInstalled: boolean; showBalance: boolean }
+export const DEFAULT_TRACKING_SETTINGS: TrackingSettings = { msgCreated: true, msgProduction: true, msgQuality: true, msgReady: true, msgDelivered: true, msgScheduled: true, msgInstalled: true, showBalance: true };
 
 /** the stage index of "ready", "delivered" and "installed" */
 export const READY = 3;

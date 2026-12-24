@@ -9,10 +9,10 @@ import { MessageDetail } from '../../../domain/messaging/messaging';
 import { SendMessage, SendMessageData } from './send-message';
 
 const detail = { id: 'm1', status: 'queued', channel: 'manual', toName: 'Sara', body: 'مرحبا سارة', waLink: 'https://wa.me/1', version: '2', lang: 'ar' } as unknown as MessageDetail;
-type Dialog = { text: { set(v: string): void }; error(): string; message(): MessageDetail | null; create(): Promise<void>; markSent(m: MessageDetail): Promise<void>; close(): void };
+type Dialog = { text: { set(v: string): void }; subject: { set(v: string): void }; cancel(m: MessageDetail): Promise<void>; error(): string; message(): MessageDetail | null; create(): Promise<void>; markSent(m: MessageDetail): Promise<void>; close(): void };
 
 describe('SendMessage dialog', () => {
-  const api = { send: vi.fn(), message: vi.fn(), markSent: vi.fn() };
+  const api = { send: vi.fn(), message: vi.fn(), markSent: vi.fn(), cancel: vi.fn() };
   const close = vi.fn();
   const toast = { show: vi.fn() };
   const make = (data: SendMessageData): Dialog => {
@@ -37,6 +37,18 @@ describe('SendMessage dialog', () => {
     expect(api.send).toHaveBeenCalledWith({ templateCode: 'general', customerId: 'c1', vars: { customerName: 'Sara', text: 'your door is ready' }, subjectType: 'customer', subjectId: 'c1' });
     expect(api.message).toHaveBeenCalledWith('m1');
     expect(d.message()?.body).toBe('مرحبا سارة');
+  });
+
+  it('an e-mail asks the server for the e-mail channel with the typed subject, and can be cancelled before it leaves', async () => {
+    api.message.mockResolvedValue({ ...detail, channel: 'email', waLink: null });
+    api.cancel.mockResolvedValue({ ...detail, channel: 'email', status: 'cancelled' });
+    const d = make({ templateCode: 'general', customerId: 'c1', textVar: 'text', channel: 'email' });
+    d.text.set('hi'); d.subject.set(' Handles ');
+    await d.create();
+    expect(api.send).toHaveBeenCalledWith({ templateCode: 'general', customerId: 'c1', vars: { text: 'hi' }, channel: 'email', emailSubject: 'Handles' });
+    await d.cancel(d.message()!);
+    expect(api.cancel).toHaveBeenCalledWith('m1', '2');
+    expect(close).toHaveBeenCalledWith({ id: 'm1', status: 'cancelled' });
   });
 
   it('a template that needs no typing creates the message at once', async () => {

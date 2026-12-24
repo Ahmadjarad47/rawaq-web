@@ -64,7 +64,7 @@
             <td mat-cell *matCellDef="let r" (click)="$event.stopPropagation()" (keydown.enter)="$event.stopPropagation()"><div class="row">
               @if (canOpenWa(r)) { <button matButton="outlined" type="button" (click)="openWa(r)"><mat-icon svgIcon="external" />{{ 'msg.openWa' | t }}</button> }
               @if (can('customers.edit') && r.status === 'queued') {
-                <button matButton="filled" type="button" [disabled]="busy() === r.id" (click)="run(r, 'markSent')">{{ 'msg.markSent' | t }}</button>
+                @if (r.channel !== 'email') { <button matButton="filled" type="button" [disabled]="busy() === r.id" (click)="run(r, 'markSent')">{{ 'msg.markSent' | t }}</button> }
                 <button matButton="outlined" class="danger" type="button" [disabled]="busy() === r.id" (click)="run(r, 'cancel')">{{ 'msg.cancel' | t }}</button>
               }
               @if (can('customers.edit') && r.status === 'failed') {
