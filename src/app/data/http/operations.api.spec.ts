@@ -123,6 +123,16 @@ describe('operations over the API', () => {
       (await nextRequest(ctrl, (r) => r.url === '/api/v1/orders/counts')).flush(countsBody);
       expect((await p).stage).toBe(1);
     });
+
+    it('the answer to "tell the customer?" travels with the stage; a no is sent as false, not left out', async () => {
+      seedOrder({ stage: 0, status: 'pending', statusKey: 'pending' });
+      const p = orders().setStage(orders().items()[0], 1, false);
+      const req = await nextRequest(ctrl, (r) => r.method === 'PATCH' && r.url === '/api/v1/orders/o1/stage');
+      expect(req.request.body).toEqual({ stage: 1, notifyCustomer: false });
+      req.flush(detail({ stage: 1, version: 8 }), { headers: { ETag: '"8"' } });
+      (await nextRequest(ctrl, (r) => r.url === '/api/v1/orders/counts')).flush(countsBody);
+      await p;
+    });
   });
 
   describe('quality', () => {

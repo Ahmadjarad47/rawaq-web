@@ -68,7 +68,8 @@ import { MESSAGES as PROJECT_MESSAGES } from '../projects/projects.i18n';
       <ng-container foot>
         @if (can('customers.delete')) { <button matButton="outlined" class="danger" type="button" (click)="remove.emit()">{{ 'common.delete' | t }}</button> }
         <span class="grow"></span>
-        @if (http && can('customers.edit') && customer().phone) { <button matButton="outlined" type="button" (click)="whatsapp()"><mat-icon svgIcon="message" />{{ 'send.action' | t }}</button> }
+        @if (http && can('customers.edit') && customer().phone) { <button matButton="outlined" type="button" (click)="write()"><mat-icon svgIcon="message" />{{ 'send.action' | t }}</button> }
+        @if (http && can('customers.edit') && customer().email) { <button matButton="outlined" type="button" (click)="write('email')">{{ 'send.emailAction' | t }}</button> }
         @if (can('customers.edit')) { <button matButton="outlined" type="button" (click)="edit.emit()">{{ 'common.edit' | t }}</button> }
         <button matButton="filled" type="button" (click)="closed.emit()">{{ 'common.close' | t }}</button>
       </ng-container>
@@ -109,11 +110,11 @@ export class CustomerDetail {
   protected pay = paymentState;
   protected key = (o: Parameters<typeof statusKey>[0]) => statusKey(o);
 
-  /** a free-text WhatsApp message through the `general` template (the server fills the company name) */
-  protected async whatsapp(): Promise<void> {
+  /** a free-text message (WhatsApp, or e-mail) through the `general` template (the server fills the company name) */
+  protected async write(channel?: 'email'): Promise<void> {
     const c = this.customer();
     await this.sendMessage.open({
-      templateCode: 'general', customerId: c.id, recipientLabel: c.name, textVar: 'text', vars: { customerName: c.name }, subjectType: 'customer', subjectId: c.id,
+      templateCode: 'general', customerId: c.id, recipientLabel: c.name, textVar: 'text', vars: { customerName: c.name }, subjectType: 'customer', subjectId: c.id, ...(channel ? { channel } : {}),
     });
   }
   protected open(id: string): void { this.router.navigate(['/admin/orders'], { queryParams: { open: id } }); }

@@ -173,10 +173,10 @@ export class OrdersFacade extends EntityStore<Order> {
     if (!api) return this.mockSave(applyDraft(o, d));
     return this.command(() => api.update(o, d));
   }
-  async setStage(o: Order, stage: number): Promise<Order> {
+  async setStage(o: Order, stage: number, notifyCustomer?: boolean): Promise<Order> {
     const api = this.api;
     if (!api) return this.mockSave(withStage(o, stage));
-    return this.command(() => api.setStage(o, stage));
+    return this.command(() => api.setStage(o, stage, notifyCustomer));
   }
   async cancel(o: Order): Promise<Order> {
     const api = this.api;

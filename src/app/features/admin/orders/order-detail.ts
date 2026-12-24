@@ -1,5 +1,6 @@
 import { MarginBadge } from '../accounting/margin-badge';
 import { ChangeDetectionStrategy, Component, ViewEncapsulation, computed, inject, input, output, signal } from '@angular/core';
+import { MatDialog } from '@angular/material/dialog';
 import { RouterLink } from '@angular/router';
 import { I18n } from '../../../core/i18n/i18n.service';
 import { Toast } from '../../../core/toast.service';
@@ -21,6 +22,9 @@ import { permChecker } from '../../../core/auth/can';
 import { OrderDoors } from '../aftersales/order-doors';
 import { OrderReview } from '../aftersales/order-review';
 import { OrderTrackingSection } from '../tracking/order-tracking';
+import { StageMessageData, StageMessageDialog } from '../tracking/stage-message-dialog';
+import { DATA_MODE } from '../../../data/data.config';
+import { TrackingApi } from '../../../data/http/tracking.api';
 import { Attachments } from '../shared/attachments/attachments';
 
 type Method = 'cash' | 'knet' | 'transfer' | 'cheque';
@@ -46,6 +50,8 @@ export class OrderDetail {
   private readonly toast = inject(Toast);
   private readonly confirm = inject(Confirm);
   private readonly products = inject(ProductsFacade);
+  private readonly dialog = inject(MatDialog);
+  private readonly tracking = DATA_MODE === 'http' ? inject(TrackingApi) : null;
 
   constructor() { registerDoor3dI18n(); this.i18n.add(PROJECT_MESSAGES); }
 
@@ -104,12 +110,25 @@ export class OrderDetail {
 
   protected async setStage(i: number): Promise<void> {
     const o = this.order();
-    if (this.cancelled() || i === o.stage) return;
-    if (!(await this.run(() => this.facade.setStage(o, i)))) return;
+    if (this.cancelled() || i === o.stage || this.busy()) return;
+    const notify = await this.askToNotify(o, i);
+    if (notify === 'stop' || !(await this.run(() => this.facade.setStage(o, i, notify)))) return;
     const key = STAGES[i];
     const no = orderNo(o);
     await this.activity.log('stage', msg('ar', 'orders.log.stage', { id: no, stage: msg('ar', 'stage.' + key) }), msg('en', 'orders.log.stage', { id: no, stage: msg('en', 'stage.' + key) }));
     this.toast.show(this.i18n.t('common.saved'));
+  }
+
+  /** a step forward that has a customer message asks first; `undefined` = nothing to ask (the server decides), 'stop' = the user closed the dialog or the preview failed */
+  private async askToNotify(o: Order, stage: number): Promise<boolean | undefined | 'stop'> {
+    if (!this.tracking || stage < o.stage) return undefined;
+    let data: StageMessageData | null = null;
+    if (!(await this.run(async () => { data = { stageName: this.i18n.t('stage.' + STAGES[stage]), preview: await this.tracking!.stageMessage(o.id, stage) }; }))) return 'stop';
+    if (data!.preview.status !== 'ready') return undefined;
+    const ref = this.dialog.open<StageMessageDialog, StageMessageData, boolean | undefined>(StageMessageDialog, {
+      data: data!, width: '680px', maxWidth: '96vw', maxHeight: '96vh', panelClass: ['rq-dialog', 'rq-dialog-md'], autoFocus: 'dialog',
+    });
+    return (await new Promise<boolean | undefined>((r) => ref.afterClosed().subscribe(r))) ?? 'stop';
   }
 
   protected fillRest(): void { this.amount.set(this.remaining().toFixed(3)); this.error.set(null); }

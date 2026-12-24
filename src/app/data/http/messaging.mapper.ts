@@ -35,12 +35,12 @@ export const messageRowFromDto = (d: MessageRowDto): MessageRow => ({
 export interface MessageDetailDto {
   id: string; templateCode?: string | null; customerId?: string | null; toName: string; toPhone?: string | null; toEmail?: string | null; channel: MessageChannel; status: MessageStatus; lang: MessageLang;
   body: string; emailSubject?: string | null; waLink?: string | null; subjectType?: string | null; subjectId?: string | null; attempts: number; lastError?: string | null; queuedAt: string;
-  queuedByName?: string | null; sentAt?: string | null; sentByName?: string | null; version?: Ver;
+  queuedByName?: string | null; sentAt?: string | null; sentByName?: string | null; version?: Ver; nextAttemptAt?: string | null;
 }
 export const messageDetailFromDto = (d: MessageDetailDto, etag: string | null = null): MessageDetail => ({
   id: d.id, templateCode: d.templateCode ?? null, customerId: d.customerId ?? null, toName: d.toName, toPhone: d.toPhone ?? null, toEmail: d.toEmail ?? null, channel: d.channel, status: d.status,
   lang: d.lang, body: d.body, emailSubject: d.emailSubject ?? null, waLink: d.waLink ?? null, subjectType: d.subjectType ?? null, subjectId: d.subjectId ?? null, attempts: d.attempts ?? 0,
-  lastError: d.lastError ?? null, queuedAt: d.queuedAt, queuedByName: d.queuedByName ?? null, sentAt: d.sentAt ?? null, sentByName: d.sentByName ?? null, version: ver(d.version ?? etag),
+  lastError: d.lastError ?? null, queuedAt: d.queuedAt, queuedByName: d.queuedByName ?? null, sentAt: d.sentAt ?? null, sentByName: d.sentByName ?? null, version: ver(d.version ?? etag), nextAttemptAt: d.nextAttemptAt ?? null,
 });
 
 /** `POST /messages` answers 201 `{ id, channel, status, waLink, body, version }` with the ETag */

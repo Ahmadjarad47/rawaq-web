@@ -10,7 +10,7 @@ import { SettingsFacade } from './setup.facade';
 
 type Key = keyof TrackingSettings;
 
-/** `setup/tracking` (part 27): the four automatic tracking messages and whether the public tracking page shows the payment state and the remaining amount. */
+/** `setup/tracking` (part 27): the automatic tracking messages and whether the public tracking page shows the payment state and the remaining amount. */
 @Component({
   selector: 'app-tracking-setup-page',
   imports: [PageHead, TPipe, Alert, ...MATERIAL_UI],
@@ -48,7 +48,7 @@ export default class TrackingSetupPage {
   protected readonly i18n = inject(I18n);
   protected readonly can = permChecker();
   protected readonly canEdit = computed(() => this.can('setup.edit'));
-  protected readonly messageKeys: Key[] = ['msgCreated', 'msgReady', 'msgScheduled', 'msgInstalled'];
+  protected readonly messageKeys: Key[] = ['msgCreated', 'msgProduction', 'msgQuality', 'msgReady', 'msgScheduled', 'msgDelivered', 'msgInstalled'];
   protected readonly value = signal<TrackingSettings>(DEFAULT_TRACKING_SETTINGS);
   protected readonly saving = signal(false);
   private filled = false;

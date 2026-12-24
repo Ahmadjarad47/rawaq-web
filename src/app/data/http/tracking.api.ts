@@ -1,5 +1,5 @@
 import { Injectable, inject } from '@angular/core';
-import { OrderTracking, PublicTracking, TrackingSendResult } from '../../domain/tracking/tracking';
+import { OrderTracking, PublicTracking, StageMessagePreview, TrackingSendResult } from '../../domain/tracking/tracking';
 import { ApiClient } from './api-client';
 import { botTrap } from './bot-trap';
 
@@ -23,6 +23,8 @@ export class TrackingApi {
     const r = await this.api.request<WithVersion<OrderTracking>>('POST', `/orders/${encodeURIComponent(orderId)}/tracking/${verb}`, { ifMatch: orderVersion });
     return withVersion(r.body, r.etag);
   }
+  /** what the customer would be told if the order moved to `stage` now (`orders.edit`); sends nothing */
+  stageMessage(orderId: string, stage: number): Promise<StageMessagePreview> { return this.api.get<StageMessagePreview>(`/orders/${encodeURIComponent(orderId)}/tracking/stage-message/${stage}`); }
   /** R18: queues the link message (twice on one day = the same message, `duplicate`) */
   send(orderId: string): Promise<TrackingSendResult> { return this.api.post<TrackingSendResult>(`/orders/${encodeURIComponent(orderId)}/tracking/send`); }
 }

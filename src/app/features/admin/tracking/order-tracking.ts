@@ -1,12 +1,15 @@
-import { ChangeDetectionStrategy, Component, OnInit, computed, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { I18n } from '../../../core/i18n/i18n.service';
 import { permChecker } from '../../../core/auth/can';
 import { Toast } from '../../../core/toast.service';
 import { DATA_MODE } from '../../../data/data.config';
 import { TrackingApi } from '../../../data/http/tracking.api';
 import { TRK_ERR_MESSAGES, trackingErrorText } from '../../../data/http/tracking.errors';
-import { OrderTracking } from '../../../domain/tracking/tracking';
+import { MessagingApi } from '../../../data/http/messaging.api';
+import { OrderTracking, TrackingMessage } from '../../../domain/tracking/tracking';
 import { Confirm, FDatePipe, MATERIAL_UI, Pill, TPipe } from '../../../shared/ui';
+import { dateTime } from '../messages/message-ui';
+import { MESSAGES } from '../messages/messages.i18n';
 import { SendMessageService } from '../messages/send-message';
 import { OrdersFacade } from '../orders/orders.facade';
 import { TRACKING_MESSAGES } from './tracking.i18n';
@@ -43,6 +46,7 @@ import { TRACKING_MESSAGES } from './tracking.i18n';
             }
             @if (can('orders.edit')) {
               <button matButton="text" type="button" [disabled]="busy()" (click)="change('regenerate')">{{ 'trk.regenerate' | t }}</button>
+              @if (can('customers.edit')) { <button matButton="outlined" type="button" [disabled]="busy()" (click)="email()">{{ 'trk.email' | t }}</button> }
               @if (s.active) { <button matButton="text" class="danger" type="button" [disabled]="busy()" (click)="change('revoke')">{{ 'trk.revoke' | t }}</button> }
             }
           </div>
@@ -50,7 +54,8 @@ import { TRACKING_MESSAGES } from './tracking.i18n';
           @if (s.messages.length) {
             <ul class="msgs">
               @for (m of s.messages; track m.id) {
-                <li><b>{{ 'trk.tpl.' + m.templateCode | t }}</b><app-pill [kind]="m.status === 'sent' ? 'ok' : m.status === 'queued' ? 'warn' : 'neutral'">{{ 'trk.status.' + m.status | t }}</app-pill><small class="muted">{{ m.queuedAt | fdate }}</small></li>
+                <li><b>{{ 'trk.tpl.' + m.templateCode | t }}</b><app-pill [kind]="m.status === 'sent' ? 'ok' : m.status === 'queued' ? 'warn' : m.status === 'failed' ? 'bad' : 'neutral'">{{ 'trk.status.' + m.status | t }}</app-pill><small class="muted">{{ 'trk.ch.' + m.channel | t }} · {{ waiting(m) && m.nextAttemptAt ? ('trk.leavesAt' | t: { time: dt(m.nextAttemptAt) }) : (m.queuedAt | fdate) }}</small>
+                  @if (waiting(m) && can('orders.edit')) { <button matButton="text" class="danger" type="button" [disabled]="busy()" (click)="cancelMessage(m)">{{ 'trk.cancelMsg' | t }}</button> }</li>
               }
             </ul>
           } @else { <p class="muted">{{ 'trk.noMessages' | t }}</p> }
@@ -58,11 +63,16 @@ import { TRACKING_MESSAGES } from './tracking.i18n';
       </section>
     }`,
 })
-export class OrderTrackingSection implements OnInit {
+export class OrderTrackingSection {
   protected readonly can = permChecker();
   readonly orderId = input.required<string>();
   readonly orderNo = input.required<string>();
+  readonly customerId = input.required<string>();
+  readonly customerName = input('');
+  /** a new stage can queue a message: the list is read again */
+  readonly stage = input(0);
   readonly cancelled = input(false);
+  private readonly messages = DATA_MODE === 'http' ? inject(MessagingApi) : null;
   private readonly api = DATA_MODE === 'http' ? inject(TrackingApi) : null;
   private readonly orders = inject(OrdersFacade);
   private readonly sendMessage = inject(SendMessageService);
@@ -73,12 +83,31 @@ export class OrderTrackingSection implements OnInit {
   protected readonly busy = signal(false);
   protected readonly visible = computed(() => !!this.api && this.can('orders.view'));
 
-  constructor() { this.i18n.add(TRACKING_MESSAGES); this.i18n.add(TRK_ERR_MESSAGES); }
-  ngOnInit(): void { void this.load(); }
+  constructor() {
+    this.i18n.add(TRACKING_MESSAGES); this.i18n.add(TRK_ERR_MESSAGES); this.i18n.add(MESSAGES);
+    effect(() => { this.orderId(); this.stage(); this.cancelled(); untracked(() => void this.load()); });
+  }
+  protected dt(iso: string): string { return dateTime(this.i18n, iso); }
+  protected waiting(m: TrackingMessage): boolean { return m.status === 'queued' && m.channel === 'email'; }
 
   protected async load(): Promise<void> {
     if (!this.api || !this.visible()) return;
     try { this.state.set(await this.api.state(this.orderId())); } catch { /* the section just stays empty: the order dialog works without it */ }
+  }
+
+  /** stops an e-mail that has not left; a refusal means its state moved (most likely it was just sent), so the list is read again either way */
+  protected async cancelMessage(m: TrackingMessage): Promise<void> {
+    if (!this.messages || this.busy()) return;
+    this.busy.set(true);
+    try { await this.messages.cancel(m.id, String(m.version)); this.toast.show(this.i18n.t('trk.cancelled')); } catch { this.toast.show(this.i18n.t('trk.tooLate'), 5000); } finally { this.busy.set(false); }
+    await this.load();
+  }
+
+  /** a free-text e-mail to the customer of the order */
+  protected async email(): Promise<void> {
+    await this.sendMessage.open({
+      templateCode: 'general', channel: 'email', customerId: this.customerId(), recipientLabel: `${this.customerName()} · ${this.orderNo()}`, textVar: 'text', subjectType: 'order', subjectId: this.orderId(),
+    });
   }
 
   protected async copy(url: string): Promise<void> {

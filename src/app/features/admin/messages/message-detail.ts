@@ -34,6 +34,7 @@ import { openWhatsApp } from './whatsapp';
             @if (d.emailSubject) { <dt>{{ 'msg.detail.subject' | t }}</dt><dd>{{ d.emailSubject }}</dd> }
             <dt>{{ 'msg.detail.lang' | t }}</dt><dd>{{ 'msg.lang.' + d.lang | t }}</dd>
             <dt>{{ 'msg.detail.queuedAt' | t }}</dt><dd>{{ dt(d.queuedAt) }}@if (d.queuedByName) { · {{ d.queuedByName }} }</dd>
+            @if (d.status === 'queued' && d.nextAttemptAt) { <dt>{{ 'msg.detail.leavesAt' | t }}</dt><dd>{{ dt(d.nextAttemptAt) }}</dd> }
             @if (d.sentAt) { <dt>{{ 'msg.detail.sentAt' | t }}</dt><dd>{{ dt(d.sentAt) }}@if (d.sentByName) { · {{ d.sentByName }} }</dd> }
             @if (d.attempts) { <dt>{{ 'msg.detail.attempts' | t }}</dt><dd>{{ d.attempts }}</dd> }
             @if (d.lastError) { <dt>{{ 'msg.detail.error' | t }}</dt><dd class="err">{{ d.lastError }}</dd> }
@@ -54,7 +55,7 @@ import { openWhatsApp } from './whatsapp';
           @if (canAct()) {
             @if (d.status === 'queued') {
               <button matButton="outlined" class="danger" type="button" [disabled]="busy()" (click)="run('cancel')">{{ 'msg.cancel' | t }}</button>
-              <button matButton="filled" type="button" [disabled]="busy()" (click)="run('markSent')">{{ 'msg.markSent' | t }}</button>
+              @if (d.channel !== 'email') { <button matButton="filled" type="button" [disabled]="busy()" (click)="run('markSent')">{{ 'msg.markSent' | t }}</button> }
             }
             @if (d.status === 'failed') { <button matButton="filled" type="button" [disabled]="busy()" (click)="run('retry')">{{ 'msg.retry' | t }}</button> }
           }
