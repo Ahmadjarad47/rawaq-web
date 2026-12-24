@@ -2,8 +2,8 @@ import { Messages } from '../../core/i18n/i18n.service';
 
 export const AI_MESSAGES: Messages = {
   ar: {
-    'eta.title': 'تقدير ذكي لموعد التسليم', 'eta.badge': 'تقدير بالذكاء الاصطناعي',
-    'eta.basis': 'تقدير مدعوم بالذكاء الاصطناعي، مبني على المخزون والطلبات المفتوحة والطاقة الإنتاجية وأزمنة التصنيع. الموعد النهائي يؤكده فريق المبيعات.',
+    'eta.title': 'تقدير موعد التسليم', 'eta.badge': 'تقدير تلقائي',
+    'eta.basis': 'تقدير تلقائي، مبني على المخزون والطلبات المفتوحة والطاقة الإنتاجية وأزمنة التصنيع. الموعد النهائي يؤكده فريق المبيعات.',
     'eta.available': 'متوفر — يبدأ التصنيع فورًا', 'eta.delayed': 'تأخير في المواد — إعادة توريد مطلوبة',
     'eta.deliveryBy': 'التسليم المتوقع', 'eta.workDays': '{n} أيام عمل', 'eta.workDay1': 'يوم عمل واحد', 'eta.confidence': 'درجة الثقة',
     'eta.confidence.high': 'عالية', 'eta.confidence.medium': 'متوسطة', 'eta.confidence.low': 'منخفضة',
@@ -31,8 +31,8 @@ export const AI_MESSAGES: Messages = {
     'mat.film_oak': 'فيلم بلوط', 'mat.film_black': 'فيلم أسود', 'mat.hinges': 'مفصلات', 'mat.lock': 'أقفال', 'mat.handle': 'مقابض', 'mat.glass': 'زجاج', 'mat.edge': 'شريط حافة',
   },
   en: {
-    'eta.title': 'Smart delivery estimate', 'eta.badge': 'AI-assisted estimate',
-    'eta.basis': 'AI-assisted estimate based on stock, open orders, capacity and manufacturing times. Sales will confirm the final date.',
+    'eta.title': 'Delivery date estimate', 'eta.badge': 'Automatic estimate',
+    'eta.basis': 'Automatic estimate based on stock, open orders, capacity and manufacturing times. Sales will confirm the final date.',
     'eta.available': 'Available — production starts right away', 'eta.delayed': 'Material delay — restock needed',
     'eta.deliveryBy': 'Expected delivery', 'eta.workDays': '{n} working days', 'eta.workDay1': '1 working day', 'eta.confidence': 'Confidence',
     'eta.confidence.high': 'High', 'eta.confidence.medium': 'Medium', 'eta.confidence.low': 'Low',
