@@ -36,9 +36,9 @@ export class PublicTrackingApi {
 
   /** 404 for an unknown or switched-off link */
   page(token: string): Promise<PublicTracking> { return this.api.getRevalidated<PublicTracking>(`/public/track/${encodeURIComponent(token)}`); }
-  /** 200 `{ token }` on a match; 404 for any miss (the answer takes the same time); 400 with failedRules; `website` is the bot trap (botTrap(): empty unless a bot filled the hidden field) */
-  async lookup(orderNo: string, phone: string): Promise<string> {
-    const r = await this.api.post<{ token: string }>('/public/track/lookup', { orderNo: orderNo.trim(), phone: phone.trim(), website: botTrap() });
+  /** 200 `{ token }` on a match; 404 for any miss (the answer takes the same time); 400 with failedRules; the e-mail is kept for the tracking messages when we have none; `website` is the bot trap (botTrap(): empty unless a bot filled the hidden field) */
+  async lookup(orderNo: string, phone: string, email: string): Promise<string> {
+    const r = await this.api.post<{ token: string }>('/public/track/lookup', { orderNo: orderNo.trim(), phone: phone.trim(), email: email.trim(), website: botTrap() });
     return r.token;
   }
 }

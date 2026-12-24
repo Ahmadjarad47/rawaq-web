@@ -5,7 +5,7 @@ import { Seo } from '../../../core/seo/seo.service';
 import { DATA_MODE } from '../../../data/data.config';
 import { ApiError } from '../../../data/http/api-client';
 import { PublicTrackingApi } from '../../../data/http/tracking.api';
-import { lookupProblems } from '../../../domain/tracking/tracking';
+import { LookupProblem, lookupProblems } from '../../../domain/tracking/tracking';
 import { TPipe } from '../../../shared/pipes/t.pipe';
 import { TRACK_PAGE_MESSAGES } from './track.i18n';
 
@@ -52,6 +52,10 @@ import { TRACK_PAGE_MESSAGES } from './track.i18n';
             <input type="tel" required dir="ltr" inputmode="tel" autocomplete="tel" [value]="phone()" (input)="phone.set(val($event))" [attr.aria-invalid]="err('phone') ? 'true' : null" />
             @if (err('phone')) { <small class="err">{{ 'tl.errPhone' | t }}</small> }
           </label>
+          <label class="field"><span>{{ 'tl.email' | t }}<span class="req" aria-hidden="true">*</span></span>
+            <input type="email" required dir="ltr" inputmode="email" autocomplete="email" [value]="email()" (input)="email.set(val($event))" [attr.aria-invalid]="err('email') ? 'true' : null" />
+            @if (err('email')) { <small class="err">{{ 'tl.errEmail' | t }}</small> } @else { <small class="muted">{{ 'tl.emailHint' | t }}</small> }
+          </label>
           @if (failMsg()) { <p class="alert bad" role="alert">{{ failMsg() }}</p> }
           <!-- the bot trap: a human never sees it, the API drops a lookup that fills it -->
           <input class="hp" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" />
@@ -67,10 +71,11 @@ export default class TrackLookupPage {
   private readonly seo = inject(Seo);
   protected readonly orderNo = signal('');
   protected readonly phone = signal('');
+  protected readonly email = signal('');
   protected readonly submitted = signal(false);
   protected readonly busy = signal(false);
   protected readonly failMsg = signal('');
-  protected readonly problems = computed(() => lookupProblems(this.orderNo(), this.phone()));
+  protected readonly problems = computed(() => lookupProblems(this.orderNo(), this.phone(), this.email()));
 
   constructor() {
     this.i18n.add(TRACK_PAGE_MESSAGES);
@@ -78,7 +83,7 @@ export default class TrackLookupPage {
   }
 
   protected val(e: Event): string { return (e.target as HTMLInputElement).value; }
-  protected err(rule: 'orderNo' | 'phone'): boolean { return this.submitted() && this.problems().includes(rule); }
+  protected err(rule: LookupProblem): boolean { return this.submitted() && this.problems().includes(rule); }
 
   protected async find(ev: Event): Promise<void> {
     ev.preventDefault();
@@ -88,7 +93,7 @@ export default class TrackLookupPage {
     this.busy.set(true);
     this.failMsg.set('');
     try {
-      const token = await this.api.lookup(this.orderNo(), this.phone());
+      const token = await this.api.lookup(this.orderNo(), this.phone(), this.email());
       await this.router.navigate(['/track', token]);
     } catch (e) {
       const a = ApiError.from(e);
