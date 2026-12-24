@@ -34,8 +34,8 @@
             <input type="tel" required autocomplete="tel" inputmode="tel" dir="ltr" [value]="phone()" (input)="on(phone, $event)" [attr.aria-invalid]="submitted() && errors().phone ? 'true' : null" />
             @if (submitted() && errors().phone) { <small class="err">{{ errors().phone | t }}</small> }
           </label>
-          <label class="field">{{ 'site.cfg.email' | t }}
-            <input type="email" autocomplete="email" dir="ltr" [value]="email()" (input)="on(email, $event)" [attr.aria-invalid]="submitted() && errors().email ? 'true' : null" />
+          <label class="field"><span>{{ 'site.cfg.email' | t }}<span class="req" aria-hidden="true">*</span></span>
+            <input type="email" required autocomplete="email" dir="ltr" [value]="email()" (input)="on(email, $event)" [attr.aria-invalid]="submitted() && errors().email ? 'true' : null" />
             @if (submitted() && errors().email) { <small class="err">{{ errors().email | t }}</small> }
           </label>
         </div>

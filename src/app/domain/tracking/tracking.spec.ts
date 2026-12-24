@@ -18,8 +18,9 @@ describe('order tracking rules', () => {
     expect(normalizeOrderNo(' ord-2026-00042 ')).toBe('ORD-2026-00042');
     expect(normalizeOrderNo('2026-00042')).toBe('ORD-2026-00042');
     expect(normalizeOrderNo('ORD-26-1')).toBeNull();
-    expect(lookupProblems('x', '123')).toEqual(['orderNo', 'phone']);
-    expect(lookupProblems('ORD-2026-00042', '+965 9912 3456')).toEqual([]);
+    expect(lookupProblems('x', '123', '')).toEqual(['orderNo', 'phone', 'email']);
+    expect(lookupProblems('ORD-2026-00042', '+965 9912 3456', 'a@b')).toEqual(['email']);
+    expect(lookupProblems('ORD-2026-00042', '+965 9912 3456', ' ahmad@example.com ')).toEqual([]);
   });
 
   it('takes a quote number too (the reference the success screen shows)', () => {
@@ -28,7 +29,7 @@ describe('order tracking rules', () => {
     expect(normalizeQuoteNo('Q0002')).toBe('Q-0002');
     expect(normalizeQuoteNo('Q-02')).toBeNull();
     expect(normalizeQuoteNo('ORD-2026-00042')).toBeNull();
-    expect(lookupProblems('Q-0002', '+4915207610021')).toEqual([]);
+    expect(lookupProblems('Q-0002', '+4915207610021', 'ahmad@example.com')).toEqual([]);
   });
 
   it('gives no estimate once delivered or cancelled, and the booked delivery day when there is one', () => {

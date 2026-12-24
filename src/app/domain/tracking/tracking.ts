@@ -78,13 +78,18 @@ export const normalizeQuoteNo = (typed: string | null | undefined): string | nul
   return m ? 'Q-' + m[1] : null;
 };
 
-/** R10: what is wrong with a lookup form (`orderNo`, `phone` — the same rule names the API answers in `failedRules`); the number may be an order's or a quote's */
-export const lookupProblems = (orderNo: string, phone: string): ('orderNo' | 'phone')[] => {
-  const out: ('orderNo' | 'phone')[] = [];
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+/** R10: what is wrong with a lookup form (`orderNo`, `phone`, `email` — the same rule names the API answers in `failedRules`); the number may be an order's or a quote's */
+export const lookupProblems = (orderNo: string, phone: string, email: string): LookupProblem[] => {
+  const out: LookupProblem[] = [];
   if (!normalizeQuoteNo(orderNo) && !normalizeOrderNo(orderNo)) out.push('orderNo');
   if ((phone.match(/\d/g) ?? []).length < 8) out.push('phone');
+  if (!EMAIL_RE.test(email.trim())) out.push('email');
   return out;
 };
+
+export type LookupProblem = 'orderNo' | 'phone' | 'email';
 
 export type EtaKind = 'none' | 'confirmed' | 'estimate';
 export interface TrackingEta { kind: EtaKind; date: IsoDate | null }

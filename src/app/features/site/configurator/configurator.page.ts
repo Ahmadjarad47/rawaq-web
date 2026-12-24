@@ -165,7 +165,7 @@ export default class ConfiguratorPage {
   protected readonly errors = computed(() => ({
     name: this.name().trim() ? '' : 'site.cfg.err.name',
     phone: this.phone().replace(/\D/g, '').length >= 8 ? '' : 'site.cfg.err.phone',
-    email: !this.email().trim() || EMAIL_RE.test(this.email().trim()) ? '' : 'site.cfg.err.email',
+    email: EMAIL_RE.test(this.email().trim()) ? '' : 'site.cfg.err.email',
     consent: this.consent() ? '' : 'site.cfg.err.consent',
   }));
   protected readonly formValid = computed(() => Object.values(this.errors()).every((e) => !e));

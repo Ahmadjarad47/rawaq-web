@@ -60,7 +60,7 @@ export default class ContactPage {
   protected readonly errors = computed(() => ({
     name: this.name().trim() ? '' : 'site.cfg.err.name',
     phone: this.phone().replace(/\D/g, '').length >= 8 ? '' : 'site.cfg.err.phone',
-    email: !this.email().trim() || EMAIL_RE.test(this.email().trim()) ? '' : 'site.cfg.err.email',
+    email: EMAIL_RE.test(this.email().trim()) ? '' : 'site.cfg.err.email',
     message: !this.message().trim() ? 'site.contact.err.message' : this.message().trim().length > MAX_MESSAGE ? 'site.contact.err.long' : '',
   }));
   protected readonly msgErr = computed(() => (this.submitted() && this.errors().message) || this.msgServerErr());
