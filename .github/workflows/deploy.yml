@@ -1,0 +1,82 @@
+name: Deploy
+
+# After CI passes on main: build the image, push it to GHCR under the commit, then release it with no downtime (server-deploy: bin/deploy.sh).
+# By hand (Run workflow): go back to the previous release.
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      action:
+        type: choice
+        options: [status, rollback]
+        default: status
+
+# never cancel a release that has started
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  SHA: ${{ github.event.workflow_run.head_sha }}
+
+jobs:
+  image:
+    name: Build and push the image
+    if: github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.SHA }}
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          build-args: |
+            RAWAQ_API_URL=${{ vars.RAWAQ_API_URL || 'https://riwaqku.com' }}
+            RAWAQ_SITE_URL=${{ vars.RAWAQ_SITE_URL || 'https://riwaqku.com' }}
+          tags: ghcr.io/ahmadjarad47/rawaq-web:${{ env.SHA }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  release:
+    name: Release (blue/green)
+    needs: image
+    if: always() && (needs.image.result == 'success' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: read
+    env:
+      HOST: ${{ secrets.DEPLOY_HOST }}
+      ACTION: ${{ inputs.action }}
+    steps:
+      - name: SSH key and pinned host key
+        run: |
+          install -m 700 -d ~/.ssh
+          install -m 600 /dev/null ~/.ssh/id
+          printf '%s\n' "${{ secrets.DEPLOY_SSH_KEY }}" > ~/.ssh/id
+          printf '%s\n' "${{ secrets.DEPLOY_KNOWN_HOSTS }}" > ~/.ssh/known_hosts
+      - name: Release
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then CMD="$ACTION"; else CMD="release web $SHA"; fi
+          printf '%s' "$TOKEN" | ssh -i ~/.ssh/id -o BatchMode=yes -o StrictHostKeyChecking=yes -o ServerAliveInterval=15 "deploy@$HOST" "$CMD"
