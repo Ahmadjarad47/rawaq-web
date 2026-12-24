@@ -1,0 +1,70 @@
+// Scrollbars drawn as a door pull: a slim bar on two mounting plates, sliding along a hairline rail. No arrows, no grey box.
+// Still the browser's own scrollbar (drag, click on the rail, keyboard, Lenis and sticky all unchanged).
+// Mouse devices only: phones keep their overlay scrollbar, which takes no width.
+// Do not set scrollbar-width / scrollbar-color outside the Firefox block: Chrome then ignores everything below
+// (scrollbar-width: none, to hide one, is fine).
+@media (hover: hover) and (pointer: fine) {
+  ::-webkit-scrollbar {
+    width: 14px;
+    height: 14px;
+    background: transparent;
+  }
+  ::-webkit-scrollbar-button {
+    display: none;
+  }
+  ::-webkit-scrollbar-corner {
+    background: transparent;
+  }
+  html::-webkit-scrollbar {
+    background: var(--bg);
+  }
+
+  ::-webkit-scrollbar-track {
+    --rail: linear-gradient(color-mix(in srgb, var(--ink) 20%, transparent) 0 0);
+  }
+  ::-webkit-scrollbar-track:vertical {
+    background: var(--rail) center / 1px 100% no-repeat;
+  }
+  ::-webkit-scrollbar-track:horizontal {
+    background: var(--rail) center / 100% 1px no-repeat;
+  }
+
+  // --bar = thickness of the pull, --plate = width of the two plates that hold it
+  ::-webkit-scrollbar-thumb {
+    --bar: 4px;
+    --plate: 10px;
+    --metal: linear-gradient(color-mix(in srgb, var(--ink) 72%, var(--bg)) 0 0);
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    --bar: 6px;
+    --plate: 12px;
+    --metal: linear-gradient(var(--ink) 0 0);
+  }
+  ::-webkit-scrollbar-thumb:active {
+    --bar: 8px;
+    --plate: 14px;
+    --metal: linear-gradient(var(--ink) 0 0);
+  }
+  ::-webkit-scrollbar-thumb:vertical {
+    min-height: 56px;
+    background:
+      var(--metal) center / var(--bar) 100% no-repeat,
+      var(--metal) center top 9px / var(--plate) 4px no-repeat,
+      var(--metal) center bottom 9px / var(--plate) 4px no-repeat;
+  }
+  ::-webkit-scrollbar-thumb:horizontal {
+    min-width: 56px;
+    background:
+      var(--metal) center / 100% var(--bar) no-repeat,
+      var(--metal) left 9px center / 4px var(--plate) no-repeat,
+      var(--metal) right 9px center / 4px var(--plate) no-repeat;
+  }
+}
+
+// Firefox can only be coloured and slimmed
+@supports not selector(::-webkit-scrollbar) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in srgb, var(--ink) 72%, var(--bg)) transparent;
+  }
+}

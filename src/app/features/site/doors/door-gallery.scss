@@ -6,7 +6,7 @@
 .main img { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; object-fit: contain; }
 
 .thumbs {
-  display: flex; gap: .5rem; flex: none; padding: .6rem; overflow-x: auto; scrollbar-width: thin; overscroll-behavior-x: contain;
+  display: flex; gap: .5rem; flex: none; padding: .6rem; overflow-x: auto; overscroll-behavior-x: contain;
   border-block-start: 1px solid var(--line-soft);
 }
 .thumb {
