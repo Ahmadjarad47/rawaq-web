@@ -45,8 +45,13 @@ export const DEFAULT_CONTACT: Readonly<ContactInfo> = {
 };
 export const CONTACT: ContactInfo = { ...DEFAULT_CONTACT };
 
+const listeners = new Set<() => void>();
+/** called after every `applySiteContent()` (site.data.ts turns it into a signal; the domain stays framework free) */
+export const onSiteContent = (fn: () => void): void => { listeners.add(fn); };
+
 export const applySiteContent = (c: { sectors?: SiteSector[]; projects?: SiteProject[]; contact?: ContactInfo }): void => {
   if (c.sectors) SECTORS.splice(0, SECTORS.length, ...c.sectors);
   if (c.projects) PROJECTS.splice(0, PROJECTS.length, ...c.projects.filter((p) => p.active !== false));
   if (c.contact) Object.assign(CONTACT, c.contact);
+  listeners.forEach((fn) => fn());
 };

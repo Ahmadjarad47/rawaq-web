@@ -245,14 +245,19 @@ export const MASTER_DATA_TIMEOUT_MS = 3_000;
 export const loadMasterData = async (): Promise<void> => {
   const f = [inject(LookupsFacade), inject(SettingsFacade), inject(SiteProjectsFacade)] as const; // inject() before the first await
   const browser = isPlatformBrowser(inject(PLATFORM_ID));
+  const api = HTTP ? inject(MasterDataApi) : null;
   const all = Promise.all(f.map((x) => x.load())).then(() => f.forEach((x) => x.publish()));
   // server render / prerender waits for the data (it is baked into the page); in the browser a slow API must not blank the app:
-  // after the timeout the app starts with the defaults and the registries publish (signals) when the response arrives
+  // after the timeout the app starts with the content baked into the page (else the defaults) and the registries publish (signals) when the response arrives
   if (!browser) return all;
   let timer: ReturnType<typeof setTimeout> | undefined;
   const late = new Promise<'late'>((r) => { timer = setTimeout(() => r('late'), MASTER_DATA_TIMEOUT_MS); });
   try {
-    if ((await Promise.race([all, late])) === 'late') all.catch(() => undefined);
+    if ((await Promise.race([all, late])) === 'late') {
+      all.catch(() => undefined);
+      const b = api?.baked();
+      if (b) { f[0].setLocal(b.lookups); f[1].setLocal([b.settings]); f[2].setLocal(b.projects); f.forEach((x) => x.publish()); }
+    }
   } finally { clearTimeout(timer); }
 };
 

@@ -42,6 +42,8 @@ export interface RequestOptions {
   body?: unknown;
   headers?: Record<string, string>;
   withCredentials?: boolean;
+  /** fetch cache mode; `no-cache` = ask the server every time (a cheap 304 when nothing changed) */
+  cache?: RequestCache;
 }
 export interface ApiResponse<T> {
   body: T;
@@ -70,7 +72,7 @@ export class ApiClient {
     try {
       const r: HttpResponse<T> = await firstValueFrom(
         this.http.request<T>(method, this.url(path), {
-          body: o.body, headers, params, observe: 'response', responseType: 'json', withCredentials: o.withCredentials,
+          body: o.body, headers, params, observe: 'response', responseType: 'json', withCredentials: o.withCredentials, cache: o.cache,
         }),
       );
       return { body: r.body as T, status: r.status, etag: parseEtag(r.headers.get('ETag')) };
@@ -106,6 +108,8 @@ export class ApiClient {
       throw e;
     }
   }
+  /** public content an admin can edit: skips the browser's stale-while-revalidate copy, so a saved change shows on the next page load */
+  async getFresh<T>(path: string): Promise<T> { return (await this.request<T>('GET', path, { cache: 'no-cache' })).body; }
   async get<T>(path: string, params?: QueryParams): Promise<T> { return (await this.request<T>('GET', path, { params })).body; }
   async post<T>(path: string, body?: unknown, o: Omit<RequestOptions, 'body'> = {}): Promise<T> { return (await this.request<T>('POST', path, { ...o, body })).body; }
   async put<T>(path: string, body: unknown, o: Omit<RequestOptions, 'body'> = {}): Promise<T> { return (await this.request<T>('PUT', path, { ...o, body })).body; }

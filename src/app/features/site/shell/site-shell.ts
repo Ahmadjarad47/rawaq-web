@@ -1,5 +1,5 @@
 import { Logo } from '../../../shared/ui/logo';
-import { ChangeDetectionStrategy, Component, ViewEncapsulation, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ViewEncapsulation, computed, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter, map, startWith } from 'rxjs';
@@ -11,7 +11,7 @@ import { AI_MESSAGES } from '../../ai/ai.i18n';
 import { SEO_MESSAGES } from '../seo/seo.i18n';
 import { SITE_MESSAGES } from '../site.i18n';
 import { DATA_MODE } from '../../../data/data.config';
-import { CONTACT } from '../site.data';
+import { contactInfo } from '../site.data';
 import { SiteIcon } from '../ui/site-icon';
 
 /** Public-site layout: header (nav, language, theme), routed page, footer; on phones the nav becomes a bottom tab bar. Styles are global under `.site`. */
@@ -26,7 +26,7 @@ import { SiteIcon } from '../ui/site-icon';
 export class SiteShell {
   protected readonly i18n = inject(I18n);
   protected readonly theme = inject(Theme);
-  protected readonly contact = CONTACT;
+  protected readonly contact = computed(contactInfo);
   /** the mock-data demo build only (as the admin shell): the real site never says «نسخة تجريبية» nor links to the staff system */
   protected readonly demo = DATA_MODE !== 'http';
   private readonly router = inject(Router);

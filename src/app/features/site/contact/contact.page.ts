@@ -5,7 +5,7 @@ import { SITE_URL } from '../../../core/seo/site-url';
 import { breadcrumbs } from '../seo/site-schema';
 import { Reveal, RevealGroup } from '../../../shared/motion';
 import { TPipe } from '../../../shared/pipes/t.pipe';
-import { CONTACT } from '../site.data';
+import { contactInfo } from '../site.data';
 import { ApiError } from '../../../data/http/api-client';
 import { crmErrorText } from '../../../data/http/crm.errors';
 import { QuotesFacade } from '../quotes.facade';
@@ -27,9 +27,9 @@ export default class ContactPage {
   private readonly seo = inject(Seo);
   private readonly site = inject(SITE_URL);
   private readonly quotes = inject(QuotesFacade);
-  protected readonly info = CONTACT;
-  protected readonly tel = 'tel:' + CONTACT.phone.replaceAll(' ', '');
-  protected readonly wa = 'https://wa.me/' + CONTACT.whatsapp;
+  protected readonly info = computed(contactInfo);
+  protected readonly tel = computed(() => 'tel:' + this.info().phone.replaceAll(' ', ''));
+  protected readonly wa = computed(() => 'https://wa.me/' + this.info().whatsapp);
 
   protected readonly name = signal('');
   protected readonly phone = signal('');

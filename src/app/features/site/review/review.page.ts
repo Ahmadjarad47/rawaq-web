@@ -6,7 +6,7 @@ import { PublicReviewApi } from '../../../data/http/reviews.api';
 import { PublicFilesApi } from '../../../data/http/files.api';
 import { COMMENT_MAX, DISPLAY_NAME_MAX, PublicReview, RATING_VALUES, isLowRating, reviewProblems } from '../../../domain/reviews/reviews';
 import { TPipe } from '../../../shared/pipes/t.pipe';
-import { CONTACT } from '../site.data';
+import { contactInfo } from '../site.data';
 import { SiteIcon } from '../ui/site-icon';
 import { PhotoPicker } from '../ui/photo-picker';
 import { REVIEW_PAGE_MESSAGES } from './review.i18n';
@@ -56,8 +56,8 @@ export default class ReviewPage {
   protected readonly nameMax = DISPLAY_NAME_MAX;
   protected readonly company = computed(() => { const p = this.page(); return p ? this.i18n.pick(p.companyName, p.companyNameEn) : ''; });
   protected readonly problems = computed(() => reviewProblems(this.rating(), this.comment(), this.name()));
-  protected readonly phone = CONTACT.phone;
-  protected readonly tel = computed(() => 'tel:' + CONTACT.phone.replaceAll(' ', ''));
+  protected readonly phone = computed(() => contactInfo().phone);
+  protected readonly tel = computed(() => 'tel:' + this.phone().replaceAll(' ', ''));
   /** the thank-you page: right after the submit, or when the link was already used (the API says `submitted`) */
   protected readonly thanks = computed(() => this.done() ?? (this.page()?.state === 'submitted' ? { google: this.page()!.googleReviewUrl, rating: this.page()!.rating ?? 0 } : null));
   protected readonly low = computed(() => isLowRating(this.thanks()?.rating));

@@ -26,7 +26,8 @@ export interface LookupUsage { source: string; n: number }
 
 /**
  * Master data over the API (docs/modules/02-master-data.md). `bundle()` is the anonymous public read used at start-up (SSR prerender and
- * browser; the prerendered response rides TransferState so the browser does not fetch it again); the rest are the admin endpoints.
+ * browser); the rest are the admin endpoints. The prerendered response rides TransferState, but it is as old as the last deploy: the browser
+ * always asks the API and uses the baked copy only while the API is slow or unreachable.
  */
 @Injectable({ providedIn: 'root' })
 export class MasterDataApi {
@@ -38,6 +39,11 @@ export class MasterDataApi {
   /** true when the bundle could not be fetched and the built-in defaults are in use */
   fellBack = false;
 
+  /** the bundle baked into the page at build time (null when the page was not prerendered with one) */
+  baked(): MasterData | null {
+    return this.transfer.hasKey(BUNDLE_KEY) ? bundleFromDto(this.transfer.get(BUNDLE_KEY, null as unknown as BundleDto)) : null;
+  }
+
   /** one fetch per app instance, shared by the three facades */
   bundle(): Promise<MasterData> { return (this.bundleP ??= this.fetchBundle()); }
 
@@ -46,21 +52,22 @@ export class MasterDataApi {
    * when the API is unreachable, so a failed refresh never replaces live data with the built-in defaults
    */
   async refreshBundle(): Promise<MasterData> {
-    if (this.transfer.hasKey(BUNDLE_KEY)) this.transfer.remove(BUNDLE_KEY);
-    const md = bundleFromDto(await this.api.get<BundleDto>('/public/master-data'));
+    const md = bundleFromDto(await this.api.getFresh<BundleDto>('/public/master-data'));
     this.fellBack = false;
     this.bundleP = Promise.resolve(md);
     return md;
   }
 
   private async fetchBundle(): Promise<MasterData> {
-    if (this.transfer.hasKey(BUNDLE_KEY)) return bundleFromDto(this.transfer.get(BUNDLE_KEY, null as unknown as BundleDto));
     const done = this.server ? this.pending.add() : null;
     try {
-      const dto = await this.api.get<BundleDto>('/public/master-data');
+      const dto = await this.api.getFresh<BundleDto>('/public/master-data');
       if (this.server) this.transfer.set(BUNDLE_KEY, dto);
       return bundleFromDto(dto);
     } catch (e) {
+      // the last deployed content beats the demo defaults
+      const baked = this.baked();
+      if (baked) return baked;
       // API unreachable (offline build, down server): the registries keep their built-in defaults so the app still boots
       this.fellBack = true;
       console.warn('[rawaq] public master data unavailable, using built-in defaults', e);

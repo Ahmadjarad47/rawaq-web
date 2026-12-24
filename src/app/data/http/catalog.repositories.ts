@@ -25,7 +25,7 @@ export class ProductsHttpRepository implements Repository<Product> {
   async list(): Promise<Product[]> {
     if (this.tokens.token()) return this.admin.list();
     try {
-      return (await this.api.get<PublicProductDto[]>('/public/products')).map(productFromDto);
+      return (await this.api.getFresh<PublicProductDto[]>('/public/products')).map(productFromDto);
     } catch (e) {
       if (this.fallback && e instanceof ApiError && e.status === 0) return this.fallback();
       throw e;

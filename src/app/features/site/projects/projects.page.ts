@@ -6,7 +6,7 @@ import { SITE_URL } from '../../../core/seo/site-url';
 import { breadcrumbs } from '../seo/site-schema';
 import { Reveal, RevealGroup } from '../../../shared/motion';
 import { TPipe } from '../../../shared/pipes/t.pipe';
-import { PROJECTS, SECTORS, SectorId } from '../site.data';
+import { SectorId, siteProjects, siteSectors } from '../site.data';
 import { Media } from '../ui/media';
 import { PROJECT_RATIO, projectMediaKey } from '../site.media';
 import { SiteIcon } from '../ui/site-icon';
@@ -26,12 +26,12 @@ export default class ProjectsPage {
   /** bound from ?sector= */
   readonly sector = input<string>();
   protected readonly sel = signal<'all' | SectorId>('all');
-  protected readonly sectors = SECTORS;
-  protected readonly list = computed(() => PROJECTS.filter((p) => this.sel() === 'all' || p.sector === this.sel()));
+  protected readonly sectors = computed(siteSectors);
+  protected readonly list = computed(() => siteProjects().filter((p) => this.sel() === 'all' || p.sector === this.sel()));
   protected readonly totalDoors = computed(() => this.list().reduce((s, p) => s + p.doors, 0));
   protected readonly cover = projectMediaKey;
   protected readonly coverRatio = PROJECT_RATIO;
-  protected icon(id: SectorId): string { return SECTORS.find((s) => s.id === id)?.icon ?? 'door'; }
+  protected icon(id: SectorId): string { return this.sectors().find((s) => s.id === id)?.icon ?? 'door'; }
   constructor() {
     effect(() => {
       const t = (k: string) => this.i18n.t(k);
@@ -42,7 +42,7 @@ export default class ProjectsPage {
     });
     effect(() => {
       const s = this.sector();
-      if (s && SECTORS.some((x) => x.id === s)) this.sel.set(s as SectorId);
+      if (s && this.sectors().some((x) => x.id === s)) this.sel.set(s as SectorId);
     });
   }
 }

@@ -40,7 +40,7 @@
             <div class="card-s msg" role="alert">
               <h2>{{ 'rvp.expired' | t }}</h2>
               <p class="muted">{{ 'rvp.expiredText' | t }}</p>
-              <a class="btn" [href]="tel()"><app-sicon name="phone" /> {{ 'rvp.call' | t }} <b dir="ltr">{{ phone }}</b></a>
+              <a class="btn" [href]="tel()"><app-sicon name="phone" /> {{ 'rvp.call' | t }} <b dir="ltr">{{ phone() }}</b></a>
             </div>
           } @else {
             <form class="card-s form" (submit)="send($event)" novalidate>

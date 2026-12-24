@@ -52,8 +52,8 @@
       <a routerLink="/track">{{ 'site.nav.track' | t }}</a>
     </nav>
     <div class="container foot-contact">
-      <span><app-sicon name="phone" [size]="16" /> <a [href]="'tel:' + contact.phone.replaceAll(' ', '')" dir="ltr">{{ contact.phone }}</a></span>
-      <span><app-sicon name="mail" [size]="16" /> <a [href]="'mailto:' + contact.email" dir="ltr">{{ contact.email }}</a></span>
+      <span><app-sicon name="phone" [size]="16" /> <a [href]="'tel:' + contact().phone.replaceAll(' ', '')" dir="ltr">{{ contact().phone }}</a></span>
+      <span><app-sicon name="mail" [size]="16" /> <a [href]="'mailto:' + contact().email" dir="ltr">{{ contact().email }}</a></span>
       <span><app-sicon name="pin" [size]="16" /> {{ i18n.pick('الكويت', 'Kuwait') }}</span>
     </div>
     <div class="container foot-bar">

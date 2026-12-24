@@ -1,5 +1,6 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { TransferState, makeStateKey } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AppSettings, LookupItem } from '../../domain/lookups/lookup';
@@ -46,6 +47,26 @@ describe('MasterDataApi', () => {
     expect(m.lookups.length).toBeGreaterThan(40);
     expect(m.settings.id).toBe('main');
     warn.mockRestore();
+  });
+
+  describe('a page prerendered at the last deploy', () => {
+    const old: BundleDto = { ...bundle, settings: { ...bundle.settings, contact: { phone: 'old', whatsapp: '0', email: 'old@b.co' } } };
+    beforeEach(() => TestBed.inject(TransferState).set(makeStateKey<BundleDto>('rawaq-master-data'), old));
+
+    it('asks the API anyway (past the browser cache), so a change saved in the admin shows without a deploy', async () => {
+      const p = api.bundle();
+      const req = await nextRequest(ctrl, (r) => r.url.endsWith('/public/master-data'));
+      expect(req.request.cache).toBe('no-cache');
+      req.flush(bundle);
+      expect((await p).settings.contact.phone).toBe('1');
+    });
+
+    it('keeps the deployed content, not the demo defaults, when the API is unreachable', async () => {
+      const p = api.bundle();
+      (await nextRequest(ctrl, (r) => r.url.endsWith('/public/master-data'))).error(new ProgressEvent('error'));
+      expect((await p).settings.contact.phone).toBe('old');
+      expect(api.fellBack).toBe(false);
+    });
   });
 
   it('lists admin lookups with the kebab kind filter and maps the uuid + version', async () => {

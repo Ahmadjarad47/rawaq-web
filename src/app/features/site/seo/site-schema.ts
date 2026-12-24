@@ -1,23 +1,23 @@
 import { I18n } from '../../../core/i18n/i18n.service';
 import { Product } from '../../../domain/catalog/product';
-import { CONTACT } from '../site.data';
+import { contactInfo } from '../site.data';
 
 const BRAND = 'رواق الكويت';
 const org = (site: string) => ({ '@id': `${site}/#organization` });
 
-export const organization = (site: string, _i18n?: I18n) => ({
+export const organization = (site: string, contact = contactInfo()) => ({
   '@type': 'Organization',
   '@id': `${site}/#organization`,
   name: BRAND,
   alternateName: ['Rawaq Kuwait', 'رواق الكويت لأعمال النجارة'],
   url: `${site}/`,
   logo: `${site}/logo.jpg`,
-  email: CONTACT.email,
-  telephone: CONTACT.phone,
+  email: contact.email,
+  telephone: contact.phone,
   address: { '@type': 'PostalAddress', addressCountry: 'KW' },
   areaServed: { '@type': 'Country', name: 'Kuwait' },
   contactPoint: {
-    '@type': 'ContactPoint', contactType: 'sales', telephone: CONTACT.phone, email: CONTACT.email, areaServed: 'KW', availableLanguage: ['ar', 'en'],
+    '@type': 'ContactPoint', contactType: 'sales', telephone: contact.phone, email: contact.email, areaServed: 'KW', availableLanguage: ['ar', 'en'],
   },
 });
 

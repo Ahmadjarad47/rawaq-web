@@ -10,9 +10,9 @@
   <div class="container">
     <div class="grid">
       <div class="methods" appRevealGroup="up">
-        <a class="m" [href]="tel"><span class="ic"><app-sicon name="phone" /></span><span><small class="muted">{{ 'site.contact.phone' | t }}</small><b dir="ltr">{{ info.phone }}</b></span></a>
-        <a class="m" [href]="wa" target="_blank" rel="noopener"><span class="ic"><app-sicon name="whatsapp" /></span><span><small class="muted">{{ 'site.contact.whatsapp' | t }}</small><b>{{ 'site.contact.wa' | t }}</b></span></a>
-        <a class="m" [href]="'mailto:' + info.email"><span class="ic"><app-sicon name="mail" /></span><span><small class="muted">{{ 'site.contact.email' | t }}</small><b dir="ltr">{{ info.email }}</b></span></a>
+        <a class="m" [href]="tel()"><span class="ic"><app-sicon name="phone" /></span><span><small class="muted">{{ 'site.contact.phone' | t }}</small><b dir="ltr">{{ info().phone }}</b></span></a>
+        <a class="m" [href]="wa()" target="_blank" rel="noopener"><span class="ic"><app-sicon name="whatsapp" /></span><span><small class="muted">{{ 'site.contact.whatsapp' | t }}</small><b>{{ 'site.contact.wa' | t }}</b></span></a>
+        <a class="m" [href]="'mailto:' + info().email"><span class="ic"><app-sicon name="mail" /></span><span><small class="muted">{{ 'site.contact.email' | t }}</small><b dir="ltr">{{ info().email }}</b></span></a>
         <div class="m"><span class="ic"><app-sicon name="clock" /></span><span><small class="muted">{{ 'site.contact.hours' | t }}</small><b>{{ 'site.contact.hours.v' | t }}</b></span></div>
       </div>
 

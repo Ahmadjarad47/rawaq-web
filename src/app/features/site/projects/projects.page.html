@@ -10,11 +10,11 @@
   <div class="container">
     <div class="chip-row filter" role="group">
       <button class="chip" type="button" [class.on]="sel() === 'all'" (click)="sel.set('all')">{{ 'site.proj.all' | t }}</button>
-      @for (s of sectors; track s.id) {
+      @for (s of sectors(); track s.id) {
         <button class="chip" type="button" [class.on]="sel() === s.id" (click)="sel.set(s.id)">{{ 'site.sector.' + s.id | t }}</button>
       }
     </div>
-    <p class="muted" aria-live="polite">{{ list().length }} · {{ 'site.proj.doors' | t: { n: totalDoors() } }}</p>
+    <p class="muted" aria-live="polite">@if (list().length) { {{ list().length }} · {{ 'site.proj.doors' | t: { n: totalDoors() } }} } @else { {{ 'site.proj.empty' | t }} }</p>
     <div class="cards" appRevealGroup="wipe">
       @for (p of list(); track p.id) {
         <article class="card-s">

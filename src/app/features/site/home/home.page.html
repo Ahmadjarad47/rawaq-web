@@ -25,7 +25,7 @@
   <div class="container">
     <p class="statement display" appReveal="up">{{ 'home.statement' | t }}</p>
     <div class="stats" appRevealGroup="up">
-      @for (s of stats; track s.key) {
+      @for (s of stats(); track s.key) {
         <div><b class="display" dir="ltr" [appCountUp]="s.n" countFormat="int"></b><span>{{ s.key | t }}</span></div>
       }
     </div>
@@ -72,7 +72,8 @@
   </div>
 </section>
 
-<!-- 05 · PROJECTS -->
+<!-- 05 · PROJECTS (hidden until the admin publishes one) -->
+@if (projects().length) {
 <section class="band night" aria-labelledby="proj-title">
   <div class="container">
     <header class="head" appReveal="up">
@@ -80,7 +81,7 @@
       <h2 id="proj-title">{{ 'site.proj.title' | t }}</h2>
     </header>
     <ul class="proj" appRevealGroup="up">
-      @for (p of projects; track p.id) {
+      @for (p of projects(); track p.id) {
         <li>
           <a class="proj-card" routerLink="/projects" [queryParams]="{ sector: p.sector }">
             <span class="img"><app-media [key]="cover(p)" [ratio]="coverRatio" sizes="(min-width: 900px) 30vw, 100vw" /></span>
@@ -92,7 +93,7 @@
     </ul>
     <div class="proj-foot">
       <ul class="sectors">
-        @for (s of sectors; track s.id) {
+        @for (s of sectors(); track s.id) {
           <li><a class="chip-link" routerLink="/projects" [queryParams]="{ sector: s.id }">{{ 'site.sector.' + s.id | t }}</a></li>
         }
       </ul>
@@ -100,6 +101,7 @@
     </div>
   </div>
 </section>
+}
 
 <!-- 06 · PROCESS -->
 <section class="band linen" aria-labelledby="path-title">
@@ -145,7 +147,7 @@
     <h2 id="fin-title">{{ 'home.final.title' | t }}</h2>
     <p class="sub">{{ 'home.final.sub' | t }}</p>
     <div class="cta-wrap">
-      <a class="btn cream lg" [href]="whatsapp" target="_blank" rel="noopener">{{ 'home.final.wa' | t }}<app-sicon name="arrow" [size]="18" [flip]="true" /></a>
+      <a class="btn cream lg" [href]="whatsapp()" target="_blank" rel="noopener">{{ 'home.final.wa' | t }}<app-sicon name="arrow" [size]="18" [flip]="true" /></a>
       <a class="btn lg" routerLink="/contact">{{ 'home.final.send' | t }}</a>
     </div>
   </div>
