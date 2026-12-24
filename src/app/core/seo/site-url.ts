@@ -1,7 +1,7 @@
 import { DOCUMENT } from '@angular/common';
 import { InjectionToken, inject } from '@angular/core';
 
-export const DEFAULT_SITE_URL = 'https://rawaqkw.com';
+export const DEFAULT_SITE_URL = 'https://riwaqku.com';
 
 /**
  * Public origin used for canonical / Open Graph / JSON-LD URLs (no trailing slash).

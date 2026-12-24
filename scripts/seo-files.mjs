@@ -1,6 +1,6 @@
 // Post-build: write sitemap.xml + robots.txt next to the prerendered pages.
 // usage: node scripts/seo-files.mjs <browserDistDir> [--noindex]
-//   RAWAQ_SITE_URL overrides the public origin (default https://rawaqkw.com)
+//   RAWAQ_SITE_URL overrides the public origin (default https://riwaqku.com)
 import { readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 
@@ -11,7 +11,7 @@ if (!dir) {
   console.error('usage: seo-files.mjs <browserDistDir> [--noindex]');
   process.exit(1);
 }
-const site = (process.env.RAWAQ_SITE_URL || 'https://rawaqkw.com').replace(/\/+$/, '');
+const site = (process.env.RAWAQ_SITE_URL || 'https://riwaqku.com').replace(/\/+$/, '');
 
 if (noindex) {
   writeFileSync(join(dir, 'robots.txt'), 'User-agent: *\nDisallow: /\n');

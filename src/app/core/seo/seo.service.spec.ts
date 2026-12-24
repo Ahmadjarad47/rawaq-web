@@ -16,8 +16,8 @@ describe('Seo', () => {
     seo.set({ ...base, path: '/doors/x?color=oak#top' });
     expect(doc.title).toBe('عنوان');
     expect(doc.querySelector('meta[name="description"]')?.getAttribute('content')).toBe('وصف');
-    expect(doc.querySelector('link[rel="canonical"]')?.getAttribute('href')).toBe('https://rawaqkw.com/doors/x');
-    expect(doc.querySelector('meta[property="og:image"]')?.getAttribute('content')).toBe('https://rawaqkw.com/og/og-default.jpg');
+    expect(doc.querySelector('link[rel="canonical"]')?.getAttribute('href')).toBe('https://riwaqku.com/doors/x');
+    expect(doc.querySelector('meta[property="og:image"]')?.getAttribute('content')).toBe('https://riwaqku.com/og/og-logo.png');
   });
 
   it('does not duplicate tags on repeated set()', () => {
