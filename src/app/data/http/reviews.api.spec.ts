@@ -11,7 +11,7 @@ import { nextRequest } from './testing';
 const review = (over: object = {}) => ({
   id: 'r1', orderId: 'o1', orderNo: 'ORD-2026-00042', customerId: 'c1', customerName: 'منى الحربي', teamId: 't1', teamName: 'فريق 1', status: 'submitted', installedOn: '2026-12-10', requestedAt: '2026-12-11T08:00:00Z',
   requestCount: 1, expiresOn: '2027-02-09', rating: 4, comment: 'ممتاز', displayName: 'منى', consentPublish: true, city: 'حولي', family: 'pvc', submittedAt: '2026-12-11T09:00:00Z',
-  moderatedAt: null, moderationNote: null, noPhone: false, publicUrl: 'https://rawaqkw.com/review/abc', version: 5, ...over,
+  moderatedAt: null, moderationNote: null, noPhone: false, publicUrl: 'https://riwaqku.com/review/abc', version: 5, ...over,
 });
 
 describe('ReviewsApi', () => {
@@ -68,7 +68,7 @@ describe('ReviewsApi', () => {
 
     const q = api.requestForOrder('o1');
     const post = await nextRequest(ctrl, (r) => r.method === 'POST' && r.url.endsWith('/orders/o1/review-request'));
-    post.flush({ reviewId: 'r1', status: 'requested', requestCount: 1, publicUrl: 'https://rawaqkw.com/review/abc' });
+    post.flush({ reviewId: 'r1', status: 'requested', requestCount: 1, publicUrl: 'https://riwaqku.com/review/abc' });
     expect((await q).requestCount).toBe(1);
   });
 

@@ -80,8 +80,8 @@ describe('AftersalesApi', () => {
     const rotate = api.rotateToken({ id: 'u1', version: '4' });
     const post = await nextRequest(ctrl, (r) => r.url.endsWith('/door-units/u1/rotate-token'));
     expect(post.request.headers.get('If-Match')).toBe('"4"');
-    post.flush({ publicUrl: 'https://rawaqkw.com/d/abc', version: 5 }, { headers: { ETag: '"5"' } });
-    expect(await rotate).toEqual({ publicUrl: 'https://rawaqkw.com/d/abc', version: '5' });
+    post.flush({ publicUrl: 'https://riwaqku.com/d/abc', version: 5 }, { headers: { ETag: '"5"' } });
+    expect(await rotate).toEqual({ publicUrl: 'https://riwaqku.com/d/abc', version: '5' });
   });
 
   it('takes a door out of service with a trimmed reason and puts it back, both with If-Match, and filters the list by active', async () => {

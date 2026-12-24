@@ -132,7 +132,7 @@ export default class DoorDetailPage {
         ...share,
         jsonLd: [
           breadcrumbs(this.site, [{ name: t('site.nav.home'), path: '' }, { name: t('site.nav.doors'), path: 'doors' }, { name, path }]),
-          product(this.site, p, this.i18n, this.seo.abs(share?.image ?? 'og/og-default.jpg'), description),
+          product(this.site, p, this.i18n, this.seo.abs(share?.image ?? 'og/og-logo.png'), description),
         ],
       });
     });

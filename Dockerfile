@@ -4,7 +4,7 @@ WORKDIR /app
 # optional: reachable API at build time so the prerender uses the real catalogue (app.routes.server.ts reads RAWAQ_API_URL); falls back to the seed
 ARG RAWAQ_API_URL
 ENV RAWAQ_API_URL=$RAWAQ_API_URL
-# public origin baked into canonical / Open Graph / sitemap (default https://rawaqkw.com)
+# public origin baked into canonical / Open Graph / sitemap (default https://riwaqku.com)
 ARG RAWAQ_SITE_URL
 ENV RAWAQ_SITE_URL=$RAWAQ_SITE_URL
 COPY package.json package-lock.json ./

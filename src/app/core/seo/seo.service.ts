@@ -18,7 +18,7 @@ export interface SeoData {
   jsonLd?: object[];
 }
 
-export const DEFAULT_OG_IMAGE = { path: 'og/og-default.jpg', w: 1200, h: 630 } as const;
+export const DEFAULT_OG_IMAGE = { path: 'og/og-logo.png', w: 1200, h: 630 } as const;
 const LD_ID = 'seo-jsonld';
 
 const truncate = (s: string, max = 160): string => {
