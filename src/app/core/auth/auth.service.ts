@@ -25,7 +25,8 @@ const store = {
   set: (k: string, v: string): void => { try { if (typeof window !== 'undefined') localStorage.setItem(k, v); } catch { /* storage blocked */ } },
 };
 
-export type LoginFailure = 'invalid' | 'locked' | 'suspended' | 'rate' | 'network' | 'error';
+/** `code`: the password was right, the account asks for the code of the authenticator app; `badCode`: that code was wrong */
+export type LoginFailure = 'invalid' | 'locked' | 'suspended' | 'code' | 'badCode' | 'rate' | 'network' | 'error';
 export type LoginResult = { ok: true; user: User } | { ok: false; reason: LoginFailure };
 export type ChangePasswordResult = { ok: true } | { ok: false; key: string; rules: string[] };
 
@@ -68,6 +69,8 @@ export class AuthService {
   });
   /** http: the account must pick a new password before anything else (admin reset, invite, forced) */
   readonly mustChangePassword = computed(() => HTTP && !!this.me()?.user.mustChangePassword);
+  /** http: two-step sign-in is mandatory for this account and no app is linked yet: everything else answers 403 */
+  readonly mustSetupMfa = computed(() => HTTP && !!this.me()?.mfaMandatory && !this.me()?.user.mfaEnabled);
 
   constructor() { this.i18n.add(MESSAGES); }
 
@@ -79,8 +82,8 @@ export class AuthService {
 
   can(key: PermKey): boolean { return this.permissions().has(key); }
 
-  async login(email: string, password: string): Promise<LoginResult> {
-    if (HTTP) return this.loginHttp(email, password);
+  async login(email: string, password: string, code?: string): Promise<LoginResult> {
+    if (HTTP) return this.loginHttp(email, password, code);
     await this.init();
     const e = email.trim().toLowerCase();
     const u = this.usersStore.items().find((x) => x.email.toLowerCase() === e);
@@ -145,15 +148,16 @@ export class AuthService {
     if (!isPlatformBrowser(this.platformId)) return; // admin is client rendered; the cookie never reaches a server render
     try { this.adopt(await this.api().refresh()); } catch { this.tokens.clear(); this.meSig.set(null); }
   }
-  private async loginHttp(email: string, password: string): Promise<LoginResult> {
+  private async loginHttp(email: string, password: string, code?: string): Promise<LoginResult> {
     try {
-      const s = await this.api().login(email.trim(), password);
+      const s = await this.api().login(email.trim(), password, code);
       this.adopt(s);
       return { ok: true, user: s.me.user };
     } catch (e) {
       const a = ApiError.from(e);
       const reason: LoginFailure =
         a.code === 'Auth.InvalidCredentials' ? 'invalid' : a.code === 'Auth.AccountLocked' ? 'locked' : a.code === 'Auth.AccountSuspended' ? 'suspended'
+          : a.code === 'Auth.MfaRequired' ? 'code' : a.code === 'Auth.MfaInvalid' ? 'badCode'
           : a.status === 429 || a.code === 'RateLimit.Exceeded' ? 'rate' : a.status === 0 ? 'network' : 'error';
       return { ok: false, reason };
     }

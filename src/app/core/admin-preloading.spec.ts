@@ -24,7 +24,7 @@ describe('AdminPreloading', () => {
 
   it('loads nothing on the public site, the login screen or the change-password screen', () => {
     const load = vi.fn(() => new Observable<unknown>());
-    for (const url of ['/', '/doors', '/admin/login', '/admin/login?returnUrl=%2Fadmin', '/admin/change-password']) {
+    for (const url of ['/', '/doors', '/admin/login', '/admin/login?returnUrl=%2Fadmin', '/admin/change-password', '/admin/two-step']) {
       router.url = url;
       strategy.preload(marked, load).subscribe();
     }

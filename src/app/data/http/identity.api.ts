@@ -4,7 +4,7 @@ import { ApiClient } from './api-client';
 import { DocumentService } from './document.service';
 import { CursorPage } from './http-repository';
 import {
-  AuditDto, CreatedUserDto, MeDto, PermissionCatalogDto, ResetPasswordDto, RoleDto, SessionDto, SignInDto, UserDto,
+  AuditDto, CreatedUserDto, MeDto, MfaSetupDto, PermissionCatalogDto, ResetPasswordDto, RoleDto, SessionDto, SignInDto, UserDto,
   auditFromDto, meFromDto, roleFromDto, roleToBody, sessionFromDto, userFromDto, userToBody, userToCreateBody,
 } from './identity.mapper';
 
@@ -20,8 +20,8 @@ export class IdentityApi {
 
   // ---- auth ----
   private signIn(d: SignInDto): SignIn { return { accessToken: d.accessToken, expiresIn: d.expiresIn, me: meFromDto(d.user) }; }
-  async login(email: string, password: string): Promise<SignIn> {
-    return this.signIn(await this.api.post<SignInDto>('/auth/login', { email, password }, { withCredentials: true }));
+  async login(email: string, password: string, code?: string): Promise<SignIn> {
+    return this.signIn(await this.api.post<SignInDto>('/auth/login', code ? { email, password, code } : { email, password }, { withCredentials: true }));
   }
   /** the refresh token is the HttpOnly cookie: no body */
   async refresh(): Promise<SignIn> { return this.signIn(await this.api.post<SignInDto>('/auth/refresh', undefined, { withCredentials: true })); }
@@ -30,6 +30,14 @@ export class IdentityApi {
   async changePassword(currentPassword: string, newPassword: string): Promise<void> {
     await this.api.post<void>('/auth/change-password', { currentPassword, newPassword });
   }
+  /** two-step sign-in: a new secret to scan. `code` is needed when an app is already linked (moving to another phone) */
+  startMfaSetup(password: string, code?: string): Promise<MfaSetupDto> { return this.api.post<MfaSetupDto>('/auth/mfa/setup', { password, code }); }
+  /** the first code of the app switches it on; the recovery codes come back this one time */
+  async confirmMfaSetup(code: string): Promise<string[]> { return (await this.api.post<{ recoveryCodes: string[] }>('/auth/mfa/confirm', { code })).recoveryCodes; }
+  async newRecoveryCodes(password: string, code: string): Promise<string[]> {
+    return (await this.api.post<{ recoveryCodes: string[] }>('/auth/mfa/recovery-codes', { password, code })).recoveryCodes;
+  }
+  async disableMfa(password: string, code: string): Promise<void> { await this.api.post<void>('/auth/mfa/disable', { password, code }); }
   async mySessions(): Promise<Session[]> { return (await this.api.get<SessionDto[]>('/auth/sessions')).map(sessionFromDto); }
   permissions(): Promise<PermissionCatalogDto> { return this.api.get<PermissionCatalogDto>('/permissions'); }
 
@@ -54,6 +62,7 @@ export class IdentityApi {
     return r.body.tempPassword;
   }
   forcePasswordChange(u: User, value: boolean): Promise<User> { return this.write('PUT', `/users/${u.id}/force-password-change`, u, { value }); }
+  /** on = the person must use two-step sign-in; off = reset it (lost phone) */
   setMfa(u: User, enabled: boolean): Promise<User> { return this.write('PUT', `/users/${u.id}/mfa`, u, { enabled }); }
   setOverride(u: User, perm: string, state: OverrideState): Promise<User> { return this.write('PUT', `/users/${u.id}/permission-overrides`, u, { perm, state }); }
 

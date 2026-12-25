@@ -5,7 +5,7 @@ import { Toast } from '../../../core/toast.service';
 import { User, UserSortKey, UserStatus, USER_STATUSES, departmentsOf, filterUsers, initialsOf, sortUsers, usersCsv } from '../../../domain/users/user';
 import { documentErrorText } from '../../../data/http/document.service';
 import { Confirm, Empty, ExportFormat, ExportMenu, MATERIAL_UI, Pill, PillKind, TPipe, tableSource } from '../../../shared/ui';
-import { downloadCsv } from './users.util';
+import { downloadCsv, mfaKey } from './users.util';
 import { UsersFacade } from './users.facade';
 
 export const STATUS_KIND: Record<UserStatus, PillKind> = { active: 'ok', invited: 'info', suspended: 'warn', locked: 'bad' };
@@ -109,7 +109,7 @@ export const STATUS_KIND: Record<UserStatus, PillKind> = { active: 'ok', invited
               </ng-container>
               <ng-container matColumnDef="mfa">
                 <th mat-header-cell *matHeaderCellDef>{{ 'users.col.mfa' | t }}</th>
-                <td mat-cell *matCellDef="let u">@if (u.mfaEnabled) { <span class="mfa-on">● {{ 'users.mfa.on' | t }}</span> } @else { <span class="mfa-off">○ {{ 'users.mfa.off' | t }}</span> }</td>
+                <td mat-cell *matCellDef="let u">@if (u.mfaEnabled) { <span class="mfa-on">● {{ 'users.mfa.on' | t }}</span> } @else { <span class="mfa-off">○ {{ mfaKey(u) | t }}</span> }</td>
               </ng-container>
               <ng-container matColumnDef="act">
                 <th mat-header-cell *matHeaderCellDef></th>
@@ -156,6 +156,7 @@ export class UsersTab {
   protected readonly curPage = computed(() => Math.min(this.pageIndex(), Math.max(0, Math.ceil(this.list().length / this.pageSize()) - 1)));
   protected readonly pageItems = computed(() => this.list().slice(this.curPage() * this.pageSize(), (this.curPage() + 1) * this.pageSize()));
   protected readonly ds = tableSource(this.pageItems);
+  protected readonly mfaKey = mfaKey;
   protected readonly cols = computed(() => [...(this.f.canEdit() ? ['chk'] : []), 'user', 'role', 'status', 'dept', 'lastLogin', 'mfa', 'act']);
   protected readonly allOnPage = computed(() => !!this.pageItems().length && this.pageItems().every((u) => this.selected().has(u.id)));
   protected readonly somePage = computed(() => !this.allOnPage() && this.pageItems().some((u) => this.selected().has(u.id)));

@@ -7,7 +7,8 @@ import { API_BASE_URL } from '../../data/http/api-client';
 import { HARD_NAVIGATE } from './hard-navigate';
 import { TokenStore } from './token-store';
 
-const CHANGE_PASSWORD_URL = '/admin/change-password';
+/** the API holds an account until it finishes this first (403 on every route): code -> the screen that does it */
+const HELD: Record<string, string> = { 'Auth.PasswordChangeRequired': '/admin/change-password', 'Auth.MfaSetupRequired': '/admin/two-step' };
 /** a token only ever goes to our own API: same-origin (/api/v1/...) or the configured API base URL; never to a foreign origin that merely contains /api/v1/ */
 const sameOrigin = (url: string): boolean => {
   try { return new URL(url, location.origin).origin === location.origin; } catch { return false; }
@@ -50,7 +51,7 @@ export class TokenRefresher {
   }
 }
 
-const isPasswordChangeRequired = (err: HttpErrorResponse): boolean => (err.error as { code?: string } | null)?.code === 'Auth.PasswordChangeRequired';
+const heldAt = (err: HttpErrorResponse): string | undefined => HELD[(err.error as { code?: string } | null)?.code ?? ''];
 
 const withToken = (req: HttpRequest<unknown>, t: string | null): HttpRequest<unknown> =>
   t ? req.clone({ setHeaders: { Authorization: `Bearer ${t}` } }) : req;
@@ -63,9 +64,9 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
   const router = inject(Router);
   return next(withToken(req, tokens.token())).pipe(
     catchError((err: unknown) => {
-      // the account must pick a new password first: every API route answers 403 until then, send the user to that screen
-      if (err instanceof HttpErrorResponse && err.status === 403 && isPasswordChangeRequired(err)) {
-        if (!(router.url ?? '').startsWith(CHANGE_PASSWORD_URL)) void router.navigate([CHANGE_PASSWORD_URL]);
+      const held = err instanceof HttpErrorResponse && err.status === 403 ? heldAt(err) : undefined;
+      if (held) {
+        if (!(router.url ?? '').startsWith(held)) void router.navigate([held]);
         return throwError(() => err);
       }
       if (!(err instanceof HttpErrorResponse) || err.status !== 401) return throwError(() => err);

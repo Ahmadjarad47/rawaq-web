@@ -7,6 +7,7 @@ import { AuthService } from './auth.service';
 
 export const LOGIN_URL = '/admin/login';
 export const CHANGE_PASSWORD_URL = '/admin/change-password';
+export const TWO_STEP_URL = '/admin/two-step';
 
 export const authGuard: CanActivateChildFn = async () => {
   // inject everything before the first await: after it we are outside the injection context
@@ -15,10 +16,12 @@ export const authGuard: CanActivateChildFn = async () => {
   await auth.init();
   if (!auth.isLoggedIn()) return router.createUrlTree([LOGIN_URL]);
   // http: a flagged account (invite, admin reset) sees nothing but the change-password screen
-  return auth.mustChangePassword() ? router.createUrlTree([CHANGE_PASSWORD_URL]) : true;
+  if (auth.mustChangePassword()) return router.createUrlTree([CHANGE_PASSWORD_URL]);
+  // http: the owner and managers link an authenticator app before anything else
+  return auth.mustSetupMfa() ? router.createUrlTree([TWO_STEP_URL]) : true;
 };
 
-/** the change-password screen: signed-in users only (it is the one page a flagged account may open) */
+/** the change-password and two-step screens: signed-in users only (the pages a held account may open) */
 export const signedInGuard: CanActivateFn = async () => {
   const auth = inject(AuthService);
   const router = inject(Router);
@@ -35,6 +38,7 @@ export const permGuard = (module: PermModule): CanActivateFn => async (route) =>
   await auth.init();
   if (!auth.isLoggedIn()) return router.createUrlTree([LOGIN_URL]);
   if (auth.mustChangePassword()) return router.createUrlTree([CHANGE_PASSWORD_URL]);
+  if (auth.mustSetupMfa()) return router.createUrlTree([TWO_STEP_URL]);
   if (auth.can(`${module}.view`)) return true;
   /** everybody may open their own profile (users page renders a self-only view) */
   if (module === 'users' && route.queryParamMap.get('open') === auth.currentUser()?.id) return true;

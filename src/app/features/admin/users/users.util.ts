@@ -19,3 +19,6 @@ export function dateToIso(d: Date | null): string {
   const p = (n: number) => String(n).padStart(2, '0');
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
 }
+
+/** two-step sign-in of a user, as the lists say it */
+export const mfaKey = (u: { mfaEnabled: boolean; mfaRequired?: boolean }): string => (u.mfaEnabled ? 'users.mfa.on' : u.mfaRequired ? 'users.mfa.waiting' : 'users.mfa.off');

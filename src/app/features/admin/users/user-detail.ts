@@ -7,7 +7,7 @@ import {
 import { Alert, Confirm, MATERIAL_UI, Modal, Pill, PillKind, TPipe, tableSource } from '../../../shared/ui';
 import { STATUS_KIND } from './users-tab';
 import { UsersFacade } from './users.facade';
-import { copyText } from './users.util';
+import { copyText, mfaKey } from './users.util';
 
 type DTab = 'profile' | 'permissions' | 'security' | 'activity' | 'sessions';
 
@@ -43,7 +43,7 @@ type DTab = 'profile' | 'permissions' | 'security' | 'activity' | 'sessions';
               <div><small>{{ 'users.jobTitle' | t }}</small><b>{{ u.jobTitle || '—' }}</b></div>
               <div><small>{{ 'users.col.lastLogin' | t }}</small><b>{{ f.dt(u.lastLoginAt) }}</b></div>
               <div><small>{{ 'users.createdAt' | t }}</small><b>{{ u.createdAt ? f.d(u.createdAt + 'T00:00:00') : '—' }}</b></div>
-              <div><small>{{ 'users.col.mfa' | t }}</small><b>{{ (u.mfaEnabled ? 'users.mfa.on' : 'users.mfa.off') | t }}</b></div>
+              <div><small>{{ 'users.col.mfa' | t }}</small><b>{{ mfaKey(u) | t }}</b></div>
               <div><small>{{ 'users.failedLogins' | t }}</small><b>{{ u.failedLogins }}</b></div>
               @if (u.notes) { <div class="span2" style="grid-column: 1 / -1"><small>{{ 'common.notes' | t }}</small><b>{{ u.notes }}</b></div> }
             </div>
@@ -106,8 +106,11 @@ type DTab = 'profile' | 'permissions' | 'security' | 'activity' | 'sessions';
               </div>
               <div class="sec">
                 <h3><mat-icon svgIcon="shield" />{{ 'users.sec.mfa' | t }}</h3>
-                <small class="muted">{{ (u.mfaEnabled ? 'users.mfa.on' : 'users.mfa.off') | t }}</small>
-                @if (f.canEdit()) { <button matButton="outlined" type="button" (click)="toggleMfa()">{{ (u.mfaEnabled ? 'users.sec.mfaDisable' : 'users.sec.mfaEnable') | t }}</button> }
+                <small class="muted">{{ mfaKey(u) | t }}</small>
+                @if (f.canEdit()) {
+                  @if (!u.mfaRequired) { <button matButton="outlined" type="button" (click)="requireMfa()">{{ 'users.sec.mfaRequire' | t }}</button> }
+                  @if (u.mfaEnabled || u.mfaRequired) { <button matButton="outlined" class="danger" type="button" (click)="resetMfa()">{{ 'users.sec.mfaReset' | t }}</button> }
+                }
               </div>
               <div class="sec">
                 <h3><mat-icon svgIcon="lock" />{{ 'users.sec.account' | t }}</h3>
@@ -269,7 +272,14 @@ export class UserDetail {
   }
   protected async copy(): Promise<void> { this.toast.show(this.i18n.t((await copyText(this.temp())) ? 'users.copied' : 'users.copyFailed')); }
   protected async force(v: boolean): Promise<void> { const u = this.user(); if (u) await this.refuse(await this.f.setForceChange(u, v)); }
-  protected async toggleMfa(): Promise<void> { const u = this.user(); if (u) await this.refuse(await this.f.setMfa(u, !u.mfaEnabled)); }
+  protected readonly mfaKey = mfaKey;
+  protected async requireMfa(): Promise<void> { const u = this.user(); if (u) await this.refuse(await this.f.setMfa(u, true)); }
+  /** a lost phone: unlinks the app; the person links a new one */
+  protected async resetMfa(): Promise<void> {
+    const u = this.user(); if (!u) return;
+    if (!(await this.confirm.ask(this.i18n.t('users.sec.confirmMfaReset', { name: u.name })))) return;
+    if (!(await this.refuse(await this.f.setMfa(u, false)))) this.toast.show(this.i18n.t('common.saved'));
+  }
   protected async unlock(): Promise<void> { const u = this.user(); if (u && !(await this.refuse(await this.f.unlock(u)))) this.toast.show(this.i18n.t('users.sec.unlocked')); }
   protected async revoke(id: string): Promise<void> { if (!(await this.refuse(await this.f.revokeSession(id)))) this.toast.show(this.i18n.t('users.sess.revoked')); }
   protected async revokeAll(): Promise<void> {

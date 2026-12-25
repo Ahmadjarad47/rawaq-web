@@ -220,8 +220,8 @@ export class UsersFacade {
   }
   async setMfa(u: User, on: boolean): Promise<Refusal> {
     if (HTTP) return this.run(async () => this.adopt(await this.api().setMfa(u, on)));
-    await this.usersStore.save({ ...u, mfaEnabled: on });
-    await this.log(on ? 'mfa.enable' : 'mfa.disable', u.name, this.i18n.t(on ? 'users.d.mfaOn' : 'users.d.mfaOff'));
+    await this.usersStore.save({ ...u, mfaRequired: on, mfaEnabled: on && u.mfaEnabled });
+    await this.log(on ? 'mfa.require' : 'mfa.reset', u.name, this.i18n.t(on ? 'users.d.mfaOn' : 'users.d.mfaOff'));
     return null;
   }
   async unlock(u: User): Promise<Refusal> {

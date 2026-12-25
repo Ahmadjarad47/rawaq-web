@@ -22,8 +22,15 @@ import { MESSAGES } from '../tech.i18n';
       <section class="card" aria-labelledby="tl-title">
         <app-logo [size]="48" />
         <h1 id="tl-title">{{ 'tech.login.title' | t }}</h1>
-        <p class="mut">{{ 'tech.login.sub' | t }}</p>
+        <p class="mut">{{ (askCode() ? 'auth.codeSub' : 'tech.login.sub') | t }}</p>
         <form (submit)="$event.preventDefault(); submit()" novalidate>
+          @if (askCode()) {
+          <label>{{ 'auth.code' | t }}
+            <input dir="ltr" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" maxlength="32" [value]="code()" (input)="code.set($any($event.target).value)"
+                   [attr.aria-invalid]="error() ? 'true' : null" [attr.aria-describedby]="error() ? 'tl-err' : null" />
+            <small>{{ 'auth.codeHint' | t }}</small>
+          </label>
+          } @else {
           <label>{{ 'tech.login.email' | t }}
             <input type="email" dir="ltr" autocomplete="username" inputmode="email" [value]="email()" (input)="email.set($any($event.target).value)"
                    [attr.aria-invalid]="badEmail() ? 'true' : null" [attr.aria-describedby]="error() ? 'tl-err' : null" />
@@ -32,10 +39,12 @@ import { MESSAGES } from '../tech.i18n';
             <input type="password" dir="ltr" autocomplete="current-password" [value]="password()" (input)="password.set($any($event.target).value)"
                    [attr.aria-invalid]="badPassword() ? 'true' : null" [attr.aria-describedby]="error() ? 'tl-err' : null" />
           </label>
+          }
           @if (error()) { <p id="tl-err" class="err" role="alert">{{ error() }}</p> }
-          <button type="submit" class="go" [disabled]="busy()">{{ 'tech.login.submit' | t }}</button>
+          <button type="submit" class="go" [disabled]="busy()">{{ (askCode() ? 'auth.codeSubmit' : 'tech.login.submit') | t }}</button>
         </form>
         <div class="foot">
+          @if (askCode()) { <button type="button" (click)="back()">{{ 'auth.codeBack' | t }}</button> }
           <button type="button" (click)="i18n.toggle()">{{ 'lang.switch' | t }}</button>
           <button type="button" (click)="theme.toggle()">{{ (theme.mode() === 'dark' ? 'tech.profile.themeLight' : 'tech.profile.theme') | t }}</button>
         </div>
@@ -66,6 +75,9 @@ export default class TechLoginPage {
   protected readonly theme = inject(Theme);
   protected readonly email = signal('');
   protected readonly password = signal('');
+  /** the password was right and the account asks for the code of its authenticator app */
+  protected readonly askCode = signal(false);
+  protected readonly code = signal('');
   protected readonly busy = signal(false);
   protected readonly errKey = signal('');
   protected readonly error = computed(() => (this.errKey() ? this.i18n.t(this.errKey()) : ''));
@@ -73,21 +85,25 @@ export default class TechLoginPage {
   private readonly fieldErr = computed(() => !!this.errKey() && this.errKey() !== 'tech.login.offline');
   protected readonly badEmail = computed(() => this.fieldErr() && (this.errKey() !== 'auth.err.required' || !this.email().trim()));
   protected readonly badPassword = computed(() => this.fieldErr() && (this.errKey() !== 'auth.err.required' || !this.password()));
-  private readonly back = safeReturn(this.route.snapshot.queryParamMap.get('returnUrl'));
+  private readonly returnTo = safeReturn(this.route.snapshot.queryParamMap.get('returnUrl'));
 
   constructor() {
     this.i18n.add(MESSAGES);
-    void this.auth.init().then(() => { if (this.auth.isLoggedIn()) void this.router.navigateByUrl(this.back); });
+    void this.auth.init().then(() => { if (this.auth.isLoggedIn()) void this.router.navigateByUrl(this.returnTo); });
   }
 
+  protected back(): void { this.askCode.set(false); this.code.set(''); this.errKey.set(''); }
+
   protected async submit(): Promise<void> {
+    if (this.askCode() && !this.code().trim()) { this.errKey.set('auth.err.codeRequired'); return; }
     if (!this.email().trim() || !this.password()) { this.errKey.set('auth.err.required'); return; }
     if (typeof navigator !== 'undefined' && navigator.onLine === false) { this.errKey.set('tech.login.offline'); return; }
     this.busy.set(true);
-    const r = await this.auth.login(this.email(), this.password());
+    const r = await this.auth.login(this.email(), this.password(), this.askCode() ? this.code().trim() : undefined);
     this.busy.set(false);
-    if (!r.ok) { this.errKey.set('auth.err.' + r.reason); return; }
+    if (!r.ok && r.reason === 'code') { this.errKey.set(''); this.code.set(''); this.askCode.set(true); return; }
+    if (!r.ok) { if (r.reason === 'invalid') this.askCode.set(false); this.errKey.set('auth.err.' + r.reason); return; }
     this.errKey.set('');
-    await this.router.navigateByUrl(this.auth.mustChangePassword() ? '/admin/change-password' : this.back);
+    await this.router.navigateByUrl(this.auth.mustChangePassword() ? '/admin/change-password' : this.auth.mustSetupMfa() ? '/admin/two-step' : this.returnTo);
   }
 }

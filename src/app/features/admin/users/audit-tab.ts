@@ -12,7 +12,7 @@ import { dateToIso, downloadCsv, isoToDate } from './users.util';
 /** the security actions the API writes (docs/modules/01-identity.md, section 6) */
 const KNOWN_ACTIONS = [
   'login', 'login.failed', 'logout', 'user.create', 'user.invite', 'user.update', 'user.delete', 'user.suspend', 'user.activate', 'user.unlock',
-  'perm.override', 'password.reset', 'password.force', 'password.change', 'mfa.enable', 'mfa.disable', 'session.revoke', 'role.create', 'role.update', 'role.delete',
+  'perm.override', 'password.reset', 'password.force', 'password.change', 'mfa.enable', 'mfa.disable', 'mfa.require', 'mfa.reset', 'mfa.recovery-codes', 'mfa.change.failed', 'session.revoke', 'role.create', 'role.update', 'role.delete',
 ];
 
 @Component({

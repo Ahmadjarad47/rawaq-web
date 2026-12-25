@@ -132,6 +132,14 @@ describe('authInterceptor', () => {
     ctrl.verify(); // not treated as an expired token
   });
 
+  it('403 Auth.MfaSetupRequired sends the user to /admin/two-step', () => {
+    tokens.set('tok');
+    http.get('/api/v1/orders').subscribe({ error: () => undefined });
+    ctrl.expectOne('/api/v1/orders').flush({ code: 'Auth.MfaSetupRequired' }, { status: 403, statusText: 'Forbidden' });
+    expect(navigate).toHaveBeenCalledWith(['/admin/two-step']);
+    ctrl.verify();
+  });
+
   it('any other 403 is just an error: no redirect', () => {
     tokens.set('tok');
     http.get('/api/v1/orders').subscribe({ error: () => undefined });

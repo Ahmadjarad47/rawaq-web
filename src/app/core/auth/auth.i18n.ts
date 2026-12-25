@@ -2,6 +2,16 @@ import { Messages } from '../i18n/i18n.service';
 
 export const MESSAGES: Messages = {
   ar: {
+    'auth.code': 'رمز التحقق', 'auth.codeSub': 'افتح تطبيق المصادقة وأدخل الرمز المكوّن من 6 أرقام', 'auth.codeHint': 'ضاع هاتفك؟ أدخل أحد الرموز الاحتياطية', 'auth.codeSubmit': 'تحقق ودخول', 'auth.codeBack': 'رجوع',
+    'auth.err.badCode': 'رمز التحقق غير صحيح أو سبق استعماله. انتظر الرمز التالي وحاول مجددًا', 'auth.err.codeRequired': 'أدخل رمز التحقق',
+    'auth.2f.title': 'التحقق بخطوتين', 'auth.2f.must': 'حسابك يتطلب ربط تطبيق المصادقة قبل المتابعة', 'auth.2f.sub': 'رمز من هاتفك مع كل تسجيل دخول، حتى لا تكفي كلمة المرور وحدها',
+    'auth.2f.start': 'ربط التطبيق', 'auth.2f.password': 'كلمة المرور الحالية', 'auth.2f.currentCode': 'الرمز الحالي من التطبيق أو رمز احتياطي',
+    'auth.2f.scan': 'افتح Google Authenticator أو أي تطبيق مصادقة، اضغط + ثم امسح هذا الرمز', 'auth.2f.qrAlt': 'رمز QR لربط تطبيق المصادقة', 'auth.2f.manual': 'لا يمكنك المسح؟ أدخل هذا المفتاح يدويًا في التطبيق',
+    'auth.2f.first': 'الرمز الظاهر في التطبيق', 'auth.2f.confirm': 'تأكيد الربط', 'auth.2f.codesTitle': 'احفظ الرموز الاحتياطية', 'auth.2f.codesSub': 'كل رمز يعمل مرة واحدة إذا ضاع هاتفك. لن تظهر هذه الرموز مرة أخرى.',
+    'auth.2f.copy': 'نسخ', 'auth.2f.download': 'تنزيل', 'auth.2f.copied': 'تم النسخ', 'auth.2f.copyFailed': 'تعذّر النسخ. انسخ الرموز يدويًا', 'auth.2f.saved': 'حفظتها، متابعة',
+    'auth.2f.isOn': 'التحقق بخطوتين مفعّل على حسابك', 'auth.2f.move': 'نقله إلى هاتف آخر', 'auth.2f.newCodes': 'رموز احتياطية جديدة', 'auth.2f.off': 'إيقاف التحقق بخطوتين', 'auth.2f.offDone': 'تم إيقاف التحقق بخطوتين',
+    'auth.2f.next': 'متابعة', 'auth.2f.back': 'العودة إلى لوحة الإدارة', 'auth.2f.required': 'أدخل كل الحقول', 'auth.2f.restart': 'ابدأ الربط من جديد', 'auth.2f.notOn': 'التحقق بخطوتين غير مفعّل على حسابك',
+    'auth.2f.mandatory': 'التحقق بخطوتين إجباري لحسابك، ولا يمكن إيقافه', 'auth.2f.ownReset': 'لا يمكنك إعادة ضبط التحقق لحسابك من هنا. افتح «التحقق بخطوتين» من قائمة حسابك',
     'auth.title': 'تسجيل الدخول', 'auth.sub': 'ادخل إلى لوحة إدارة رواق',
     'auth.email': 'البريد الإلكتروني', 'auth.password': 'كلمة المرور', 'auth.submit': 'دخول', 'auth.showPwd': 'إظهار كلمة المرور', 'auth.hidePwd': 'إخفاء كلمة المرور',
     'auth.demoTitle': 'حسابات تجريبية', 'auth.demoHint': 'كلمة المرور لكل الحسابات التجريبية: {pwd}',
@@ -26,6 +36,16 @@ export const MESSAGES: Messages = {
     'idn.err.currentSession': 'لا يمكن إنهاء جلستك الحالية من هنا. استخدم تسجيل الخروج', 'idn.err.forbidden': 'ليست لديك صلاحية لتنفيذ هذا الإجراء', 'idn.err.generic': 'حدث خطأ غير متوقع. حاول مرة أخرى',
   },
   en: {
+    'auth.code': 'Verification code', 'auth.codeSub': 'Open your authenticator app and enter the 6-digit code', 'auth.codeHint': 'Lost your phone? Enter one of your recovery codes', 'auth.codeSubmit': 'Verify and sign in', 'auth.codeBack': 'Back',
+    'auth.err.badCode': 'The code is wrong or was already used. Wait for the next one and try again', 'auth.err.codeRequired': 'Enter the verification code',
+    'auth.2f.title': 'Two-step sign-in', 'auth.2f.must': 'Your account must link an authenticator app before you continue', 'auth.2f.sub': 'A code from your phone at every sign-in, so the password alone is not enough',
+    'auth.2f.start': 'Link the app', 'auth.2f.password': 'Current password', 'auth.2f.currentCode': 'Current code from the app, or a recovery code',
+    'auth.2f.scan': 'Open Google Authenticator or any authenticator app, tap + and scan this code', 'auth.2f.qrAlt': 'QR code to link the authenticator app', 'auth.2f.manual': 'Cannot scan? Type this key into the app',
+    'auth.2f.first': 'The code the app shows', 'auth.2f.confirm': 'Confirm', 'auth.2f.codesTitle': 'Save your recovery codes', 'auth.2f.codesSub': 'Each one works once if you lose your phone. They will not be shown again.',
+    'auth.2f.copy': 'Copy', 'auth.2f.download': 'Download', 'auth.2f.copied': 'Copied', 'auth.2f.copyFailed': 'Could not copy. Write the codes down', 'auth.2f.saved': 'I saved them, continue',
+    'auth.2f.isOn': 'Two-step sign-in is on for your account', 'auth.2f.move': 'Move to another phone', 'auth.2f.newCodes': 'New recovery codes', 'auth.2f.off': 'Turn off two-step sign-in', 'auth.2f.offDone': 'Two-step sign-in is off',
+    'auth.2f.next': 'Continue', 'auth.2f.back': 'Back to the dashboard', 'auth.2f.required': 'Fill in every field', 'auth.2f.restart': 'Start linking again', 'auth.2f.notOn': 'Two-step sign-in is not on for your account',
+    'auth.2f.mandatory': 'Two-step sign-in is mandatory for your account and cannot be turned off', 'auth.2f.ownReset': 'You cannot reset your own two-step sign-in here. Open "Two-step sign-in" from your account menu',
     'auth.title': 'Sign in', 'auth.sub': 'Access the Rawaq admin dashboard',
     'auth.email': 'Email', 'auth.password': 'Password', 'auth.submit': 'Sign in', 'auth.showPwd': 'Show password', 'auth.hidePwd': 'Hide password',
     'auth.demoTitle': 'Demo accounts', 'auth.demoHint': 'Password for every demo account: {pwd}',

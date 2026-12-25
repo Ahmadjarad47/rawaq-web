@@ -55,6 +55,7 @@ const setupPages: Record<string, () => Promise<unknown>> = {
 const ADMIN_ROOT: Routes = [
   { path: 'login', loadComponent: () => import('./login/login.page') as never },
   { path: 'change-password', canActivate: [signedInGuard], loadComponent: () => import('./change-password/change-password.page') as never },
+  { path: 'two-step', canActivate: [signedInGuard], loadComponent: () => import('./two-step/two-step.page') as never },
   {
     path: '',
     component: AdminShell,

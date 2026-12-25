@@ -30,7 +30,10 @@ export interface User {
   jobTitle: string;
   lastLoginAt?: string;
   createdAt: string;
+  /** two-step sign-in: an authenticator app is linked */
   mfaEnabled: boolean;
+  /** an administrator asked for it (the owner and managers must have it anyway) */
+  mfaRequired?: boolean;
   failedLogins: number;
   /** per-permission override: true = allow, false = deny, absent = inherit from role */
   permissionOverrides: Record<string, boolean>;
@@ -79,6 +82,8 @@ export interface Me {
   user: User;
   role: Role;
   permissions: PermKey[];
+  /** two-step sign-in is mandatory for this account (owner, managers, or asked by an administrator) */
+  mfaMandatory?: boolean;
   sessionId: string | null;
 }
 

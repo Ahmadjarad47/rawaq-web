@@ -4,13 +4,14 @@ import { AuditEntry, Me, PermKey, Role, Session, User, UserStatus } from '../../
 export interface RoleSummaryDto { id: string; code: string; name: string; nameEn: string; color: string; system: boolean }
 export interface MeDto {
   id: string; name: string; nameEn?: string | null; email: string; phone?: string | null; avatarColor: string; status: UserStatus;
-  role: RoleSummaryDto; permissions: string[]; mustChangePassword: boolean; mfaEnabled: boolean; sessionId: string | null;
+  role: RoleSummaryDto; permissions: string[]; mustChangePassword: boolean; mfaEnabled: boolean; mfaMandatory?: boolean; sessionId: string | null;
 }
+export interface MfaSetupDto { secret: string; otpauthUri: string; qrSvg: string }
 export interface SignInDto { accessToken: string; expiresIn: number; user: MeDto }
 export interface UserDto {
   id: string; name: string; nameEn?: string | null; email: string; phone?: string | null; avatarColor: string;
   roleId: string; roleCode?: string; status: UserStatus; statusReason?: string | null; department?: string | null; jobTitle?: string | null;
-  notes?: string | null; mfaEnabled: boolean; failedLogins: number; mustChangePassword: boolean; lastLoginAt?: string | null; createdAt: string;
+  notes?: string | null; mfaEnabled: boolean; mfaRequired?: boolean; failedLogins: number; mustChangePassword: boolean; lastLoginAt?: string | null; createdAt: string;
   version: number | string;
   /** detail only */
   overrides?: Record<string, boolean>;
@@ -39,7 +40,7 @@ export function userFromDto(d: UserDto): User {
     lastLoginAt: d.lastLoginAt || undefined,
     /** the SPA shows a date, not an instant */
     createdAt: d.createdAt.slice(0, 10),
-    mfaEnabled: d.mfaEnabled, failedLogins: d.failedLogins, permissionOverrides: { ...(d.overrides ?? {}) },
+    mfaEnabled: d.mfaEnabled, mfaRequired: d.mfaRequired, failedLogins: d.failedLogins, permissionOverrides: { ...(d.overrides ?? {}) },
     notes: d.notes || undefined, mustChangePassword: d.mustChangePassword, version: String(d.version),
   };
 }
@@ -59,7 +60,7 @@ export function meFromDto(d: MeDto): Me {
     status: d.status, department: '', jobTitle: '', createdAt: '', mfaEnabled: d.mfaEnabled, failedLogins: 0, permissionOverrides: {},
     mustChangePassword: d.mustChangePassword,
   };
-  return { user, role, permissions, sessionId: d.sessionId ?? null };
+  return { user, role, permissions, mfaMandatory: !!d.mfaMandatory, sessionId: d.sessionId ?? null };
 }
 
 export function sessionFromDto(d: SessionDto): Session {

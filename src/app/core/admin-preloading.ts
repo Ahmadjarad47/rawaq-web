@@ -4,7 +4,7 @@ import { PreloadingStrategy, Route, Router } from '@angular/router';
 import { Observable, from, of } from 'rxjs';
 
 /** the admin screens a signed-out (or not yet cleared) user sits on: nothing is preloaded there */
-const GATE = /^\/admin\/(login|change-password)(?:[/?#]|$)/;
+const GATE = /^\/admin\/(login|change-password|two-step)(?:[/?#]|$)/;
 
 /** `navigator.connection` (Chromium): Data Saver or a 2G link means the user pays for every byte */
 interface NetInfo { saveData?: boolean; effectiveType?: string }

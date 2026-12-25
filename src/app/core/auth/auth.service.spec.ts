@@ -8,7 +8,7 @@ import { provideIdentityHttp } from '../../data/http/identity.providers';
 import { MeDto } from '../../data/http/identity.mapper';
 import { nextRequest } from '../../data/http/testing';
 import { AuthService, HARD_NAVIGATE } from './auth.service';
-import { CHANGE_PASSWORD_URL, LOGIN_URL, authGuard, signedInGuard } from './auth.guard';
+import { CHANGE_PASSWORD_URL, LOGIN_URL, TWO_STEP_URL, authGuard, signedInGuard } from './auth.guard';
 import { TokenStore } from './token-store';
 
 const me = (over: Partial<MeDto> = {}): MeDto => ({
@@ -58,6 +58,8 @@ describe('AuthService (http mode)', () => {
 
   it.each([
     [401, 'Auth.InvalidCredentials', 'invalid'],
+    [401, 'Auth.MfaRequired', 'code'],
+    [401, 'Auth.MfaInvalid', 'badCode'],
     [403, 'Auth.AccountLocked', 'locked'],
     [403, 'Auth.AccountSuspended', 'suspended'],
     [429, 'RateLimit.Exceeded', 'rate'],
@@ -172,6 +174,27 @@ describe('AuthService (http mode)', () => {
     await l;
     tokens.clear();
     expect(auth.isLoggedIn()).toBe(false);
+  });
+
+  it('login sends the code of the authenticator app as the second step', async () => {
+    const p = auth.login('a@b.co', 'x', '123456');
+    const req = await nextRequest(ctrl, (r) => r.urlWithParams === '/api/v1/auth/login');
+    expect(req.request.body).toEqual({ email: 'a@b.co', password: 'x', code: '123456' });
+    req.flush(signIn());
+    expect((await p).ok).toBe(true);
+  });
+
+  it('an account that must link an authenticator app is held at the two-step screen until it is linked', async () => {
+    const run = <T>(fn: () => T): T => runInInjectionContext(TestBed.inject(EnvironmentInjector), fn);
+    const p = run(() => authGuard({} as never, [] as never));
+    (await nextRequest(ctrl, (r) => r.urlWithParams === '/api/v1/auth/refresh')).flush(signIn(me({ mfaMandatory: true })));
+    expect(TestBed.inject(Router).serializeUrl((await p) as UrlTree)).toBe(TWO_STEP_URL);
+    expect(auth.mustSetupMfa()).toBe(true);
+
+    const r = auth.reloadMe();
+    (await nextRequest(ctrl, (q) => q.urlWithParams === '/api/v1/auth/me')).flush(me({ mfaMandatory: true, mfaEnabled: true }));
+    await r;
+    expect(await run(() => authGuard({} as never, [] as never))).toBe(true);
   });
 
   describe('mustChangePassword', () => {

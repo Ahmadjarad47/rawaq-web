@@ -67,6 +67,7 @@
         </button>
         <mat-menu #umenu="matMenu" class="rq-umenu" xPosition="before">
           <button mat-menu-item type="button" (click)="profile()"><mat-icon svgIcon="user" />{{ 'menu.profile' | t }}</button>
+          @if (!demo) { <button mat-menu-item type="button" routerLink="/admin/two-step"><mat-icon svgIcon="shield" />{{ 'auth.2f.title' | t }}</button> }
           @if (switchable().length) {
             <mat-divider />
             <div class="usw" mat-subheader>{{ 'menu.switch' | t }}</div>
