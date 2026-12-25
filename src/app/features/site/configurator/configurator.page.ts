@@ -336,8 +336,6 @@ export default class ConfiguratorPage {
     } finally { this.sending.set(false); }
   }
 
-  /** "5 working days" for the count-up (re-read on language change) */
-  protected readonly daysText = (n: number): string => (n === 1 ? this.i18n.t('eta.workDay1') : this.i18n.t('eta.workDays', { n }));
   protected accName(a: { ar: string; en: string }): string { return this.i18n.pick(a.ar, a.en); }
   /** the installation simulation lives in the 3D viewer */
   protected showInstall(): void { this.previewKind.set('3d'); this.viewMode.set('install'); }

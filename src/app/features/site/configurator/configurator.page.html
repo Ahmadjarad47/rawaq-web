@@ -237,13 +237,6 @@
               @if (accPerDoor()) { <div class="line"><span>{{ 'site.cfg.accTotal' | t }}</span><b [appCountUp]="accPerDoor()" countFormat="money" [countOnView]="false"></b></div> }
               <div class="line"><span>{{ 'common.qty' | t }}</span><b>× {{ qty() }}</b></div>
               <div class="line tot"><span>{{ 'site.cfg.total' | t }}</span><b class="price" [appCountUp]="total()" countFormat="money" [countOnView]="false"></b></div>
-              @if (result(); as r) {
-                <div class="etaline">
-                  <span class="pill" [class.ok]="r.available" [class.bad]="!r.available">{{ (r.available ? 'site.avail.ok' : 'site.avail.delay') | t }}</span>
-                  <span>{{ 'eta.deliveryBy' | t }}: <b>{{ r.deliveryDate | fdate }}</b></span>
-                  <span class="muted">(<span [appCountUp]="r.leadWorkDays" countFormat="int" [countWith]="daysText" [countOnView]="false"></span>)</span>
-                </div>
-              }
             } @else {
               <p class="muted">{{ 'site.cfg.preview' | t }}</p>
             }
