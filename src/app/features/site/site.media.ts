@@ -34,6 +34,14 @@ export const MEDIA: Record<string, MediaDef> = {
 for (const f of DOOR_FAMILIES) MEDIA['family-' + f] = def(`family/${f}`, 900, 1500, FAMILY_AR[f], `${f} door`);
 for (const id of ['j1', 'j2', 'j3', 'j4', 'j5', 'j6']) MEDIA['project-' + id] = def(`project/${id}`, 960, 1280, 'مشروع منفّذ', 'Delivered project');
 
+/** where the dashboard's own photos go: the place on the server, the built-in picture it replaces, and the shape of its frame */
+export interface SiteSlot { slot: string; key: string; shape: 'wide' | 'tall' | 'square'; alt?: { ar: string; en: string } }
+export const SITE_SLOTS: readonly SiteSlot[] = [
+  { slot: 'home-hero', key: 'hero-2', shape: 'wide', alt: { ar: 'باب من صنع رواق الكويت', en: 'A door made by Rawaq Kuwait' } },
+  { slot: 'home-craft', key: 'concealed-2', shape: 'square', alt: { ar: 'باب من صنع رواق الكويت', en: 'A door made by Rawaq Kuwait' } },
+  ...DOOR_FAMILIES.map((f): SiteSlot => ({ slot: 'family-' + f, key: 'family-' + f, shape: 'tall' })),
+];
+
 /**
  * The cover of a site project: its own photo when the manifest has one (`project-<id>`), otherwise the render of
  * the project's door family, so a project added in the admin (server id) never shows an empty frame.

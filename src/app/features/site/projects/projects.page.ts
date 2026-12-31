@@ -6,15 +6,16 @@ import { SITE_URL } from '../../../core/seo/site-url';
 import { breadcrumbs } from '../seo/site-schema';
 import { Reveal, RevealGroup } from '../../../shared/motion';
 import { TPipe } from '../../../shared/pipes/t.pipe';
-import { SectorId, siteProjects, siteSectors } from '../site.data';
+import { SectorId, SiteProject, siteProjects, siteSectors } from '../site.data';
 import { Media } from '../ui/media';
 import { PROJECT_RATIO, projectMediaKey } from '../site.media';
 import { SiteIcon } from '../ui/site-icon';
+import { ProjectAlbum } from './project-album';
 import { Testimonials } from '../ui/testimonials';
 
 @Component({
   selector: 'app-projects-page',
-  imports: [RouterLink, TPipe, Media, SiteIcon, Reveal, RevealGroup, Testimonials],
+  imports: [RouterLink, TPipe, Media, ProjectAlbum, SiteIcon, Reveal, RevealGroup, Testimonials],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './projects.page.html',
   styleUrl: './projects.page.scss',
@@ -29,6 +30,8 @@ export default class ProjectsPage {
   protected readonly sectors = computed(siteSectors);
   protected readonly list = computed(() => siteProjects().filter((p) => this.sel() === 'all' || p.sector === this.sel()));
   protected readonly totalDoors = computed(() => this.list().reduce((s, p) => s + p.doors, 0));
+  /** the project whose album is open */
+  protected readonly album = signal<SiteProject | null>(null);
   protected readonly cover = projectMediaKey;
   protected readonly coverRatio = PROJECT_RATIO;
   protected icon(id: SectorId): string { return this.sectors().find((s) => s.id === id)?.icon ?? 'door'; }

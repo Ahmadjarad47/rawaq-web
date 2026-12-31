@@ -1,7 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { I18n } from '../../core/i18n/i18n.service';
 import { DeliveryFacade } from '../../features/admin/delivery/delivery.facade';
 import { OrdersFacade } from '../../features/admin/orders/orders.facade';
@@ -232,6 +232,9 @@ describe('operations over the API', () => {
     const week = () => jobsWindow();
     /** loadAll: the window of jobs, the teams and the waiting list, three GETs */
     /** GET /insights/delivery: the KPIs over all jobs (not just the loaded window) */
+    // the board loads a window of days around today: the rows below are of this week
+    beforeEach(() => { vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-09T09:00:00Z') }); });
+    afterEach(() => { vi.useRealTimers(); });
     const kpis = { today: 1, week: 2, failed: 0, open: 3, weekStart: '2026-12-06' };
     const loadAll = async (f: DeliveryFacade, jobs = [jobRow()], teams = [teamRow()], ready: unknown[] = []) => {
       const p = f.loadAll();

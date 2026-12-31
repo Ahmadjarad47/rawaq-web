@@ -1,0 +1,11 @@
+h2 { margin: 0 0 1rem; font-size: 1.05rem; }
+.slots { list-style: none; margin: 0; padding: 0; display: grid; gap: 1.4rem 1.2rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); }
+.slots.tall { grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr)); }
+.slots li { display: grid; gap: 6px; align-content: start; }
+/* the same shapes as on the site, so a bad crop shows here first */
+.frame { aspect-ratio: 3 / 5; overflow: hidden; background: #1C1C1A; border-radius: 8px; }
+.frame.wide { aspect-ratio: 16 / 9; }
+.frame.square { aspect-ratio: 24 / 25; }
+.frame img { display: block; inline-size: 100%; block-size: 100%; object-fit: cover; }
+.line { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-block-start: 4px; }
+.acts { display: flex; flex-wrap: wrap; gap: 6px; }

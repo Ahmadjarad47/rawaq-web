@@ -1,7 +1,7 @@
 import { DoorFamily, DoorMaterial } from '../../domain/catalog/product';
 import { AppSettings, LOOKUP_KINDS, LookupItem, LookupKind, lookupId } from '../../domain/lookups/lookup';
 import { AccessoryKind, SizeLimits, SizePreset } from '../../domain/quotes/pricing';
-import { ContactInfo, SiteProject } from '../../domain/site/site-content';
+import { ContactInfo, SitePhoto, SiteProject } from '../../domain/site/site-content';
 import { DEFAULT_MESSAGING, MessagingSettings } from '../../domain/messaging/messaging';
 import { DEFAULT_MARGIN, MarginSettings } from '../../domain/accounting/margin-watch';
 import { CommissionSettings, DEFAULT_COMMISSION } from '../../domain/delivery/team-performance';
@@ -48,6 +48,8 @@ export interface SettingsDto {
 }
 export interface PublicProjectDto {
   id: string; sector: string; ar: string; en: string; cityAr: string; cityEn: string; doors: number; year: number; family: string; color: string;
+  /** part 29; absent from an older server */
+  photos?: SitePhoto[];
 }
 export interface SiteProjectDto {
   id: string; sector: string; nameAr: string; nameEn: string; cityAr: string; cityEn: string; doors: number; year: number;
@@ -57,11 +59,13 @@ export interface BundleDto {
   lookups: Record<string, PublicLookupDto[]>;
   settings: { sizes: SizeLimits; presets: SizePreset[]; contact: ContactInfo; production: ProductionDto };
   projects: PublicProjectDto[];
+  /** part 29: the uploaded photos of the fixed places, by place; absent from an older server */
+  photos?: Record<string, SitePhoto>;
 }
 export type UsageDto = Record<string, { source: string; n: number }[]>;
 
 /** everything the SPA reads at start-up */
-export interface MasterData { lookups: LookupItem[]; settings: AppSettings; projects: SiteProject[] }
+export interface MasterData { lookups: LookupItem[]; settings: AppSettings; projects: SiteProject[]; photos: Record<string, SitePhoto> }
 
 /* ---------- lookups ---------- */
 
@@ -172,7 +176,7 @@ export const siteProjectFromDto = (d: SiteProjectDto): SiteProject => ({
 });
 export const siteProjectFromPublic = (d: PublicProjectDto): SiteProject => ({
   id: d.id, sector: d.sector, ar: d.ar, en: d.en, cityAr: d.cityAr, cityEn: d.cityEn, doors: d.doors, year: d.year,
-  family: d.family, color: d.color, active: true,
+  family: d.family, color: d.color, active: true, ...(d.photos ? { photos: d.photos } : {}),
 });
 export const siteProjectToBody = (p: SiteProject, order: number): Record<string, unknown> => ({
   sector: p.sector, nameAr: p.ar, nameEn: p.en, cityAr: p.cityAr, cityEn: p.cityEn, doors: p.doors, year: p.year,
@@ -190,5 +194,6 @@ export const bundleFromDto = (b: BundleDto): MasterData => {
     lookups,
     settings: settingsFromDto({ ...b.settings }),
     projects: (b.projects ?? []).map(siteProjectFromPublic),
+    photos: b.photos ?? {},
   };
 };

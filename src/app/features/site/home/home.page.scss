@@ -30,8 +30,12 @@
 .hero-bg app-media { position: absolute; inset: 0; aspect-ratio: auto !important; block-size: 100%; background: #161615; }
 .hero-bg ::ng-deep img { object-position: 30% 50%; }
 /* in English the copy moves to the left, so the picture is mirrored to keep the door on the far side */
-:host-context(html[dir='ltr']) .hero-bg app-media { transform: scaleX(-1); }
+:host-context(html[dir='ltr']) .hero-bg:not(.own) app-media { transform: scaleX(-1); }
 .hero-bg::after { content: ''; position: absolute; inset: 0; background: rgba(22, 22, 21, .28); }
+/* an uploaded photo may be bright: a stronger veil under the copy (start side and bottom), the rest stays clear; it is never mirrored (it may hold writing) */
+.hero-bg.own ::ng-deep img { object-position: center; }
+.hero-bg.own::after { background: linear-gradient(to top, rgba(22, 22, 21, .72), transparent 45%), linear-gradient(to left, rgba(22, 22, 21, .74) 40%, rgba(22, 22, 21, .2) 85%); }
+:host-context(html[dir='ltr']) .hero-bg.own::after { background: linear-gradient(to top, rgba(22, 22, 21, .72), transparent 45%), linear-gradient(to right, rgba(22, 22, 21, .74) 40%, rgba(22, 22, 21, .2) 85%); }
 
 .hero-in { display: grid; gap: clamp(2.5rem, 6vh, 5rem); }
 .hero-text { display: grid; gap: 1.3rem; justify-items: start; max-inline-size: 40rem; }
@@ -127,7 +131,8 @@
 @media (max-width: 900px) {
   /* portrait screens crop the door into the middle; a deeper veil keeps the copy readable over it */
   .hero-bg::after { background: rgba(22, 22, 21, .5); }
-  .hero-bg ::ng-deep img { object-position: 33% 50%; }
+  .hero-bg.own::after, :host-context(html[dir='ltr']) .hero-bg.own::after { background: rgba(22, 22, 21, .7); }
+  .hero-bg:not(.own) ::ng-deep img { object-position: 33% 50%; }
   .hero-facts { grid-template-columns: 1fr; }
   .hero-facts li { padding-block: .7rem; }
   .hero-facts li + li { padding-inline-start: 0; border-inline-start: 0; border-block-start: 1px solid var(--line); }

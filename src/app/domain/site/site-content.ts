@@ -11,6 +11,9 @@ export const SECTORS: SiteSector[] = [
   { id: 'villas', icon: 'villa' }, { id: 'hotels', icon: 'hotel' }, { id: 'clinics', icon: 'clinic' }, { id: 'offices', icon: 'office' },
 ];
 
+/** an uploaded photo of the public site (docs of the API: modules/29-site-photos.md); the URLs carry a content hash */
+export interface SitePhoto { id: string; width: number; height: number; src: { '480': string; '960': string; '1600': string; jpg: string } }
+
 export interface SiteProject {
   id: string;
   sector: SectorId;
@@ -20,6 +23,8 @@ export interface SiteProject {
   year: number;
   family: FamilyId;
   color: string;
+  /** the album, cover first; an empty one hides the project from the site (missing = the demo data, drawn from the built-in renders) */
+  photos?: SitePhoto[];
   /** hidden from the site when false (missing = shown) */
   active?: boolean;
   /** admin only: display order and the server version (If-Match) */
@@ -37,6 +42,12 @@ export const DEFAULT_PROJECTS: readonly SiteProject[] = [
 
 export const PROJECTS: SiteProject[] = [...DEFAULT_PROJECTS];
 
+/** what the public site shows: switched on, and with at least one photo once the server knows about photos */
+export const isShownOnSite = (p: SiteProject): boolean => p.active !== false && (!p.photos || p.photos.length > 0);
+
+/** the uploaded photos of the fixed places (home-hero, home-craft, family-<shape>); a place without one keeps its built-in picture */
+export const PHOTOS: Record<string, SitePhoto> = {};
+
 export interface ContactInfo { phone: string; whatsapp: string; email: string }
 export const DEFAULT_CONTACT: Readonly<ContactInfo> = {
   phone: '+965 2290 0000',
@@ -49,9 +60,10 @@ const listeners = new Set<() => void>();
 /** called after every `applySiteContent()` (site.data.ts turns it into a signal; the domain stays framework free) */
 export const onSiteContent = (fn: () => void): void => { listeners.add(fn); };
 
-export const applySiteContent = (c: { sectors?: SiteSector[]; projects?: SiteProject[]; contact?: ContactInfo }): void => {
+export const applySiteContent = (c: { sectors?: SiteSector[]; projects?: SiteProject[]; contact?: ContactInfo; photos?: Record<string, SitePhoto> }): void => {
   if (c.sectors) SECTORS.splice(0, SECTORS.length, ...c.sectors);
-  if (c.projects) PROJECTS.splice(0, PROJECTS.length, ...c.projects.filter((p) => p.active !== false));
+  if (c.projects) PROJECTS.splice(0, PROJECTS.length, ...c.projects.filter(isShownOnSite));
   if (c.contact) Object.assign(CONTACT, c.contact);
+  if (c.photos) { for (const k of Object.keys(PHOTOS)) delete PHOTOS[k]; Object.assign(PHOTOS, c.photos); }
   listeners.forEach((fn) => fn());
 };

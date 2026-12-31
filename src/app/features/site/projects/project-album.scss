@@ -1,0 +1,8 @@
+dialog { inline-size: min(1100px, 100vw); block-size: min(860px, 100dvh); max-inline-size: none; max-block-size: none; margin: auto; padding: 0; border: 0; background: var(--bg); color: var(--ink); overflow: hidden; }
+dialog::backdrop { background: rgba(10, 10, 9, .82); }
+.in { display: flex; flex-direction: column; block-size: 100%; }
+header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .8rem 1.1rem; }
+h2 { margin: 0; font-size: 1.15rem; }
+.x { inline-size: 44px; block-size: 44px; border: 0; background: none; color: inherit; font-size: 1.1rem; cursor: pointer; }
+.x:focus-visible { outline: 2px solid var(--brass); }
+app-door-gallery { flex: 1 1 auto; min-block-size: 0; }

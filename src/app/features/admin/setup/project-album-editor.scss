@@ -1,0 +1,10 @@
+:host { display: grid; gap: 10px; justify-items: start; margin-block-start: 1rem; padding-block-start: 1rem; border-block-start: 1px solid var(--line); }
+h3, p { margin: 0; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 10px; inline-size: 100%; }
+.grid:empty { display: none; }
+figure { position: relative; margin: 0; aspect-ratio: 3 / 4; border-radius: 8px; overflow: hidden; background: var(--card); cursor: grab; }
+figure img { inline-size: 100%; block-size: 100%; object-fit: cover; display: block; }
+figure app-pill { position: absolute; inset-block-start: 6px; inset-inline-start: 6px; }
+figcaption { position: absolute; inset-inline: 0; inset-block-end: 0; display: flex; justify-content: flex-end; background: rgba(28, 28, 26, .66); color: #F2EDE4; }
+figcaption button { color: inherit; }
+.cdk-drag-placeholder { opacity: .35; }

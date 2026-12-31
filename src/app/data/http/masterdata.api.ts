@@ -1,3 +1,4 @@
+import type { SitePhotoItem } from './site-photos.api';
 import { isPlatformServer } from '@angular/common';
 import { Injectable, PLATFORM_ID, PendingTasks, TransferState, inject, makeStateKey } from '@angular/core';
 import { AppSettings, LookupItem, LookupKind, seedLookups, seedProjects, seedSettings } from '../../domain/lookups/lookup';
@@ -71,9 +72,12 @@ export class MasterDataApi {
       // API unreachable (offline build, down server): the registries keep their built-in defaults so the app still boots
       this.fellBack = true;
       console.warn('[rawaq] public master data unavailable, using built-in defaults', e);
-      return { lookups: seedLookups(), settings: seedSettings()[0], projects: seedProjects() };
+      return { lookups: seedLookups(), settings: seedSettings()[0], projects: seedProjects(), photos: {} };
     } finally { done?.(); }
   }
+
+  /** the photos of the public site: the fixed places and every album in its order (the writes are in `SitePhotosApi`, which the public site never loads) */
+  sitePhotos(): Promise<SitePhotoItem[]> { return this.api.get<SitePhotoItem[]>('/site-photos'); }
 
   /* ---- lookups ---- */
   async lookups(kind?: LookupKind): Promise<LookupItem[]> {

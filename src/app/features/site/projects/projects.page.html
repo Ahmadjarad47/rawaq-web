@@ -18,7 +18,13 @@
     <div class="cards" appRevealGroup="wipe">
       @for (p of list(); track p.id) {
         <article class="card-s">
-          <div class="cover"><app-media [key]="cover(p)" [ratio]="coverRatio" /><span class="tag"><app-sicon [name]="icon(p.sector)" [size]="14" /> {{ 'site.sector.' + p.sector | t }}</span></div>
+          <div class="cover"><app-media [key]="cover(p)" [photo]="p.photos?.[0]" [alt]="i18n.pick(p.ar, p.en)" [ratio]="coverRatio" sizes="(min-width: 900px) 30vw, 100vw" />
+            @if (p.photos?.length) {
+              <button class="open" type="button" (click)="album.set(p)" [attr.aria-label]="'site.proj.open' | t: { name: i18n.pick(p.ar, p.en), n: p.photos!.length }">
+                @if (p.photos!.length > 1) { <span class="many">{{ 'site.proj.photos' | t: { n: p.photos!.length } }}</span> }
+              </button>
+            }
+            <span class="tag"><app-sicon [name]="icon(p.sector)" [size]="14" /> {{ 'site.sector.' + p.sector | t }}</span></div>
           <div class="body">
             <h3>{{ i18n.pick(p.ar, p.en) }}</h3>
             <p class="muted"><app-sicon name="pin" [size]="14" /> {{ i18n.pick(p.cityAr, p.cityEn) }} · {{ p.year }}</p>
@@ -30,6 +36,8 @@
     <p class="more" appReveal="fade"><a class="btn brass lg" routerLink="/configurator">{{ 'site.cta.configure' | t }}</a></p>
   </div>
 </section>
+
+@if (album(); as p) { <app-project-album [project]="p" (closed)="album.set(null)" /> }
 
 <!-- customer reviews (part 25): only drawn when there are published reviews -->
 <app-testimonials tone="linen" />

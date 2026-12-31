@@ -1,5 +1,5 @@
 import { signal } from '@angular/core';
-import { CONTACT, ContactInfo, PROJECTS, SECTORS, SiteProject, SiteSector, onSiteContent } from '../../domain/site/site-content';
+import { CONTACT, ContactInfo, PHOTOS, PROJECTS, SECTORS, SitePhoto, SiteProject, SiteSector, onSiteContent } from '../../domain/site/site-content';
 
 /** public-site content lives in the domain layer (edited as master data in the admin); re-exported for the site pages */
 export * from '../../domain/site/site-content';
@@ -12,4 +12,5 @@ const revision = signal(0);
 onSiteContent(() => revision.update((v) => v + 1));
 export const contactInfo = (): ContactInfo => { revision(); return { ...CONTACT }; };
 export const siteProjects = (): SiteProject[] => { revision(); return [...PROJECTS]; };
+export const sitePhoto = (slot: string): SitePhoto | undefined => { revision(); return PHOTOS[slot]; };
 export const siteSectors = (): SiteSector[] => { revision(); return [...SECTORS]; };

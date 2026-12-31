@@ -7,7 +7,7 @@ import { faqPage, organization, website } from '../seo/site-schema';
 import { DOOR_FAMILIES } from '../../../domain/catalog/product';
 import { CountUp, Reveal, RevealGroup } from '../../../shared/motion';
 import { TPipe } from '../../../shared/pipes/t.pipe';
-import { contactInfo, siteProjects, siteSectors } from '../site.data';
+import { contactInfo, siteProjects, siteSectors, sitePhoto } from '../site.data';
 import { Media } from '../ui/media';
 import { PROJECT_RATIO, projectMediaKey } from '../site.media';
 import { SiteIcon } from '../ui/site-icon';
@@ -23,6 +23,8 @@ import { Testimonials } from '../ui/testimonials';
   styleUrl: './home.page.scss',
 })
 export default class HomePage {
+  /** the hero is a photo from the dashboard, not the built-in picture */
+  protected readonly ownHero = computed(() => !!sitePhoto('home-hero'));
   protected readonly i18n = inject(I18n);
   private readonly seo = inject(Seo);
   private readonly site = inject(SITE_URL);

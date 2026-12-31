@@ -5,16 +5,18 @@ import { Alert, Confirm, Empty, MATERIAL_UI, Modal, PageHead, Pill, TPipe, table
 import { MatPaginator } from '@angular/material/paginator';
 import { MatSort } from '@angular/material/sort';
 import { newId } from '../../../domain/shared/dates';
+import { DATA_MODE } from '../../../data/data.config';
 import { SiteProject } from '../../../domain/site/site-content';
 import { ofKind } from '../../../domain/lookups/lookup';
 import { LookupsFacade, SiteProjectsFacade } from './setup.facade';
 import { MESSAGES } from './setup.i18n';
 import { setupErrorText } from './setup.errors';
+import { ProjectAlbumEditor } from './project-album-editor';
 
 /** CRUD for the delivered projects shown on the public "Our work" page. */
 @Component({
   selector: 'app-projects-setup-page',
-  imports: [PageHead, TPipe, Pill, Empty, Modal, Alert, ...MATERIAL_UI],
+  imports: [PageHead, TPipe, Pill, Empty, Modal, Alert, ProjectAlbumEditor, ...MATERIAL_UI],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './setup.scss',
   template: `
@@ -48,9 +50,16 @@ import { setupErrorText } from './setup.errors';
             <th mat-header-cell *matHeaderCellDef mat-sort-header>{{ 'setup.projects.year' | t }}</th>
             <td mat-cell *matCellDef="let p">{{ p.year }}</td>
           </ng-container>
+          <ng-container matColumnDef="photos">
+            <th mat-header-cell *matHeaderCellDef class="num">{{ 'setup.projects.photos' | t }}</th>
+            <td mat-cell *matCellDef="let p" class="num">{{ p.photos?.length ?? '' }}</td>
+          </ng-container>
           <ng-container matColumnDef="status">
             <th mat-header-cell *matHeaderCellDef>{{ 'common.status' | t }}</th>
-            <td mat-cell *matCellDef="let p"><app-pill [kind]="p.active === false ? 'neutral' : 'ok'">{{ (p.active === false ? 'common.inactive' : 'common.active') | t }}</app-pill></td>
+            <td mat-cell *matCellDef="let p">
+              @if (p.active !== false && p.photos?.length === 0) { <app-pill kind="warn">{{ 'setup.projects.noPhotos' | t }}</app-pill> }
+              @else { <app-pill [kind]="p.active === false ? 'neutral' : 'ok'">{{ (p.active === false ? 'common.inactive' : 'common.active') | t }}</app-pill> }
+            </td>
           </ng-container>
           <ng-container matColumnDef="act">
             <th mat-header-cell *matHeaderCellDef></th>
@@ -88,6 +97,9 @@ import { setupErrorText } from './setup.errors';
           </div>
           @if (error()) { <app-alert kind="bad">{{ 'setup.projects.err' | t }}</app-alert> }
         </form>
+        @if (http) {
+          @if (isNew()) { <p class="muted">{{ 'setup.projects.saveFirst' | t }}</p> } @else { <app-project-album-editor [projectId]="d.id" /> }
+        }
         <ng-container foot>
           <button matButton="outlined" type="button" (click)="draft.set(null)">{{ 'common.cancel' | t }}</button>
           <button matButton="filled" type="submit" form="project-form">{{ 'common.save' | t }}</button>
@@ -104,7 +116,8 @@ export default class ProjectsSetupPage {
   protected readonly sectors = computed(() => ofKind(this.lookups.items(), 'sector'));
   protected readonly families = computed(() => ofKind(this.lookups.items(), 'doorFamily'));
   protected readonly colors = computed(() => ofKind(this.lookups.items(), 'doorColor'));
-  protected readonly cols = ['name', 'sector', 'city', 'doors', 'year', 'status', 'act'];
+  protected readonly http = DATA_MODE === 'http';
+  protected readonly cols = ['name', 'sector', 'city', 'doors', 'year', ...(this.http ? ['photos'] : []), 'status', 'act'];
   protected readonly sort = viewChild(MatSort);
   protected readonly pager = viewChild(MatPaginator);
   protected readonly ds = tableSource(this.facade.items, { sort: this.sort, paginator: this.pager, accessors: {
@@ -136,9 +149,16 @@ export default class ProjectsSetupPage {
     const ok = d.ar.trim() && d.cityAr.trim() && d.doors > 0 && d.year > 1900;
     this.error.set(!ok);
     if (!ok) return;
+    let saved: SiteProject;
     try {
-      await this.facade.saveProject({ ...d, ar: d.ar.trim(), en: d.en.trim() || d.ar.trim(), cityAr: d.cityAr.trim(), cityEn: d.cityEn.trim() || d.cityAr.trim() }, this.isNew());
+      saved = await this.facade.saveProject({ ...d, ar: d.ar.trim(), en: d.en.trim() || d.ar.trim(), cityAr: d.cityAr.trim(), cityEn: d.cityEn.trim() || d.cityAr.trim() }, this.isNew());
     } catch (e) { this.toast.show(setupErrorText(e, this.i18n), 5000); return; }
+    // a new project stays open: its album needs the saved project
+    if (this.http && this.isNew()) {
+      this.draft.set({ ...saved }); this.isNew.set(false);
+      this.toast.show(this.i18n.t('setup.projects.nowPhotos'));
+      return;
+    }
     this.toast.show(this.i18n.t(this.isNew() ? 'setup.created' : 'setup.updated'));
     this.draft.set(null);
   }

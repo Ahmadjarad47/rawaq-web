@@ -3,7 +3,7 @@
 <!-- 01 · HERO -->
 <!-- full-screen door photo under a flat veil; copy sits at the bottom-start, in the dark half of the picture -->
 <section class="hero night" aria-labelledby="hero-title">
-  <div class="hero-bg" aria-hidden="true"><app-media key="hero-2" [eager]="true" sizes="100vw" /></div>
+  <div class="hero-bg" [class.own]="ownHero()" aria-hidden="true"><app-media key="hero-2" [eager]="true" sizes="100vw" /></div>
   <div class="container hero-in">
     <div class="hero-text">
       <p class="tagline">{{ 'home.hero.tagline' | t }}</p>
@@ -84,7 +84,7 @@
       @for (p of projects(); track p.id) {
         <li>
           <a class="proj-card" routerLink="/projects" [queryParams]="{ sector: p.sector }">
-            <span class="img"><app-media [key]="cover(p)" [ratio]="coverRatio" sizes="(min-width: 900px) 30vw, 100vw" /></span>
+            <span class="img"><app-media [key]="cover(p)" [photo]="p.photos?.[0]" [alt]="i18n.pick(p.ar, p.en)" [ratio]="coverRatio" sizes="(min-width: 900px) 30vw, 100vw" /></span>
             <small class="eyebrow">{{ 'site.sector.' + p.sector | t }}</small>
             <b>{{ i18n.pick(p.ar, p.en) }}</b>
           </a>

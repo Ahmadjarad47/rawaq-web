@@ -31,7 +31,7 @@ export const NAV: NavItem[] = [
   { ...setup('aftersales', 'wrench'), httpOnly: true },
   { ...setup('tracking', 'orders'), httpOnly: true },
   // Public website content — "محتوى الموقع"
-  setup('sectors', 'site', 'site'), setup('projects', 'site', 'site'), setup('contact', 'contacts', 'site'),
+  { ...setup('photos', 'site', 'site'), httpOnly: true }, setup('sectors', 'site', 'site'), setup('projects', 'site', 'site'), setup('contact', 'contacts', 'site'),
   { path: 'users', key: 'nav.users', icon: 'users', group: 'admin' },
   // part 15: attachments settings (the customer signature on a done job, the public photo limit)
   { ...setup('files', 'paperclip'), httpOnly: true },

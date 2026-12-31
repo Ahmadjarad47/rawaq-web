@@ -18,7 +18,7 @@ import { CompanyInfo } from '../../../domain/company/company';
 import { PlanningSettings } from '../../../domain/planning/planning-settings';
 import { SizeLimits, SizePreset } from '../../../domain/quotes/pricing';
 import { QuoteSettings } from '../../../domain/quotes/followup';
-import { ContactInfo, SiteProject, applySiteContent } from '../../../domain/site/site-content';
+import { ContactInfo, SitePhoto, SiteProject, applySiteContent } from '../../../domain/site/site-content';
 
 const HTTP = DATA_MODE === 'http';
 
@@ -222,15 +222,25 @@ export class SiteProjectsFacade extends EntityStore<SiteProject> {
     if (!this.api) return this.load();
     return (this.adminP ??= this.refreshAdmin().catch((e) => { this.adminP = undefined; throw e; }));
   }
-  async refreshAdmin(): Promise<void> { if (this.api) this.setLocal(await this.api.projects()); else await this.refresh(); }
+  async refreshAdmin(): Promise<void> {
+    if (!this.api) return this.refresh();
+    const [projects, photos] = await Promise.all([this.api.projects(), this.api.sitePhotos()]);
+    this.setLocal(projects.map((p) => ({ ...p, photos: photos.filter((x) => x.projectId === p.id) })));
+  }
+  /** part 29: the album of a project after an upload, a delete or a new order */
+  updatePhotos(id: string, change: (photos: SitePhoto[]) => SitePhoto[]): void {
+    const p = this.byId(id);
+    if (p) this.upsertLocal({ ...p, photos: change(p.photos ?? []) });
+  }
   private nextOrder(): number { return Math.max(0, ...this.items().map((p) => p.order ?? 0)) + 1; }
 
   async saveProject(p: SiteProject, isNew: boolean): Promise<SiteProject> {
     const api = this.api;
     if (!api) return this.save(p);
     const saved = await reloadOnStale(() => (isNew ? api.createProject(p, this.nextOrder()) : api.updateProject(p, this.nextOrder())), () => this.refreshAdmin());
-    this.upsertLocal(saved);
-    return saved;
+    const full = { ...saved, photos: this.byId(saved.id)?.photos ?? [] }; // the answer carries no photos
+    this.upsertLocal(full);
+    return full;
   }
   async removeProject(p: SiteProject): Promise<void> {
     const api = this.api;
@@ -246,7 +256,7 @@ export const loadMasterData = async (): Promise<void> => {
   const f = [inject(LookupsFacade), inject(SettingsFacade), inject(SiteProjectsFacade)] as const; // inject() before the first await
   const browser = isPlatformBrowser(inject(PLATFORM_ID));
   const api = HTTP ? inject(MasterDataApi) : null;
-  const all = Promise.all(f.map((x) => x.load())).then(() => f.forEach((x) => x.publish()));
+  const all = Promise.all([...f.map((x) => x.load()), api?.bundle().then((b) => applySiteContent({ photos: b.photos }))]).then(() => f.forEach((x) => x.publish()));
   // server render / prerender waits for the data (it is baked into the page); in the browser a slow API must not blank the app:
   // after the timeout the app starts with the content baked into the page (else the defaults) and the registries publish (signals) when the response arrives
   if (!browser) return all;
@@ -256,7 +266,7 @@ export const loadMasterData = async (): Promise<void> => {
     if ((await Promise.race([all, late])) === 'late') {
       all.catch(() => undefined);
       const b = api?.baked();
-      if (b) { f[0].setLocal(b.lookups); f[1].setLocal([b.settings]); f[2].setLocal(b.projects); f.forEach((x) => x.publish()); }
+      if (b) { applySiteContent({ photos: b.photos }); f[0].setLocal(b.lookups); f[1].setLocal([b.settings]); f[2].setLocal(b.projects); f.forEach((x) => x.publish()); }
     }
   } finally { clearTimeout(timer); }
 };
@@ -266,6 +276,7 @@ export const refreshMasterData = async (): Promise<void> => {
   const api = inject(MasterDataApi);
   const f = [inject(LookupsFacade), inject(SettingsFacade), inject(SiteProjectsFacade)] as const;
   const b = await api.refreshBundle();
+  applySiteContent({ photos: b.photos });
   f[0].setLocal(b.lookups); f[1].setLocal([b.settings]); f[2].setLocal(b.projects);
   f.forEach((x) => x.publish());
 };
